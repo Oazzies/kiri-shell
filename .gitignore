@@ -1,0 +1,14 @@
+# Private instructions and the session brief: never committed.
+CLAUDE.local.md
+MASTER_PROMPT.md
+
+# Editors and tooling
+.vscode/
+.idea/
+*.swp
+*~
+.qmlls.ini
+
+# Local runs: logs, screenshots and measurements
+/.dev/
+*.log
