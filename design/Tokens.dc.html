@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Palette, type and states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Noto+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#2E2C28}a:hover{color:#141414}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0}
+</style>
+</helmet>
+<div style="width: 1280px; height: 760px; padding: 56px; background: #DCD6C4; color: #2E2C28; font-family: 'Noto Sans', sans-serif; display: flex; flex-direction: column; gap: 40px">
+
+  <header style="display: flex; justify-content: space-between; align-items: flex-end">
+    <h1 style="margin: 0; font-family: 'Montserrat', sans-serif; font-size: 56px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; color: #141414">Greige</h1>
+    <span style="font-size: 13px; color: #5C584E">System palette, type and states · v0.2</span>
+  </header>
+
+  <section aria-label="Palette" style="display: flex; flex-direction: column; gap: 14px">
+    <h2 style="margin: 0; font-family: 'Montserrat', sans-serif; font-size: 16px; font-weight: 700">Palette</h2>
+    <div style="display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 10px">
+      <sc-for list="{{ swatches }}" as="s" hint-placeholder-count="9">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div style="height: 88px; border-radius: 8px; border: 1px solid #B8B19C; background: {{ s.hex }}"></div>
+          <span style="font-size: 13px; font-weight: 600">{{ s.role }}</span>
+          <span style="font-size: 12px; color: #5C584E">{{ s.hex }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; flex: 1">
+    <section aria-label="Type" style="display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-family: 'Montserrat', sans-serif; font-size: 16px; font-weight: 700">Type</h2>
+      <div style="display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid #B8B19C; padding-bottom: 10px"><span style="font-family: 'Montserrat', sans-serif; font-size: 64px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; color: #141414">15.12</span><span style="font-size: 12px; color: #5C584E">Montserrat ExtraBold · clock, big numbers</span></div>
+      <div style="display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid #B8B19C; padding-bottom: 10px"><span style="font-family: 'Montserrat', sans-serif; font-size: 16px; font-weight: 700">Section headings</span><span style="font-size: 12px; color: #5C584E">Montserrat Bold 16</span></div>
+      <div style="display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid #B8B19C; padding-bottom: 10px"><span style="font-size: 14px; font-weight: 600">Titles in windows and cards</span><span style="font-size: 12px; color: #5C584E">Noto Sans SemiBold 14</span></div>
+      <div style="display: flex; align-items: baseline; justify-content: space-between"><span style="font-size: 13px">Body, menus, buttons</span><span style="font-size: 12px; color: #5C584E">Noto Sans 13 (KDE default)</span></div>
+    </section>
+
+    <section aria-label="States and rules" style="display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-family: 'Montserrat', sans-serif; font-size: 16px; font-weight: 700">States</h2>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+        <div style="display: flex; flex-direction: column; gap: 6px"><button style="height: 36px; border-radius: 6px; border: 1px solid #B8B19C; font-size: 13px">Button</button><span style="font-size: 12px; color: #5C584E">Rest</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><button style="height: 36px; border-radius: 6px; border: 1px solid #B8B19C; background: #CFC8B3; font-size: 13px">Button</button><span style="font-size: 12px; color: #5C584E">Hover</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><button style="height: 36px; border-radius: 6px; background: #3B3934; color: #E3DED0; font-size: 13px; font-weight: 500">Button</button><span style="font-size: 12px; color: #5C584E">On / primary</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><button style="height: 36px; border-radius: 6px; border: 2px solid #2E2C28; font-size: 13px">Button</button><span style="font-size: 12px; color: #5C584E">Keyboard focus</span></div>
+      </div>
+      <h2 style="margin: 12px 0 0; font-family: 'Montserrat', sans-serif; font-size: 16px; font-weight: 700">Rules</h2>
+      <ul style="margin: 0; padding: 0 0 0 18px; font-size: 13px; line-height: 1.7">
+        <li>Icons are solid: dark circles or rounded squares with paper-coloured glyphs cut out.</li>
+        <li>Selected or on = filled dark brown. Red is for the sun, today and warnings only.</li>
+        <li>Soft corners (6–10 px), flat fills, 1 px borders, no shadows.</li>
+        <li>Big moments use Montserrat ExtraBold in near-black; everything else stays quiet.</li>
+      </ul>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      swatches: [
+        { role: 'Clock black', hex: '#141414' },
+        { role: 'Ink', hex: '#3B3934' },
+        { role: 'Ink, soft', hex: '#5C584E' },
+        { role: 'Border', hex: '#B8B19C' },
+        { role: 'Wallpaper', hex: '#C5BEA9' },
+        { role: 'Hover', hex: '#CFC8B3' },
+        { role: 'Panel', hex: '#DCD6C4' },
+        { role: 'Popup', hex: '#E3DED0' },
+        { role: 'Sun red', hex: '#E2473D' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

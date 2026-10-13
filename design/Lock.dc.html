@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lock and login screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Noto+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#2E2C28}a:hover{color:#141414}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+.chip{height:40px;padding:0 14px;border-radius:8px;display:flex;align-items:center;gap:8px;font-size:13px;background:#DCD6C4;border:1px solid #B8B19C}
+.chip:hover{background:#CFC8B3}
+#pw::placeholder{color:#141414;font-size:13px;font-weight:700;letter-spacing:0.42em;text-transform:uppercase}
+.pwrow{border-bottom:2px solid #141414}
+.pwrow:focus-within{border-bottom-width:4px;margin-bottom:-2px}
+.pwrow button:focus-visible{outline:2px solid #141414;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; position: relative; background: #C5BEA9; color: #2E2C28; font-family: 'Noto Sans', sans-serif; overflow: hidden">
+
+  <div aria-hidden="true" style="position: absolute; left: 610px; top: 160px; width: 710px; height: 710px; border-radius: 50%; background: #E2473D"></div>
+
+  <div style="position: absolute; left: 0; right: 0; top: 78px; display: flex; flex-direction: column; align-items: center; padding-left: 10px">
+    <p style="margin: 0; font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 224px; line-height: 1; letter-spacing: -0.02em; color: #141414">15.12</p>
+    <p style="margin: 6px 0 0; font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 18px; letter-spacing: 0.42em; text-transform: uppercase; color: #141414">Sunday · 06 December</p>
+  </div>
+
+  <form aria-label="Unlock" style="position: absolute; left: 50%; top: 540px; width: 380px; margin-left: -185px; display: flex; flex-direction: column; align-items: center; gap: 26px">
+    <h1 style="margin: 0; font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 52px; line-height: 1; letter-spacing: -0.02em; color: #141414">[user]</h1>
+    <div class="pwrow" style="width: 100%; display: flex; align-items: center">
+      <label for="pw" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Password</label>
+      <input id="pw" type="password" placeholder="Password" style="flex: 1; min-width: 0; height: 52px; padding: 0 0 0 52px; border: 0; background: transparent; color: #141414; font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 22px; letter-spacing: 0.3em; text-align: center; outline: none">
+      <button type="submit" aria-label="Unlock" style="width: 52px; height: 52px; display: flex; align-items: center; justify-content: flex-end; color: #141414">
+        <svg width="26" height="26" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8h11M9 3.5L13.5 8 9 12.5"></path></svg>
+      </button>
+    </div>
+  </form>
+
+  <div style="position: absolute; left: 32px; bottom: 32px; display: flex; gap: 8px">
+    <button class="chip" aria-label="Keyboard layout: US"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="3.5" width="14" height="9" rx="1.5" fill="currentColor"></rect><path d="M4 6.5h1M7.5 6.5h1M11 6.5h1M5 9.5h6" stroke="#DCD6C4" stroke-width="1.4" stroke-linecap="round"></path></svg>US</button>
+    <button class="chip"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="3" r="1.8" fill="currentColor"></circle><path d="M2.5 6h11M8 6v4M5.5 15l2.5-5 2.5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></svg>Accessibility</button>
+  </div>
+
+  <div style="position: absolute; right: 32px; bottom: 32px; display: flex; gap: 8px; align-items: center">
+    <span class="chip" style="cursor: default"><svg width="20" height="16" viewBox="0 0 28 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="1" y="2" width="23" height="12" rx="2"></rect><path d="M26 6v4"></path><rect x="4" y="5" width="16" height="6" fill="currentColor" stroke="none"></rect></svg>87%</span>
+    <button class="chip">Switch user</button>
+    <button class="chip" aria-label="Sleep" style="width: 40px; padding: 0; justify-content: center"><svg width="16" height="16" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="currentColor"></circle><circle cx="23.5" cy="17" r="13" fill="#DCD6C4"></circle><circle cx="22" cy="18.5" r="10" fill="currentColor"></circle></svg></button>
+    <button class="chip" aria-label="Restart" style="width: 40px; padding: 0; justify-content: center"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M13.5 8A5.5 5.5 0 1 1 11.6 3.8"></path><path d="M12 1v3.5H8.5"></path></svg></button>
+    <button class="chip" aria-label="Shut down" style="width: 40px; padding: 0; justify-content: center"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 1.5v6"></path><path d="M4.2 4.2a5.4 5.4 0 1 0 7.6 0"></path></svg></button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

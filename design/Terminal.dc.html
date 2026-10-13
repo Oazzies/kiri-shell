@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Terminal and colour scheme</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&amp;family=Montserrat:wght@600;700;800&amp;family=Noto+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#2E2C28}a:hover{color:#141414}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+.wb{width:20px;height:20px;border-radius:50%;background:#3B3934;display:flex;align-items:center;justify-content:center}
+.t p{margin:0;white-space:pre}
+.bl{color:#2F5A7A;font-weight:700}.gr{color:#4F6A2E}.rd{color:#A3302A}.yl{color:#765808}.mg{color:#7E3F6E}.cy{color:#2C6B66}.dim{color:#66625A}.bd{font-weight:700}
+</style>
+</helmet>
+<div style="width: 1200px; height: 900px; padding: 48px; background: #C5BEA9; color: #2E2C28; font-family: 'Noto Sans', sans-serif; display: flex; flex-direction: column; gap: 28px">
+
+  <section aria-label="Terminal window" style="height: 500px; background: #E3DED0; border: 1px solid #8E8873; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column">
+    <div style="height: 38px; flex-shrink: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 12px; background: #DCD6C4; border-bottom: 1px solid #B8B19C">
+      <svg width="20" height="20" viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="4" width="36" height="32" rx="5" fill="#3B3934"></rect><path d="M9 13l6 5-6 5" fill="none" stroke="#DCD6C4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path><path d="M18 27h12" stroke="#DCD6C4" stroke-width="2.6" stroke-linecap="round"></path></svg>
+      <span style="font-size: 13px; font-weight: 600">~/projects/greige — Terminal</span>
+      <div style="display: flex; justify-content: flex-end; gap: 8px">
+        <button class="wb" aria-label="Minimise"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 5h5" stroke="#DCD6C4" stroke-width="1.6" stroke-linecap="round"></path></svg></button>
+        <button class="wb" aria-label="Maximise"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 6.5L5 4l2.5 2.5" fill="none" stroke="#DCD6C4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+        <button class="wb" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 3l4 4M7 3L3 7" stroke="#DCD6C4" stroke-width="1.6" stroke-linecap="round"></path></svg></button>
+      </div>
+    </div>
+    <div style="display: flex; gap: 2px; padding: 6px 8px 0; background: #DCD6C4; border-bottom: 1px solid #B8B19C">
+      <span style="padding: 6px 14px; border-radius: 6px 6px 0 0; background: #E3DED0; font-size: 12px; font-weight: 600; border: 1px solid #B8B19C; border-bottom: 0; margin-bottom: -1px">greige</span>
+      <span style="padding: 6px 14px; font-size: 12px; color: #5C584E">~</span>
+    </div>
+    <div class="t" style="flex: 1; padding: 16px 18px; font-family: 'JetBrains Mono', monospace; font-size: 14px; line-height: 1.6">
+      <p><span class="bl">~/projects/greige</span> <span class="mg">main</span> <span class="bd">❯</span> ls</p>
+      <p><span class="bl">assets</span>  <span class="bl">icons</span>  <span class="bl">plasma</span>  <span class="gr bd">install.sh</span>  <span class="rd">greige-v0.2.tar.gz</span>  README.md</p>
+      <p><span class="bl">~/projects/greige</span> <span class="mg">main</span> <span class="bd">❯</span> git status -s</p>
+      <p><span class="gr"> M</span> icons/apps/utilities-terminal.svg</p>
+      <p><span class="gr">A </span> icons/places/folder-download.svg</p>
+      <p><span class="rd">??</span> kwin/effects.conf</p>
+      <p><span class="bl">~/projects/greige</span> <span class="mg">main</span> <span class="bd">❯</span> sudo pacman -Syu</p>
+      <p><span class="cy bd">::</span> <span class="bd">Synchronising package databases...</span></p>
+      <p><span class="yl bd">warning:</span> [package] is newer than [repository]</p>
+      <p><span class="dim"># comments and hints use the soft ink</span></p>
+      <p><span class="bl">~/projects/greige</span> <span class="mg">main</span> <span class="bd">❯</span> <span style="background: #3B3934; color: #E3DED0"> </span></p>
+    </div>
+  </section>
+
+  <section aria-label="Colour scheme" style="display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <h2 style="margin: 0; font-family: 'Montserrat', sans-serif; font-size: 16px; font-weight: 700">Greige colour scheme · JetBrains Mono 14</h2>
+      <span style="font-size: 12px; color: #5C584E">Background #E3DED0 · text #2E2C28 · cursor #3B3934 · selection #CFC8B3</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{ normal }}" as="c" hint-placeholder-count="8">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <div style="height: 56px; border-radius: 6px; border: 1px solid #8E8873; background: {{ c.hex }}"></div>
+          <span style="font-size: 12px; font-weight: 600">{{ c.name }}</span>
+          <span style="font-size: 12px; color: #2E2C28">{{ c.hex }}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{ bright }}" as="c" hint-placeholder-count="8">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <div style="height: 32px; border-radius: 6px; border: 1px solid #8E8873; background: {{ c.hex }}"></div>
+          <span style="font-size: 12px; color: #2E2C28">{{ c.name }} · {{ c.hex }}</span>
+        </div>
+      </sc-for>
+    </div>
+    <p style="margin: 0; font-size: 13px; line-height: 1.6">The colours are the wallpaper's earth tones, darkened so they're readable on the light background. Bright variants are a step darker and are meant to be used with bold.</p>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      normal: [
+        { name: 'Black', hex: '#2E2C28' }, { name: 'Red', hex: '#A3302A' }, { name: 'Green', hex: '#4F6A2E' }, { name: 'Yellow', hex: '#765808' },
+        { name: 'Blue', hex: '#2F5A7A' }, { name: 'Magenta', hex: '#7E3F6E' }, { name: 'Cyan', hex: '#2C6B66' }, { name: 'White', hex: '#66625A' }
+      ],
+      bright: [
+        { name: 'Black', hex: '#141414' }, { name: 'Red', hex: '#8E2A24' }, { name: 'Green', hex: '#425A26' }, { name: 'Yellow', hex: '#634A07' },
+        { name: 'Blue', hex: '#264B66' }, { name: 'Magenta', hex: '#6A345C' }, { name: 'Cyan', hex: '#245955' }, { name: 'White', hex: '#3B3934' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

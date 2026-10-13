@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Controls</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Noto+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#2E2C28}a:hover{color:#141414}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+input,textarea{font:inherit}
+h2{margin:0;font-family:'Montserrat',sans-serif;font-size:16px;font-weight:700}
+.lbl{font-size:12px;color:#5C584E}
+.b{height:36px;padding:0 16px;border-radius:6px;font-size:13px;font-weight:500}
+.b1{background:#3B3934;color:#E3DED0}
+.b2{border:1px solid #B8B19C;background:#E3DED0}
+.b3:hover,.b2:hover{background:#CFC8B3}
+.b4{background:#C23A30;color:#FFFFFF}
+.fld{height:36px;width:100%;padding:0 12px;border-radius:6px;border:1px solid #B8B19C;background:#E3DED0;color:#2E2C28;font-size:13px}
+.mi{height:32px;padding:0 10px;border-radius:5px;display:flex;align-items:center;justify-content:space-between;font-size:13px;width:100%}
+.mi .k{color:#5C584E;font-size:12px}
+.mi.on{background:#3B3934;color:#E3DED0}
+.mi.on .k{color:#C5BEA9}
+.card{background:#E3DED0;border:1px solid #B8B19C;border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px}
+input::placeholder{color:#5C584E}
+.fld:focus,.fld:focus-visible{outline:none;border:2px solid #2E2C28;padding:0 11px}
+</style>
+</helmet>
+<div style="width: 1280px; height: 900px; padding: 56px; background: #DCD6C4; color: #2E2C28; font-family: 'Noto Sans', sans-serif; display: flex; flex-direction: column; gap: 28px">
+  <header style="display: flex; justify-content: space-between; align-items: flex-end">
+    <h1 style="margin: 0; font-family: 'Montserrat', sans-serif; font-size: 56px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; color: #141414">Controls</h1>
+    <span style="font-size: 13px; color: #5C584E">Shared by every app, Plasma widget and settings page</span>
+  </header>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; flex: 1">
+
+    <section class="card" aria-label="Buttons">
+      <h2>Buttons</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <button class="b b1">Save</button>
+        <button class="b b2">Cancel</button>
+        <button class="b b3">Skip</button>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+        <button class="b b4">Delete forever</button>
+        <button class="b b2" disabled="" style="color: #8E8873; cursor: default">Disabled</button>
+        <button aria-label="Settings" style="width: 36px; height: 36px; border-radius: 6px; border: 1px solid #B8B19C; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="#3B3934" stroke-width="5" stroke-dasharray="5 3"></circle><circle cx="20" cy="20" r="10" fill="#3B3934"></circle></svg></button>
+      </div>
+      <p class="lbl" style="margin: 0; line-height: 1.5">Dark fill = the one main action. Outline = secondary. Plain text = low priority. Red only for actions that can't be undone.</p>
+
+      <h2 style="margin-top: 8px">Tabs</h2>
+      <div role="tablist" style="display: flex; gap: 20px; border-bottom: 1px solid #B8B19C">
+        <button role="tab" aria-selected="true" style="height: 36px; font-size: 13px; font-weight: 600; border-bottom: 3px solid #3B3934">General</button>
+        <button role="tab" aria-selected="false" style="height: 36px; font-size: 13px; color: #5C584E">Appearance</button>
+        <button role="tab" aria-selected="false" style="height: 36px; font-size: 13px; color: #5C584E">Shortcuts</button>
+      </div>
+      <div role="radiogroup" aria-label="Theme" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 8px; background: #D3CCB8">
+        <button role="radio" aria-checked="true" style="height: 32px; border-radius: 6px; font-size: 13px; font-weight: 600; background: #3B3934; color: #E3DED0">Greige</button>
+        <button role="radio" aria-checked="false" style="height: 32px; border-radius: 6px; font-size: 13px">Dusk</button>
+        <button role="radio" aria-checked="false" style="height: 32px; border-radius: 6px; font-size: 13px">Auto</button>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Inputs">
+      <h2>Inputs</h2>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="c1" style="font-size: 13px; font-weight: 600">Device name</label>
+        <input id="c1" class="fld" value="cachyos">
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="c2" style="font-size: 13px; font-weight: 600">Focused</label>
+        <input id="c2" class="fld" placeholder="Type here" style="border: 2px solid #2E2C28; padding: 0 11px">
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="c3" style="font-size: 13px; font-weight: 600">Port</label>
+        <input id="c3" class="fld" value="80800" aria-invalid="true" aria-describedby="c3e" style="border: 2px solid #C23A30; padding: 0 11px">
+        <span id="c3e" style="font-size: 12px; color: #A3302A">Use a number between 1 and 65535.</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="c4" style="font-size: 13px; font-weight: 600">Animation speed</label>
+        <button id="c4" class="fld" style="display: flex; align-items: center; justify-content: space-between; text-align: left">Normal <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 4h9L6 9z" fill="#3B3934"></path></svg></button>
+      </div>
+
+      <h2 style="margin-top: 4px">Menu</h2>
+      <div role="menu" style="width: 240px; background: #E3DED0; border: 1px solid #8E8873; border-radius: 8px; padding: 4px; display: flex; flex-direction: column">
+        <button role="menuitem" class="mi"><span>Open</span><span class="k">Enter</span></button>
+        <button role="menuitem" class="mi on"><span>Rename</span><span class="k">F2</span></button>
+        <button role="menuitem" class="mi"><span>Copy path</span><span class="k">Ctrl+Alt+C</span></button>
+        <div role="separator" style="height: 1px; background: #C5BEA9; margin: 4px 6px"></div>
+        <button role="menuitem" class="mi" style="color: #A3302A"><span>Move to trash</span><span class="k">Del</span></button>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Selection and progress">
+      <h2>Selection</h2>
+      <div style="display: flex; flex-direction: column; gap: 12px; font-size: 13px">
+        <label style="display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 5px; background: #3B3934; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="#E3DED0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><input type="checkbox" checked="" style="position: absolute; opacity: 0; width: 1px; height: 1px">Show hidden files</label>
+        <label style="display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 5px; border: 1.5px solid #8E8873; background: #E3DED0"></span><input type="checkbox" style="position: absolute; opacity: 0; width: 1px; height: 1px">Sort folders first</label>
+        <label style="display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 50%; border: 6px solid #3B3934; background: #E3DED0"></span><input type="radio" name="r" checked="" style="position: absolute; opacity: 0; width: 1px; height: 1px">Single click opens</label>
+        <label style="display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid #8E8873; background: #E3DED0"></span><input type="radio" name="r" style="position: absolute; opacity: 0; width: 1px; height: 1px">Double click opens</label>
+        <label style="display: flex; align-items: center; justify-content: space-between">Night light<span aria-hidden="true" style="width: 44px; height: 24px; border-radius: 12px; background: #3B3934; padding: 3px; display: flex; justify-content: flex-end"><i style="width: 18px; height: 18px; border-radius: 50%; background: #E3DED0"></i></span><input type="checkbox" role="switch" checked="" style="position: absolute; opacity: 0; width: 1px; height: 1px"></label>
+        <label style="display: flex; align-items: center; justify-content: space-between">Do not disturb<span aria-hidden="true" style="width: 44px; height: 24px; border-radius: 12px; background: #C5BEA9; border: 1px solid #8E8873; padding: 2px; display: flex"><i style="width: 18px; height: 18px; border-radius: 50%; background: #E3DED0; border: 1px solid #8E8873"></i></span><input type="checkbox" role="switch" style="position: absolute; opacity: 0; width: 1px; height: 1px"></label>
+      </div>
+
+      <h2 style="margin-top: 4px">Progress</h2>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; font-size: 13px"><span>Copying 3 files</span><span>42%</span></div>
+        <div role="progressbar" aria-valuenow="42" aria-valuemin="0" aria-valuemax="100" aria-label="Copying" style="height: 6px; border-radius: 3px; background: #C5BEA9; position: relative"><div style="position: absolute; left: 0; top: 0; bottom: 0; width: 42%; border-radius: 3px; background: #3B3934"></div></div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; font-size: 13px">
+        <svg width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="Loading"><circle cx="12" cy="12" r="9" fill="none" stroke="#C5BEA9" stroke-width="3"></circle><path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="#3B3934" stroke-width="3" stroke-linecap="round"></path></svg>
+        Loading
+        <span role="tooltip" style="margin-left: auto; padding: 6px 10px; border-radius: 6px; background: #3B3934; color: #E3DED0; font-size: 12px">Tooltip · 500 ms delay</span>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Desktop — top bar and dock</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Noto+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#2E2C28}a:hover{color:#141414}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+.app{width:48px;height:48px;border-radius:8px;display:flex;align-items:center;justify-content:center;position:relative}
+.app:hover{background:#CFC8B3}
+.app .dot{display:none;position:absolute;left:-6px;top:14px;width:3px;height:20px;border-radius:2px;background:#2E2C28}
+.app.run .dot{display:block;height:6px;top:21px}
+.app.on .dot{display:block}
+.tb{height:22px;min-width:24px;padding:0 4px;border-radius:4px;display:flex;align-items:center;justify-content:center;gap:4px;color:#3B3934}
+.tb:hover{background:#CFC8B3}
+.app:focus-visible,.tb:focus-visible{outline:2px solid #2E2C28;outline-offset:1px}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; position: relative; background: #C5BEA9; color: #2E2C28; font-family: 'Noto Sans', sans-serif; overflow: hidden">
+
+  <sc-if value="{{ sun }}" hint-placeholder-val="{{ true }}">
+    <div aria-hidden="true" style="position: absolute; left: 610px; top: 160px; width: 710px; height: 710px; border-radius: 50%; background: {{ sunColor }}"></div>
+  </sc-if>
+
+  <div style="position: absolute; left: 0; right: 0; top: 78px; display: flex; flex-direction: column; align-items: center; padding-left: 10px">
+    <p style="margin: 0; font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 224px; line-height: 1; letter-spacing: -0.02em; color: #141414">15.12</p>
+    <p style="margin: 6px 0 0; font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 18px; letter-spacing: 0.42em; text-transform: uppercase; color: #141414">Sunday · 06 December</p>
+  </div>
+
+  <header style="position: absolute; left: 0; right: 0; top: 0; height: 26px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 8px; background: #DCD6C4; border-bottom: 1px solid #B8B19C">
+    <div></div>
+    <button class="tb" aria-label="Calendar, 15:12" style="gap: 14px; padding: 0 10px; font-size: 15px">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l5 4 5-4"></path><path d="M3 9l5 4 5-4"></path></svg>
+      <span>15:12</span>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l5 4 5-4"></path><path d="M3 9l5 4 5-4"></path></svg>
+    </button>
+    <div style="display: flex; align-items: center; justify-content: flex-end; gap: 6px">
+      <button class="tb" aria-label="Network traffic: 0.0 b/s down, 0.0 b/s up" style="gap: 8px; padding-right: 8px">
+        <svg width="10" height="20" viewBox="0 0 10 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 2v16M2 5l3-3 3 3M2 15l3 3 3-3"></path></svg>
+        <span style="display: flex; flex-direction: column; font-size: 10px; line-height: 1">
+          <span>0.0 b/s</span><span>0.0 b/s</span>
+        </span>
+      </button>
+      <button class="tb" aria-label="Clipboard">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2.5" width="10" height="12" rx="1.5" fill="currentColor"></rect><rect x="5.5" y="1" width="5" height="3" rx="1" fill="currentColor" stroke="#DCD6C4" stroke-width="1"></rect><path d="M5.5 8h5M5.5 11h3.5" stroke="#DCD6C4" stroke-width="1.4"></path></svg>
+      </button>
+      <button class="tb" aria-label="Updates available">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"></circle><path d="M8 4v6M5.5 7.5L8 10l2.5-2.5M5 12h6" fill="none" stroke="#DCD6C4" stroke-width="1.5"></path></svg>
+      </button>
+      <button class="tb" aria-label="Volume 64%">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3.5v11L5 10H2z" fill="currentColor"></path><path d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.5a6.3 6.3 0 0 1 0 9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path></svg>
+      </button>
+      <button class="tb" aria-label="Brightness">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.6" fill="currentColor"></circle><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6L13 13M3 13l1.4-1.4M11.6 4.4L13 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>
+      </button>
+      <button class="tb" aria-label="Network connected">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14L0.8 5.2a11 11 0 0 1 14.4 0z" fill="currentColor"></path></svg>
+      </button>
+      <button class="tb" aria-label="Display configuration">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="2.5" width="14" height="9.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"></rect><path d="M5 14.5h6" stroke="currentColor" stroke-width="1.6"></path></svg>
+      </button>
+      <button class="tb" aria-label="Show hidden icons">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 4h9L6 9z" fill="currentColor"></path></svg>
+      </button>
+      <span aria-hidden="true" style="width: 1px; height: 16px; background: #B8B19C; margin: 0 6px"></span>
+      <button class="tb" aria-label="Show desktop">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="8" width="12" height="5" rx="1" fill="currentColor"></rect></svg>
+      </button>
+    </div>
+  </header>
+
+  <nav aria-label="Applications" style="position: absolute; left: 0; top: 26px; bottom: 0; width: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 19px; background: #DCD6C4; border-right: 1px solid #B8B19C">
+    <button class="app {{ c.settings }}" onClick="{{ pick.settings }}" aria-label="System settings">
+      <i class="dot"></i>
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="#3B3934" stroke-width="3.5" stroke-dasharray="4.2 2.1"></circle><circle cx="20" cy="20" r="11.5" fill="#3B3934"></circle><circle cx="20" cy="20" r="7" fill="#DCD6C4"></circle></svg>
+    </button>
+    <button class="app {{ c.monitor }}" onClick="{{ pick.monitor }}" aria-label="System monitor">
+      <i class="dot"></i>
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="4" width="36" height="32" rx="5" fill="#3B3934"></rect><path d="M7 21h7l3-6 5 12 3-6h8" fill="none" stroke="#DCD6C4" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path></svg>
+    </button>
+    <button class="app {{ c.mixer }}" onClick="{{ pick.mixer }}" aria-label="Audio mixer">
+      <i class="dot"></i>
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#3B3934"></circle><path d="M13 10v20M20 10v20M27 10v20" stroke="#DCD6C4" stroke-width="2.4" stroke-linecap="round"></path><rect x="10" y="22" width="6" height="5" rx="1.5" fill="#DCD6C4"></rect><rect x="17" y="13" width="6" height="5" rx="1.5" fill="#DCD6C4"></rect><rect x="24" y="19" width="6" height="5" rx="1.5" fill="#DCD6C4"></rect></svg>
+    </button>
+    <button class="app {{ c.games }}" onClick="{{ pick.games }}" aria-label="Games">
+      <i class="dot"></i>
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#3B3934"></circle><path d="M8 17.5a5 5 0 0 1 5-4.5h14a5 5 0 0 1 5 4.5l1 6.5a3.4 3.4 0 0 1-6 2.6L25 24H15l-2 2.6a3.4 3.4 0 0 1-6-2.6z" fill="#DCD6C4"></path><path d="M14 16.5v5M11.5 19h5" stroke="#3B3934" stroke-width="2" stroke-linecap="round"></path><circle cx="25" cy="18" r="1.4" fill="#3B3934"></circle><circle cx="28" cy="20.5" r="1.4" fill="#3B3934"></circle></svg>
+    </button>
+    <button class="app {{ c.files }}" onClick="{{ pick.files }}" aria-label="Files">
+      <i class="dot"></i>
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M2 9a3 3 0 0 1 3-3h10l4 4h16a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z" fill="#3B3934"></path><path d="M14 30l5-9h17l-5 9z" fill="#DCD6C4"></path></svg>
+    </button>
+    <button class="app {{ c.term }}" onClick="{{ pick.term }}" aria-label="Terminal">
+      <i class="dot"></i>
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="4" width="36" height="32" rx="5" fill="#3B3934"></rect><path d="M9 13l6 5-6 5" fill="none" stroke="#DCD6C4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path><path d="M18 27h12" stroke="#DCD6C4" stroke-width="2.6" stroke-linecap="round"></path></svg>
+    </button>
+    <button class="app {{ c.notes }}" onClick="{{ pick.notes }}" aria-label="Notes">
+      <i class="dot"></i>
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="3" width="32" height="34" rx="5" fill="#3B3934"></rect><rect x="9" y="8" width="5" height="24" rx="1.5" fill="#DCD6C4"></rect><path d="M18 11h12M18 17h12M18 23h12M18 29h8" stroke="#DCD6C4" stroke-width="2.4" stroke-linecap="round"></path></svg>
+    </button>
+    <button class="app {{ c.web }}" onClick="{{ pick.web }}" aria-label="Browser">
+      <i class="dot"></i>
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#3B3934"></circle><circle cx="20" cy="20" r="12" fill="none" stroke="#DCD6C4" stroke-width="2.2"></circle><path d="M8 20h24M20 8c-5 4-5 20 0 24M20 8c5 4 5 20 0 24" fill="none" stroke="#DCD6C4" stroke-width="2.2"></path></svg>
+    </button>
+    <button class="app {{ c.code }}" onClick="{{ pick.code }}" aria-label="Code editor">
+      <i class="dot"></i>
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="4" width="36" height="32" rx="5" fill="#3B3934"></rect><path d="M14 13l-6 7 6 7M26 13l6 7-6 7M22.5 10l-5 20" fill="none" stroke="#DCD6C4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    </button>
+    <button class="app {{ c.music }}" onClick="{{ pick.music }}" aria-label="Music">
+      <i class="dot"></i>
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#3B3934"></circle><path d="M16 27V12l12-2.5v14" fill="none" stroke="#DCD6C4" stroke-width="2.4" stroke-linejoin="round"></path><circle cx="13" cy="27" r="3.5" fill="#DCD6C4"></circle><circle cx="25" cy="24" r="3.5" fill="#DCD6C4"></circle></svg>
+    </button>
+    <button class="app {{ c.shot }}" onClick="{{ pick.shot }}" aria-label="Screenshot">
+      <i class="dot"></i>
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="6" fill="#3B3934"></rect><path d="M20 9v22M10.5 14.5l19 11M29.5 14.5l-19 11" stroke="#DCD6C4" stroke-width="4" stroke-linecap="round"></path></svg>
+    </button>
+    <button class="app {{ c.night }}" onClick="{{ pick.night }}" aria-label="Night mode">
+      <i class="dot"></i>
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#3B3934"></circle><circle cx="23.5" cy="17" r="13" fill="#DCD6C4"></circle><circle cx="22" cy="18.5" r="10" fill="#3B3934"></circle></svg>
+    </button>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"sun":{"editor":"boolean","default":true,"section":"Wallpaper"},"sunColor":{"editor":"color","default":"#E2473D","options":["#E2473D","#C9783E","#3B3934","#7B8A6E"],"section":"Wallpaper"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const app = (this.state && this.state.app) || 'files';
+    const running = { term: true, web: true, music: true, files: true };
+    const keys = ['settings', 'monitor', 'mixer', 'games', 'files', 'term', 'notes', 'web', 'code', 'music', 'shot', 'night'];
+    const c = {}; const pick = {};
+    keys.forEach((k) => {
+      c[k] = app === k ? 'on' : (running[k] ? 'run' : '');
+      pick[k] = () => this.setState({ app: k });
+    });
+    return {
+      c, pick,
+      sun: this.props.sun ?? true,
+      sunColor: this.props.sunColor ?? '#E2473D'
+    };
+  }
+}
+</script>
+</body>
+</html>

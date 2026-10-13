@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Motion</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Noto+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#2E2C28}a:hover{color:#141414}
+.tile{background:#E3DED0;border:1px solid #B8B19C;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.tile h3{margin:0;font-size:14px;font-weight:600}
+.spec{font-size:12px;color:#5C584E}
+.stage{height:168px;border-radius:8px;background:#C5BEA9;position:relative;overflow:hidden}
+.a{animation-duration:3s;animation-iteration-count:infinite;animation-fill-mode:both}
+.slow .a{animation-duration:12s}
+.paused .a{animation-play-state:paused}
+@keyframes kPop{0%,10%{opacity:0;transform:translateY(-8px);animation-timing-function:cubic-bezier(.2,.8,.2,1)}16.7%,70%{opacity:1;transform:translateY(0);animation-timing-function:cubic-bezier(.4,0,1,1)}75%,100%{opacity:0;transform:translateY(-4px)}}
+@keyframes kWin{0%,10%{opacity:0;transform:scale(.94);animation-timing-function:cubic-bezier(.2,.8,.2,1)}19.3%,70%{opacity:1;transform:scale(1);animation-timing-function:cubic-bezier(.4,0,1,1)}76.5%,100%{opacity:0;transform:scale(.96)}}
+@keyframes kNote{0%,10%{opacity:0;transform:translateX(24px);animation-timing-function:cubic-bezier(.2,.8,.2,1)}18%,70%{opacity:1;transform:translateX(0);animation-timing-function:cubic-bezier(.4,0,1,1)}75.6%,100%{opacity:0;transform:translateX(24px)}}
+@keyframes kWs{0%,20%{transform:translateX(0);animation-timing-function:cubic-bezier(.4,0,.2,1)}33.3%,65%{transform:translateX(-50%);animation-timing-function:cubic-bezier(.4,0,.2,1)}78.3%,100%{transform:translateX(0)}}
+@keyframes kMin{0%,30%{opacity:1;transform:translate(0,0) scale(1);animation-timing-function:cubic-bezier(.4,0,1,1)}40.7%,70%{opacity:0;transform:translate(-118px,10px) scale(.12);animation-timing-function:cubic-bezier(.2,.8,.2,1)}79.3%,100%{opacity:1;transform:translate(0,0) scale(1)}}
+@keyframes kHoverBg{0%,20%{opacity:0;animation-timing-function:cubic-bezier(.2,.8,.2,1)}24%,75%{opacity:1;animation-timing-function:cubic-bezier(.4,0,1,1)}79%,100%{opacity:0}}
+@keyframes kPress{0%,45%{transform:scale(1);animation-timing-function:cubic-bezier(.2,.8,.2,1)}49%,52%{transform:scale(.92);animation-timing-function:cubic-bezier(.2,.8,.2,1)}56%,100%{transform:scale(1)}}
+@keyframes kKnob{0%,25%{transform:translateX(0);animation-timing-function:cubic-bezier(.2,.8,.2,1)}30.3%,70%{transform:translateX(24px);animation-timing-function:cubic-bezier(.2,.8,.2,1)}75.3%,100%{transform:translateX(0)}}
+@keyframes kTrack{0%,25%{background:#C5BEA9;animation-timing-function:cubic-bezier(.2,.8,.2,1)}30.3%,70%{background:#3B3934;animation-timing-function:cubic-bezier(.2,.8,.2,1)}75.3%,100%{background:#C5BEA9}}
+@keyframes kRoll{0%,40%{transform:translateY(0);animation-timing-function:cubic-bezier(.4,0,.2,1)}53.3%,97%{transform:translateY(-50%)}100%{transform:translateY(-50%)}}
+@media (prefers-reduced-motion: reduce){.a{animation:none!important}}
+</style>
+</helmet>
+<div class="{{ rootCls }}" style="width: 1440px; height: 1080px; padding: 56px; background: #DCD6C4; color: #2E2C28; font-family: 'Noto Sans', sans-serif; display: flex; flex-direction: column; gap: 32px">
+
+  <header style="display: flex; justify-content: space-between; align-items: flex-end">
+    <h1 style="margin: 0; font-family: 'Montserrat', sans-serif; font-size: 56px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; color: #141414">Motion</h1>
+    <span style="font-size: 13px; color: #5C584E">Calm and quick. Things come from where they live, settle without bounce, and leave faster than they arrive.</span>
+  </header>
+
+  <div style="display: flex; gap: 40px">
+    <section aria-label="Durations" style="flex: 1; display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-family: 'Montserrat', sans-serif; font-size: 16px; font-weight: 700">Durations</h2>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+        <div style="display: flex; flex-direction: column; gap: 4px; border-top: 2px solid #3B3934; padding-top: 8px"><span style="font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 28px">120</span><strong style="font-size: 13px">Instant</strong><span class="spec">Hover, press, focus ring, toggle knob</span></div>
+        <div style="display: flex; flex-direction: column; gap: 4px; border-top: 2px solid #3B3934; padding-top: 8px"><span style="font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 28px">200</span><strong style="font-size: 13px">Quick</strong><span class="spec">Popups, tooltips, menus, notifications</span></div>
+        <div style="display: flex; flex-direction: column; gap: 4px; border-top: 2px solid #3B3934; padding-top: 8px"><span style="font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 28px">280</span><strong style="font-size: 13px">Base</strong><span class="spec">Windows open and close, launcher, minimise</span></div>
+        <div style="display: flex; flex-direction: column; gap: 4px; border-top: 2px solid #3B3934; padding-top: 8px"><span style="font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 28px">400</span><strong style="font-size: 13px">Slow</strong><span class="spec">Workspace switch, lock ↔ desktop, clock roll</span></div>
+      </div>
+      <p style="margin: 4px 0 0; font-size: 13px; line-height: 1.6">Exits run at 70% of the entry time. Movement stays under 24 px and scale between 0.94 and 1, except minimise and workspace switches, which travel the real distance. Reduced-motion setting: fades only, at 120 ms.</p>
+    </section>
+
+    <section aria-label="Easing" style="width: 470px; display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-family: 'Montserrat', sans-serif; font-size: 16px; font-weight: 700">Easing</h2>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+        <div style="display: flex; flex-direction: column; gap: 6px"><svg width="120" height="96" viewBox="-4 -4 128 128" preserveAspectRatio="none" role="img" aria-label="Enter curve"><rect x="0" y="0" width="120" height="120" fill="#E3DED0"></rect><path d="M0 120 C24 24 24 0 120 0" fill="none" stroke="#3B3934" stroke-width="3"></path></svg><strong style="font-size: 13px">Enter</strong><span class="spec">cubic-bezier(.2, .8, .2, 1)</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><svg width="120" height="96" viewBox="-4 -4 128 128" preserveAspectRatio="none" role="img" aria-label="Exit curve"><rect x="0" y="0" width="120" height="120" fill="#E3DED0"></rect><path d="M0 120 C48 120 120 0 120 0" fill="none" stroke="#3B3934" stroke-width="3"></path></svg><strong style="font-size: 13px">Exit</strong><span class="spec">cubic-bezier(.4, 0, 1, 1)</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><svg width="120" height="96" viewBox="-4 -4 128 128" preserveAspectRatio="none" role="img" aria-label="Move curve"><rect x="0" y="0" width="120" height="120" fill="#E3DED0"></rect><path d="M0 120 C48 120 24 0 120 0" fill="none" stroke="#3B3934" stroke-width="3"></path></svg><strong style="font-size: 13px">Move</strong><span class="spec">cubic-bezier(.4, 0, .2, 1)</span></div>
+      </div>
+    </section>
+  </div>
+
+  <section aria-label="Live examples" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+
+    <div class="tile">
+      <h3>Popup from top bar</h3><span class="spec">200 ms enter · drops 8 px + fade</span>
+      <div class="stage" aria-hidden="true">
+        <div style="position: absolute; left: 0; right: 0; top: 0; height: 14px; background: #DCD6C4; border-bottom: 1px solid #B8B19C"></div>
+        <div class="a" style="animation-name: kPop; position: absolute; right: 16px; top: 20px; width: 140px; height: 110px; background: #E3DED0; border: 1px solid #B8B19C; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px">
+          <div style="height: 22px; border-radius: 4px; background: #3B3934"></div><div style="height: 22px; border-radius: 4px; border: 1px solid #B8B19C"></div><div style="height: 4px; border-radius: 2px; background: #3B3934; width: 64%; margin-top: 8px"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tile">
+      <h3>Window open / close</h3><span class="spec">280 ms enter · scale .94 → 1 + fade</span>
+      <div class="stage" aria-hidden="true">
+        <div class="a" style="animation-name: kWin; position: absolute; left: 40px; top: 22px; right: 40px; bottom: 22px; background: #E3DED0; border: 1px solid #B8B19C; border-radius: 8px; overflow: hidden">
+          <div style="height: 18px; background: #DCD6C4; border-bottom: 1px solid #B8B19C; display: flex; justify-content: flex-end; gap: 4px; padding: 4px 6px"><i style="width: 9px; height: 9px; border-radius: 50%; background: #3B3934"></i><i style="width: 9px; height: 9px; border-radius: 50%; background: #3B3934"></i><i style="width: 9px; height: 9px; border-radius: 50%; background: #3B3934"></i></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tile">
+      <h3>Notification</h3><span class="spec">240 ms enter · slides 24 px from the right</span>
+      <div class="stage" aria-hidden="true">
+        <div class="a" style="animation-name: kNote; position: absolute; right: 12px; top: 14px; width: 180px; height: 54px; background: #E3DED0; border: 1px solid #B8B19C; border-radius: 8px; display: flex; align-items: center; gap: 8px; padding: 0 10px">
+          <i style="width: 26px; height: 26px; border-radius: 50%; background: #3B3934; flex-shrink: 0"></i><div style="flex: 1; display: flex; flex-direction: column; gap: 5px"><i style="height: 5px; width: 80%; border-radius: 2px; background: #3B3934"></i><i style="height: 5px; width: 55%; border-radius: 2px; background: #B8B19C"></i></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tile">
+      <h3>Dock hover + press</h3><span class="spec">120 ms · tint in, press to .92</span>
+      <div class="stage" aria-hidden="true" style="display: flex; align-items: center; justify-content: center">
+        <div style="position: relative; width: 72px; height: 72px; display: flex; align-items: center; justify-content: center">
+          <div class="a" style="animation-name: kHoverBg; position: absolute; inset: 0; border-radius: 12px; background: #CFC8B3"></div>
+          <svg class="a" style="animation-name: kPress; position: relative" width="56" height="56" viewBox="0 0 40 40"><rect x="2" y="4" width="36" height="32" rx="5" fill="#3B3934"></rect><path d="M9 13l6 5-6 5" fill="none" stroke="#C5BEA9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path><path d="M18 27h12" stroke="#C5BEA9" stroke-width="2.6" stroke-linecap="round"></path></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="tile">
+      <h3>Workspace switch</h3><span class="spec">400 ms move · full-width slide</span>
+      <div class="stage" aria-hidden="true">
+        <div class="a" style="animation-name: kWs; position: absolute; left: 0; top: 0; bottom: 0; width: 200%; display: flex">
+          <div style="flex: 1; position: relative"><div style="position: absolute; left: 30px; top: 30px; width: 110px; height: 80px; border-radius: 6px; background: #E3DED0; border: 1px solid #B8B19C"></div><span style="position: absolute; right: 16px; bottom: 12px; font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 22px; color: #141414">01</span></div>
+          <div style="flex: 1; position: relative"><div style="position: absolute; left: 60px; top: 50px; width: 150px; height: 90px; border-radius: 6px; background: #E3DED0; border: 1px solid #B8B19C"></div><span style="position: absolute; right: 16px; bottom: 12px; font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 22px; color: #141414">02</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tile">
+      <h3>Minimise to dock</h3><span class="spec">320 ms exit · shrinks into its icon</span>
+      <div class="stage" aria-hidden="true">
+        <div style="position: absolute; left: 0; top: 0; bottom: 0; width: 22px; background: #DCD6C4; border-right: 1px solid #B8B19C; display: flex; align-items: center; justify-content: center"><i style="width: 12px; height: 12px; border-radius: 3px; background: #3B3934"></i></div>
+        <div class="a" style="animation-name: kMin; transform-origin: 0 50%; position: absolute; left: 70px; top: 30px; width: 170px; height: 110px; background: #E3DED0; border: 1px solid #B8B19C; border-radius: 8px; overflow: hidden">
+          <div style="height: 16px; background: #DCD6C4; border-bottom: 1px solid #B8B19C"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tile">
+      <h3>Toggle</h3><span class="spec">160 ms enter · knob and fill together</span>
+      <div class="stage" aria-hidden="true" style="display: flex; align-items: center; justify-content: center">
+        <div class="a" style="animation-name: kTrack; width: 56px; height: 32px; border-radius: 16px; padding: 4px; border: 1px solid #8E8873">
+          <div class="a" style="animation-name: kKnob; width: 22px; height: 22px; border-radius: 50%; background: #E3DED0; border: 1px solid #8E8873"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tile">
+      <h3>Clock minute</h3><span class="spec">400 ms move · digits roll up</span>
+      <div class="stage" aria-hidden="true" style="display: flex; align-items: center; justify-content: center; background: #E2473D">
+        <div style="display: flex; font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 64px; line-height: 1; color: #141414; letter-spacing: -0.02em">
+          <span>15.1</span>
+          <span style="height: 64px; overflow: hidden; display: block"><span class="a" style="animation-name: kRoll; display: flex; flex-direction: column"><span>2</span><span>3</span></span></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #2E2C28">On KDE: global animation speed in System Settings, then KWin effects. Windows use Scale, popups use Fading popups, workspaces use Slide, minimise uses Squash. Magic Lamp, Wobbly Windows and anything with overshoot stay off.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"playing":{"editor":"boolean","default":true,"section":"Playback"},"slow":{"editor":"boolean","default":false,"section":"Playback"},"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const playing = this.props.playing ?? true;
+    const slow = this.props.slow ?? false;
+    return { rootCls: (playing ? '' : 'paused ') + (slow ? 'slow' : '') };
+  }
+}
+</script>
+</body>
+</html>
