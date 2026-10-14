@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# dev: starts a nested labwc (a window inside the current desktop) with the repo's labwc
+# config, and runs the shell from src/ in it. Quickshell reloads the shell on every save.
+# It runs on a private D-Bus bus so the shell never competes with the host desktop for D-Bus
+# names, and it checks afterwards that the host's systemd user environment is unchanged.
+set -euo pipefail
+
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
+
+usage() {
+	cat <<EOF
+Usage: scripts/dev [--outputs N] [--config FILE]
+
+  --outputs N    Number of nested outputs (monitors) to simulate. Default: 1.
+  --config FILE  Use FILE as the Greige config instead of ~/.config/greige/config.json.
+
+Logs are also written to .dev/dev.log. Debug output: QT_LOGGING_RULES="greige.*.debug=true".
+EOF
+}
+
+outputs=1
+config_file=""
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+	--outputs)
+		[[ $# -ge 2 && "$2" =~ ^[1-9][0-9]*$ ]] || die "--outputs needs a positive number"
+		outputs="$2"
+		shift 2
+		;;
+	--config)
+		[[ $# -ge 2 ]] || die "--config needs a file path"
+		config_file="$(realpath -m "$2")"
+		shift 2
+		;;
+	-h | --help)
+		usage
+		exit 0
+		;;
+	*)
+		usage >&2
+		die "unknown argument '$1'"
+		;;
+	esac
+done
+
+require_nested_host
+require_cmd labwc qs dbus-run-session systemctl
+check_quickshell_version
+export_nested_labwc_env
+export WLR_WL_OUTPUTS="$outputs"
+if [[ -n "$config_file" ]]; then
+	export GREIGE_CONFIG_FILE="$config_file"
+fi
+
+mkdir -p "$DEV_DIR"
+ensure_tooling_ini
+env_before="$(snapshot_user_env)"
+
+info "nested labwc with $outputs output(s); close its window or press Ctrl+C to stop"
+status=0
+dbus-run-session -- labwc -C "$REPO_ROOT/labwc" -t "Greige dev" \
+	-s "qs -p $(printf '%q' "$REPO_ROOT/src")" 2>&1 | tee "$DEV_DIR/dev.log" || status=$?
+
+verify_user_env_unchanged "$env_before"
+exit "$status"

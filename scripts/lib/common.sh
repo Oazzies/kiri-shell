@@ -1,0 +1,163 @@
+# shellcheck shell=bash
+# common.sh: helpers shared by the scripts in scripts/. It finds tools, prints messages, and
+# provides the safety checks that keep the nested dev session from touching the owner's real
+# session. Source it; don't run it.
+
+# Absolute path of the repository root.
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+readonly REPO_ROOT
+# Where local runs keep logs and measurements (git-ignored). It's used by the scripts that
+# source this file, which shellcheck can't see when it checks this file on its own.
+# shellcheck disable=SC2034
+readonly DEV_DIR="$REPO_ROOT/.dev"
+# The Quickshell version this repo is pinned to (docs/dependencies.md, ADR 0002).
+readonly PINNED_QUICKSHELL="0.3.2"
+
+# Prints an informational message to stderr.
+info() { printf '%s: %s\n' "${0##*/}" "$*" >&2; }
+
+# Prints a warning to stderr.
+warn() { printf '%s: warning: %s\n' "${0##*/}" "$*" >&2; }
+
+# Prints an error to stderr and exits with status 1.
+die() {
+	printf '%s: error: %s\n' "${0##*/}" "$*" >&2
+	exit 1
+}
+
+# Exits with an error unless every named command is on PATH.
+require_cmd() {
+	local cmd
+	for cmd in "$@"; do
+		command -v "$cmd" >/dev/null 2>&1 || die "'$cmd' not found; see docs/discovery.md section 5 for the package list"
+	done
+}
+
+# Prints the path of a Qt tool (qmllint, qmlformat, qmltestrunner). Arch keeps these in
+# /usr/lib/qt6/bin, which isn't on PATH.
+qt_tool() {
+	local name="$1" candidate
+	for candidate in "/usr/lib/qt6/bin/$name" "$(command -v "$name" 2>/dev/null)" "$(command -v "${name}6" 2>/dev/null)"; do
+		if [[ -n "$candidate" && -x "$candidate" ]]; then
+			printf '%s\n' "$candidate"
+			return 0
+		fi
+	done
+	die "Qt tool '$name' not found (expected in /usr/lib/qt6/bin, package qt6-declarative)"
+}
+
+# Warns when the installed Quickshell isn't the pinned version, because the QML API changes
+# between releases.
+check_quickshell_version() {
+	local version
+	version="$(qs --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1 || true)"
+	if [[ "$version" != "$PINNED_QUICKSHELL" ]]; then
+		warn "Quickshell ${version:-unknown} installed, repo is pinned to $PINNED_QUICKSHELL (ADR 0002)"
+	fi
+}
+
+# Exits unless we're inside a running Wayland session. The dev scripts only ever run labwc
+# nested, as a window, never on the real display hardware.
+require_nested_host() {
+	[[ -n "${WAYLAND_DISPLAY:-}" ]] || die "no WAYLAND_DISPLAY: this script only runs labwc nested inside a running Wayland session"
+}
+
+# Environment for any labwc that must not affect the host session:
+# - LABWC_UPDATE_ACTIVATION_ENV=0: no pushing of its variables into the host's
+#   systemd/D-Bus activation environment (labwc skips it without a DRM backend anyway; this is
+#   a second safeguard, see labwc(1));
+# - QT_NO_XDG_DESKTOP_PORTAL=1: no XDG desktop portal use by Qt. On the private dev D-Bus bus,
+#   Qt's portal registration activates fresh portal backends (kde, gtk, kwallet) that talk to
+#   the host compositor, and it fails with "Connection already associated with an
+#   application ID". The nested shell doesn't need portals before Phase 1.
+# The backend is set separately by each caller (wayland for scripts/dev, headless for runs);
+# never the DRM backend.
+readonly NESTED_ENV=(LABWC_UPDATE_ACTIVATION_ENV=0 QT_NO_XDG_DESKTOP_PORTAL=1)
+
+# Exports NESTED_ENV and the wayland backend, so labwc runs as a window in the host session
+# and can never take over the real display.
+export_nested_labwc_env() {
+	export WLR_BACKENDS=wayland
+	export "${NESTED_ENV[@]}"
+}
+
+# Makes sure src/.qmlls.ini exists. Quickshell only generates its editor tooling (a
+# `qs.*` module tree for qmlls) when this file is present, and it then replaces the file with
+# a symlink into its runtime directory. The file is git-ignored because the link is
+# machine-specific.
+ensure_tooling_ini() {
+	[[ -e "$REPO_ROOT/src/.qmlls.ini" || -L "$REPO_ROOT/src/.qmlls.ini" ]] || : >"$REPO_ROOT/src/.qmlls.ini"
+}
+
+# Starts the shell in a headless labwc (no window, no real display) with $1 virtual outputs,
+# on a private D-Bus bus. The run's files go in the run directory $2, which must be inside
+# .dev/ and is emptied first: qs.log, qs.pid, qs.start, qs.exit, wayland-display and
+# labwc.log. The shell reads a config path that doesn't exist, so runs don't depend on the
+# user's config. Sets LABWC_RUN_PID to the background pid.
+start_headless_session() {
+	local outputs="$1" run_dir="$2"
+	[[ "$run_dir" == "$DEV_DIR"/?* ]] || die "run directory must be inside $DEV_DIR: '$run_dir'"
+	rm -rf "${run_dir:?}"
+	mkdir -p "$run_dir"
+	env "${NESTED_ENV[@]}" WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS="$outputs" \
+		GREIGE_CONFIG_FILE="$run_dir/no-config.json" \
+		dbus-run-session -- labwc -C "$REPO_ROOT/labwc" \
+		-S "$(printf '%q %q %q' "$REPO_ROOT/scripts/lib/session.sh" "$run_dir" "$REPO_ROOT/src")" \
+		>"$run_dir/labwc.log" 2>&1 &
+	LABWC_RUN_PID=$!
+}
+
+# Waits up to $3 seconds until the shell in run directory $1 has logged "started" and one
+# "bar created" line per output ($2). Returns 1 on timeout or if the session died.
+wait_for_shell_ready() {
+	local run_dir="$1" outputs="$2" timeout_s="$3" waited=0 bars
+	while ((waited < timeout_s * 10)); do
+		if [[ -f "$run_dir/qs.log" ]] && grep -q 'greige.shell: started' "$run_dir/qs.log"; then
+			bars="$(grep -c 'greige.bar: bar created on' "$run_dir/qs.log" || true)"
+			((bars >= outputs)) && return 0
+		fi
+		kill -0 "$LABWC_RUN_PID" 2>/dev/null || return 1
+		sleep 0.1
+		waited=$((waited + 1))
+	done
+	return 1
+}
+
+# Stops the shell in run directory $1 with SIGTERM and waits up to 10 s for labwc to follow.
+# Sets LABWC_RUN_STATUS to labwc's exit status. Kills it and returns 1 if it hangs.
+# Call it directly, not in $(...): only this shell can wait for the session it started.
+# LABWC_RUN_STATUS is read by the caller, which shellcheck can't see from this file.
+# shellcheck disable=SC2034
+stop_headless_session() {
+	local run_dir="$1" waited=0
+	LABWC_RUN_STATUS=0
+	if [[ -f "$run_dir/qs.pid" ]]; then
+		kill -TERM "$(<"$run_dir/qs.pid")" 2>/dev/null || true
+	fi
+	while kill -0 "$LABWC_RUN_PID" 2>/dev/null; do
+		if ((waited >= 100)); then
+			kill -KILL "$LABWC_RUN_PID" 2>/dev/null || true
+			wait "$LABWC_RUN_PID" 2>/dev/null || true
+			return 1
+		fi
+		sleep 0.1
+		waited=$((waited + 1))
+	done
+	wait "$LABWC_RUN_PID" || LABWC_RUN_STATUS=$?
+}
+
+# Prints the host's systemd user environment, sorted, so it can be compared later.
+snapshot_user_env() {
+	systemctl --user show-environment 2>/dev/null | sort
+}
+
+# Exits with an error if the host's systemd user environment differs from the snapshot in $1.
+verify_user_env_unchanged() {
+	local before="$1" after
+	after="$(snapshot_user_env)"
+	if [[ "$before" != "$after" ]]; then
+		warn "the host's systemd user environment changed during the run:"
+		diff <(printf '%s\n' "$before") <(printf '%s\n' "$after") >&2 || true
+		die "host session environment was modified; inspect with 'systemctl --user show-environment'"
+	fi
+}

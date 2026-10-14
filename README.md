@@ -22,6 +22,14 @@ scripts/smoke    # headless start-up smoke test
 scripts/measure  # idle CPU, memory and startup time
 ```
 
+Notes:
+
+- Saving a `.qml` file reloads the shell. After editing a `.js` file, save any `.qml` file
+  (backlog B-006).
+- `scripts/dev` creates `src/.qmlls.ini`, so editors using `qmlls` resolve the `qs.*`
+  imports.
+- Debug logs: `QT_LOGGING_RULES="greige.*.debug=true" scripts/dev`.
+
 See [docs/roadmap.md](docs/roadmap.md) for the plan and [docs/adr/](docs/adr/) for the
 decisions behind the stack.
 

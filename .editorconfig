@@ -11,6 +11,9 @@ indent_size = 4
 [*.{md,json,yml,yaml}]
 indent_size = 2
 
+[{scripts/**,.githooks/*,*.sh}]
+indent_style = tab
+
 [*.md]
 trim_trailing_whitespace = false
 

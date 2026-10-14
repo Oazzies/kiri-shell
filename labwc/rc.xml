@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<!--
+  rc.xml: the labwc config for Greige. For now it's used only by the nested dev session
+  (scripts/dev runs `labwc -C labwc`). Phase 1 fills in the Windows-like keybinds, snapping,
+  the theme, and the tearing and adaptive-sync settings. Until then, labwc's built-in defaults
+  apply.
+-->
+<labwc_config>
+  <core>
+    <!-- No gaps around maximised windows: they meet the bar and dock edge to edge. -->
+    <gap>0</gap>
+  </core>
+</labwc_config>
