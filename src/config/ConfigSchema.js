@@ -1,0 +1,207 @@
+.pragma library
+
+// ConfigSchema: the pure logic behind Greige's user config. It holds the defaults, parsing,
+// validation and version migration.
+// It has no Quickshell imports, so qmltestrunner can unit-test it (ADR 0002). The Config
+// service owns file I/O and logging; this module only turns text into a config object and
+// a list of warnings, and it never throws.
+
+/** Config format version this build writes defaults for and migrates up to. */
+const CURRENT_VERSION = 1;
+
+// Every known leaf key, with its validator and default. Defaults are never colour literals:
+// null means "use the theme token" (see docs/config.md).
+const SCHEMA = {
+    "desktop.sun.visible": {
+        "type": "bool",
+        "fallback": true
+    },
+    "desktop.sun.color": {
+        "type": "colorOrNull",
+        "fallback": null
+    }
+};
+
+// Migrations from version N to N+1, keyed by N. Each takes and returns a plain object.
+// None exist yet; v1 is the first format.
+const MIGRATIONS = {};
+
+const COLOR_PATTERN = /^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+
+/** Returns a fresh copy of the default config. */
+function defaults() {
+    const config = {
+        "version": CURRENT_VERSION
+    };
+    for (const key of Object.keys(SCHEMA))
+        setPath(config, key, SCHEMA[key].fallback);
+    return config;
+}
+
+/**
+ * Parses config file text. It returns { config, warnings }, where warnings are
+ * { key, reason } objects. An empty key means the whole file. It never throws.
+ */
+function parse(text) {
+    try {
+        if (typeof text !== "string" || text.trim() === "")
+            return result(defaults(), [warning("", "file is empty, using defaults")]);
+        let raw;
+        try {
+            raw = JSON.parse(text);
+        } catch (e) {
+            return result(defaults(), [warning("", "not valid JSON (" + e.message + "), using defaults")]);
+        }
+        return fromObject(raw);
+    } catch (e) {
+        // A bug here must not take the shell down; report it and fall back.
+        return result(defaults(), [warning("", "internal error while reading config (" + e + "), using defaults")]);
+    }
+}
+
+/**
+ * Validates an already-parsed value and returns { config, warnings }.
+ * Migrates older versions first. It never throws.
+ */
+function fromObject(raw) {
+    const warnings = [];
+    if (!isPlainObject(raw))
+        return result(defaults(), [warning("", "top level must be a JSON object, using defaults")]);
+    const migrated = migrate(raw, warnings);
+    const config = defaults();
+    for (const key of Object.keys(SCHEMA)) {
+        const found = getPath(migrated, key);
+        if (!found.present)
+            continue;
+        const reason = check(SCHEMA[key].type, found.value);
+        if (reason === "")
+            setPath(config, key, found.value);
+        else
+            warnings.push(warning(key, reason + ", using default"));
+    }
+    collectUnknown(migrated, "", warnings);
+    return result(config, warnings);
+}
+
+/**
+ * Brings a parsed config object up to CURRENT_VERSION. It appends any problems to
+ * `warnings` and returns the migrated object. The input is not modified.
+ */
+function migrate(raw, warnings) {
+    let obj = Object.assign({}, raw);
+    let version = obj.version;
+    if (version === undefined) {
+        warnings.push(warning("version", "missing, assuming " + CURRENT_VERSION));
+        version = CURRENT_VERSION;
+    } else if (!Number.isInteger(version) || version < 1) {
+        warnings.push(warning("version", "must be a whole number of at least 1, got " + describe(version) + "; assuming " + CURRENT_VERSION));
+        version = CURRENT_VERSION;
+    } else if (version > CURRENT_VERSION) {
+        warnings.push(warning("version", "is " + version + ", newer than this shell understands (" + CURRENT_VERSION + "); reading known keys only"));
+        version = CURRENT_VERSION;
+    }
+    while (version < CURRENT_VERSION) {
+        const step = MIGRATIONS[version];
+        if (typeof step !== "function") {
+            warnings.push(warning("version", "no migration from version " + version + ", reading known keys only"));
+            break;
+        }
+        obj = step(obj);
+        version += 1;
+    }
+    obj.version = CURRENT_VERSION;
+    return obj;
+}
+
+function check(type, value) {
+    switch (type) {
+    case "bool":
+        return typeof value === "boolean" ? "" : "expected true or false, got " + describe(value);
+    case "colorOrNull":
+        if (value === null)
+            return "";
+        if (typeof value === "string" && COLOR_PATTERN.test(value))
+            return "";
+        return "expected a colour like \"#RRGGBB\" or \"#AARRGGBB\", or null, got " + describe(value);
+    default:
+        return "unknown schema type " + type;
+    }
+}
+
+// Warns about keys that the schema doesn't know, so typos are visible instead of silently
+// ignored.
+function collectUnknown(obj, prefix, warnings) {
+    for (const name of Object.keys(obj)) {
+        const key = prefix === "" ? name : prefix + "." + name;
+        if (key === "version" || SCHEMA[key] !== undefined)
+            continue;
+        if (isKnownBranch(key) && isPlainObject(obj[name])) {
+            collectUnknown(obj[name], key, warnings);
+            continue;
+        }
+        if (isKnownBranch(key))
+            warnings.push(warning(key, "must be an object, got " + describe(obj[name]) + "; ignored"));
+        else
+            warnings.push(warning(key, "unknown key, ignored"));
+    }
+}
+
+function isKnownBranch(key) {
+    const prefix = key + ".";
+    return Object.keys(SCHEMA).some(known => known.startsWith(prefix));
+}
+
+function getPath(obj, key) {
+    let node = obj;
+    for (const part of key.split(".")) {
+        if (!isPlainObject(node) || !Object.prototype.hasOwnProperty.call(node, part))
+            return {
+                "present": false,
+                "value": undefined
+            };
+        node = node[part];
+    }
+    return {
+        "present": true,
+        "value": node
+    };
+}
+
+function setPath(obj, key, value) {
+    const parts = key.split(".");
+    let node = obj;
+    for (let i = 0; i < parts.length - 1; i++) {
+        if (!isPlainObject(node[parts[i]]))
+            node[parts[i]] = {};
+        node = node[parts[i]];
+    }
+    node[parts[parts.length - 1]] = value;
+}
+
+function isPlainObject(value) {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function describe(value) {
+    if (value === undefined)
+        return "nothing";
+    try {
+        return JSON.stringify(value);
+    } catch (e) {
+        return String(value);
+    }
+}
+
+function warning(key, reason) {
+    return {
+        "key": key,
+        "reason": reason
+    };
+}
+
+function result(config, warnings) {
+    return {
+        "config": config,
+        "warnings": warnings
+    };
+}

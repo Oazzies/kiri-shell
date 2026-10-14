@@ -1,0 +1,247 @@
+// Unit tests for src/config/ConfigSchema.js: defaults, parsing, validation and migration.
+// They run under qmltestrunner with no Quickshell, which is why the schema is pure JS.
+import QtQuick
+import QtTest
+import "../../src/config/ConfigSchema.js" as Schema
+
+TestCase {
+    function keysOf(warnings) {
+        return warnings.map(w => w.key);
+    }
+
+    function test_defaults() {
+        const config = Schema.defaults();
+        compare(config.version, Schema.CURRENT_VERSION);
+        compare(config.desktop.sun.visible, true);
+        compare(config.desktop.sun.color, null);
+    }
+
+    function test_defaultsAreFreshCopies() {
+        const a = Schema.defaults();
+        a.desktop.sun.visible = false;
+        compare(Schema.defaults().desktop.sun.visible, true);
+    }
+
+    function test_emptyText_data() {
+        return [
+            {
+                "tag": "empty",
+                "text": ""
+            },
+            {
+                "tag": "whitespace",
+                "text": "  \n\t "
+            },
+            {
+                "tag": "not a string",
+                "text": undefined
+            }
+        ];
+    }
+
+    function test_emptyText(data) {
+        const r = Schema.parse(data.text);
+        compare(r.config, Schema.defaults());
+        compare(r.warnings.length, 1);
+        compare(r.warnings[0].key, "");
+    }
+
+    function test_malformedJson() {
+        const r = Schema.parse("{ \"version\": 1, ");
+        compare(r.config, Schema.defaults());
+        compare(r.warnings.length, 1);
+        verify(r.warnings[0].reason.indexOf("not valid JSON") === 0, r.warnings[0].reason);
+    }
+
+    function test_topLevelNotObject_data() {
+        return [
+            {
+                "tag": "array",
+                "text": "[1, 2]"
+            },
+            {
+                "tag": "number",
+                "text": "42"
+            },
+            {
+                "tag": "null",
+                "text": "null"
+            }
+        ];
+    }
+
+    function test_topLevelNotObject(data) {
+        const r = Schema.parse(data.text);
+        compare(r.config, Schema.defaults());
+        compare(keysOf(r.warnings), [""]);
+    }
+
+    function test_validRoundTrip() {
+        const text = JSON.stringify({
+            "version": 1,
+            "desktop": {
+                "sun": {
+                    "visible": false,
+                    "color": "#7B8A6E"
+                }
+            }
+        });
+        const r = Schema.parse(text);
+        compare(r.warnings, []);
+        compare(r.config.desktop.sun.visible, false);
+        compare(r.config.desktop.sun.color, "#7B8A6E");
+        compare(r.config.version, 1);
+    }
+
+    function test_onlyVersionGivesDefaults() {
+        const r = Schema.parse("{\"version\": 1}");
+        compare(r.warnings, []);
+        compare(r.config, Schema.defaults());
+    }
+
+    function test_wrongTypes() {
+        const r = Schema.parse(JSON.stringify({
+            "version": 1,
+            "desktop": {
+                "sun": {
+                    "visible": "yes",
+                    "color": 12
+                }
+            }
+        }));
+        compare(r.config, Schema.defaults());
+        compare(keysOf(r.warnings).sort(), ["desktop.sun.color", "desktop.sun.visible"]);
+    }
+
+    function test_invalidColour_data() {
+        return [
+            {
+                "tag": "named",
+                "value": "red"
+            },
+            {
+                "tag": "short hex",
+                "value": "#E24"
+            },
+            {
+                "tag": "no hash",
+                "value": "E2473D"
+            },
+            {
+                "tag": "bad digit",
+                "value": "#E2473G"
+            }
+        ];
+    }
+
+    function test_invalidColour(data) {
+        const r = Schema.parse(JSON.stringify({
+            "version": 1,
+            "desktop": {
+                "sun": {
+                    "color": data.value
+                }
+            }
+        }));
+        compare(r.config.desktop.sun.color, null);
+        compare(keysOf(r.warnings), ["desktop.sun.color"]);
+    }
+
+    function test_colourWithAlphaAndNull() {
+        let r = Schema.parse("{\"version\":1,\"desktop\":{\"sun\":{\"color\":\"#80E2473D\"}}}");
+        compare(r.warnings, []);
+        compare(r.config.desktop.sun.color, "#80E2473D");
+        r = Schema.parse("{\"version\":1,\"desktop\":{\"sun\":{\"color\":null}}}");
+        compare(r.warnings, []);
+        compare(r.config.desktop.sun.color, null);
+    }
+
+    function test_unknownKeys() {
+        const r = Schema.parse(JSON.stringify({
+            "version": 1,
+            "bar": {
+                "height": 40
+            },
+            "desktop": {
+                "sun": {
+                    "visble": false
+                },
+                "clock": true
+            }
+        }));
+        compare(r.config, Schema.defaults());
+        compare(keysOf(r.warnings).sort(), ["bar", "desktop.clock", "desktop.sun.visble"]);
+    }
+
+    function test_knownBranchWithWrongType() {
+        const r = Schema.parse("{\"version\":1,\"desktop\":\"sunny\"}");
+        compare(r.config, Schema.defaults());
+        compare(keysOf(r.warnings), ["desktop"]);
+    }
+
+    function test_missingVersion() {
+        const r = Schema.parse("{\"desktop\":{\"sun\":{\"visible\":false}}}");
+        compare(keysOf(r.warnings), ["version"]);
+        compare(r.config.desktop.sun.visible, false);
+        compare(r.config.version, Schema.CURRENT_VERSION);
+    }
+
+    function test_invalidVersion_data() {
+        return [
+            {
+                "tag": "zero",
+                "value": 0
+            },
+            {
+                "tag": "fraction",
+                "value": 1.5
+            },
+            {
+                "tag": "string",
+                "value": "1"
+            }
+        ];
+    }
+
+    function test_invalidVersion(data) {
+        const r = Schema.parse(JSON.stringify({
+            "version": data.value,
+            "desktop": {
+                "sun": {
+                    "visible": false
+                }
+            }
+        }));
+        compare(keysOf(r.warnings), ["version"]);
+        compare(r.config.desktop.sun.visible, false);
+    }
+
+    function test_futureVersionReadsKnownKeys() {
+        const r = Schema.parse(JSON.stringify({
+            "version": 99,
+            "desktop": {
+                "sun": {
+                    "visible": false
+                }
+            }
+        }));
+        compare(keysOf(r.warnings), ["version"]);
+        verify(r.warnings[0].reason.indexOf("newer") !== -1, r.warnings[0].reason);
+        compare(r.config.desktop.sun.visible, false);
+        compare(r.config.version, Schema.CURRENT_VERSION);
+    }
+
+    function test_migrateDoesNotModifyInput() {
+        const raw = {
+            "desktop": {
+                "sun": {
+                    "visible": false
+                }
+            }
+        };
+        Schema.migrate(raw, []);
+        compare(raw.version, undefined);
+    }
+
+    name: "ConfigSchema"
+}

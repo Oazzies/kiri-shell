@@ -14,4 +14,40 @@ User settings live in `$XDG_CONFIG_HOME/greige/config.json`, which by default is
   used, and the rest are logged and ignored.
 - **`GREIGE_CONFIG_FILE`** overrides the path. Development uses it.
 
-The schema is filled in with the config loader (Phase 0, step 7).
+## Schema, version 1
+
+```json
+{
+  "version": 1,
+  "desktop": {
+    "sun": {
+      "visible": true,
+      "color": null
+    }
+  }
+}
+```
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `version` | whole number ≥ 1 | `1` | The schema version of the file. A missing version is read as the current one, with a warning. |
+| `desktop.sun.visible` | `true` / `false` | `true` | Draws the sun on the wallpaper (used from Phase 3). |
+| `desktop.sun.color` | `"#RRGGBB"`, `"#AARRGGBB"` or `null` | `null` | The sun's colour. `null` means the theme's sun red. The design offers `#E2473D`, `#C9783E`, `#3B3934` and `#7B8A6E`. |
+
+A key the schema doesn't know is logged and ignored, so typos show up in the log.
+
+## Where the logic lives
+
+- `src/config/ConfigSchema.js` is pure and unit tested (`tests/qml/tst_ConfigSchema.qml`).
+  It holds the defaults, validation and migrations (`MIGRATIONS[n]` turns version *n*
+  into *n + 1*).
+- `src/services/Config.qml` reads the file and logs under `greige.services.config`.
+
+## Changing the format
+
+1. Bump `CURRENT_VERSION`.
+2. Add `MIGRATIONS[old]`.
+3. Add tests that load a file in the old format.
+4. Document the change here.
+
+Never break reading an older file.
