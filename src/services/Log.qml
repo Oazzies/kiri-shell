@@ -1,0 +1,30 @@
+pragma Singleton
+
+import QtQml
+import Quickshell
+
+// Log: the Qt logging categories for every Greige feature, named `greige.<feature>`.
+// Use them as `console.info(Log.bar, "message")`. Debug output is off by default. Turn it on
+// with QT_LOGGING_RULES (for example "greige.*.debug=true"), never by editing code.
+// Never log clipboard contents, notification bodies or passwords.
+Singleton {
+    id: root
+
+    /// Shell lifecycle: start-up, reloads, screens.
+    readonly property LoggingCategory shell: LoggingCategory {
+        name: "greige.shell"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
+    /// The top bar.
+    readonly property LoggingCategory bar: LoggingCategory {
+        name: "greige.bar"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
+    /// The config service: loading, validation, reloads.
+    readonly property LoggingCategory config: LoggingCategory {
+        name: "greige.services.config"
+        defaultLogLevel: LoggingCategory.Info
+    }
+}
