@@ -1,0 +1,66 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "../config/ConfigSchema.js" as Schema
+
+// Config: the user's settings, read from $XDG_CONFIG_HOME/greige/config.json (ADR 0004).
+// It reads asynchronously, watches the file and applies changes live. A missing file means
+// defaults. Invalid values are logged with their key and reason, then replaced by defaults
+// (logic in config/ConfigSchema.js). The shell only reads this file; it never writes it.
+Singleton {
+    id: root
+
+    /// Absolute path of the config file. GREIGE_CONFIG_FILE overrides it for development.
+    readonly property string path: root.resolvePath()
+    /// Whether the wallpaper sun is drawn.
+    readonly property bool sunVisible: root.current.desktop.sun.visible
+    /// Sun colour as "#RRGGBB" / "#AARRGGBB", or "" to use the theme's sun colour.
+    readonly property string sunColor: root.current.desktop.sun.color ?? ""
+    // The validated config object. Held as var because it's a plain JS object from the schema.
+    property var current: Schema.defaults()
+
+    /// Emitted after every (re)load, with the number of problems that were logged.
+    signal reloaded(int warningCount)
+
+    function resolvePath(): string {
+        const override = Quickshell.env("GREIGE_CONFIG_FILE");
+        if (override)
+            return override;
+        // The XDG spec says to ignore a relative XDG_CONFIG_HOME.
+        const xdg = Quickshell.env("XDG_CONFIG_HOME");
+        const base = (xdg && xdg.startsWith("/")) ? xdg : Quickshell.env("HOME") + "/.config";
+        return base + "/greige/config.json";
+    }
+
+    function apply(text: string) {
+        const result = Schema.parse(text);
+        for (const w of result.warnings)
+            console.warn(Log.config, (w.key === "" ? "config file" : w.key) + ": " + w.reason);
+        root.current = result.config;
+        console.info(Log.config, "loaded " + root.path + (result.warnings.length > 0 ? " with " + result.warnings.length + " problem(s)" : ""));
+        root.reloaded(result.warnings.length);
+    }
+
+    function applyFailure(error: int) {
+        root.current = Schema.defaults();
+        if (error === FileViewError.FileNotFound)
+            console.info(Log.config, "no config file at " + root.path + ", using defaults");
+        else
+            console.warn(Log.config, "cannot read " + root.path + " (" + FileViewError.toString(error) + "), using defaults");
+        root.reloaded(error === FileViewError.FileNotFound ? 0 : 1);
+    }
+
+    FileView {
+        id: file
+
+        path: root.path
+        watchChanges: true
+        // Errors are reported through our own category instead of Quickshell's.
+        printErrors: false
+        onFileChanged: file.reload()
+        onLoaded: root.apply(file.text())
+        onLoadFailed: error => root.applyFailure(error)
+    }
+}
