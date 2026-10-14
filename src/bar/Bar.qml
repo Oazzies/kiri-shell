@@ -1,0 +1,48 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import qs.services
+import qs.theme
+
+// Bar: the top bar on one screen. Phase 0 draws only the empty surface: panel colour, design
+// height and a 1 px bottom border. It sits above normal windows (layer-shell Top on Wayland),
+// which labwc hides under fullscreen windows, and it never takes keyboard focus.
+// qmllint disable uncreatable-type
+// Quickshell's tooling types export PanelWindow only as an uncreatable interface; the
+// creatable implementation (WlrLayershell on Wayland) is chosen when the shell runs.
+// PanelWindow is the type the v0.3.2 docs tell shells to use.
+PanelWindow {
+    // qmllint enable uncreatable-type
+    id: root
+
+    /// The screen this bar belongs to, supplied by Variants over Quickshell.screens.
+    required property ShellScreen modelData
+
+    screen: root.modelData
+    implicitHeight: Tokens.barHeight
+    exclusiveZone: Tokens.barHeight
+    color: Tokens.panel
+    aboveWindows: true
+    focusable: false
+    // Lets labwc window rules (Phase 1) and screenshots identify the bar's surfaces.
+    WlrLayershell.namespace: "greige-bar"
+    Component.onCompleted: console.info(Log.bar, "bar created on " + root.modelData.name)
+    Component.onDestruction: console.info(Log.bar, "bar removed")
+
+    anchors {
+        top: true
+        left: true
+        right: true
+    }
+
+    Rectangle {
+        height: Tokens.borderWidth
+        color: Tokens.border
+
+        anchors {
+            left: parent.left
+            right: parent.right
+            bottom: parent.bottom
+        }
+    }
+}
