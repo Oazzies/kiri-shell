@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# smoke: the start-up smoke test. It starts a headless labwc (no window) with virtual outputs
+# and runs the shell from src/. It then checks:
+# - the shell is alive;
+# - it created one bar per output;
+# - its log has no warnings or errors (apart from scripts/lib/known-warnings);
+# - it shuts down cleanly;
+# - the host's systemd user environment is untouched.
+# "It loads" isn't "it works": this only proves start-up, not behaviour.
+set -euo pipefail
+
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
+
+usage() {
+	cat <<EOF
+Usage: scripts/smoke [--outputs N] [--screenshot FILE]
+
+  --outputs N        Virtual outputs (monitors). Default: 2.
+  --screenshot FILE  Also save a PNG of output 1 with grim, for visual checks.
+
+The run's logs are kept in .dev/smoke/.
+EOF
+}
+
+outputs=2
+screenshot=""
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+	--outputs)
+		[[ $# -ge 2 && "$2" =~ ^[1-9][0-9]*$ ]] || die "--outputs needs a positive number"
+		outputs="$2"
+		shift 2
+		;;
+	--screenshot)
+		[[ $# -ge 2 ]] || die "--screenshot needs a file path"
+		screenshot="$(realpath -m "$2")"
+		shift 2
+		;;
+	-h | --help)
+		usage
+		exit 0
+		;;
+	*)
+		usage >&2
+		die "unknown argument '$1'"
+		;;
+	esac
+done
+
+require_cmd labwc qs dbus-run-session systemctl
+[[ -z "$screenshot" ]] || require_cmd grim
+check_quickshell_version
+
+run_dir="$DEV_DIR/smoke"
+failures=()
+fail() { failures+=("$*"); }
+
+env_before="$(snapshot_user_env)"
+start_headless_session "$outputs" "$run_dir"
+
+if ! wait_for_shell_ready "$run_dir" "$outputs" 20; then
+	fail "shell did not report 'started' and $outputs bar(s) within 20 s"
+fi
+# Let start-up settle, so late warnings (bindings, async loads) are caught too.
+sleep 2
+
+if [[ -f "$run_dir/qs.pid" ]] && kill -0 "$(<"$run_dir/qs.pid")" 2>/dev/null; then
+	info "shell alive (pid $(<"$run_dir/qs.pid"))"
+else
+	fail "shell process is not running"
+fi
+
+bars="$(grep -c 'greige.bar: bar created on' "$run_dir/qs.log" 2>/dev/null || true)"
+if [[ "$bars" == "$outputs" ]]; then
+	info "$bars bar(s) for $outputs output(s)"
+else
+	fail "expected $outputs bar(s), log shows ${bars:-0}"
+fi
+
+if [[ -n "$screenshot" ]]; then
+	if WAYLAND_DISPLAY="$(<"$run_dir/wayland-display")" grim -o HEADLESS-1 "$screenshot"; then
+		info "screenshot saved to $screenshot"
+	else
+		fail "grim could not take a screenshot"
+	fi
+fi
+
+if stop_headless_session "$run_dir"; then
+	[[ "$LABWC_RUN_STATUS" == 0 ]] || fail "labwc exited with status $LABWC_RUN_STATUS"
+else
+	fail "labwc did not exit within 10 s of stopping the shell"
+fi
+# SIGTERM is how the shell is stopped, so 143 (128 + 15) is a clean exit here.
+qs_exit="$(cat "$run_dir/qs.exit" 2>/dev/null || echo missing)"
+[[ "$qs_exit" == 0 || "$qs_exit" == 143 ]] || fail "shell exited with status $qs_exit"
+
+# Any WARN/ERROR/FATAL line in the shell log fails, except fixed strings listed in
+# scripts/lib/known-warnings. Colour codes are stripped first.
+mapfile -t known < <(grep -vE '^\s*(#|$)' "$REPO_ROOT/scripts/lib/known-warnings")
+mapfile -t problems < <(
+	sed 's/\x1b\[[0-9;]*m//g' "$run_dir/qs.log" | grep -E '(^|[[:space:]])(WARN|ERROR|FATAL)([[:space:]]|:)' |
+		grep -vF "${known[@]/#/-e}" || true
+)
+if [[ ${#problems[@]} -gt 0 ]]; then
+	fail "shell log has ${#problems[@]} warning/error line(s):"
+	printf '    %s\n' "${problems[@]}" >&2
+fi
+
+verify_user_env_unchanged "$env_before"
+
+if [[ ${#failures[@]} -gt 0 ]]; then
+	printf '  - %s\n' "${failures[@]}" >&2
+	die "smoke test failed; logs in ${run_dir#"$REPO_ROOT"/}"
+fi
+info "smoke test passed"
