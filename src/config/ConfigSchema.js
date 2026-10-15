@@ -116,6 +116,7 @@ function migrate(raw, warnings) {
     return obj;
 }
 
+/** Returns "" if `value` fits schema type `type`, otherwise a reason it doesn't. */
 function check(type, value) {
     switch (type) {
     case "bool":
@@ -131,8 +132,10 @@ function check(type, value) {
     }
 }
 
-// Warns about keys that the schema doesn't know, so typos are visible instead of silently
-// ignored.
+/**
+ * Appends a warning for every key under `obj` (path `prefix`) that the schema doesn't know,
+ * so typos are visible instead of silently ignored.
+ */
 function collectUnknown(obj, prefix, warnings) {
     for (const name of Object.keys(obj)) {
         const key = prefix === "" ? name : prefix + "." + name;
@@ -149,11 +152,13 @@ function collectUnknown(obj, prefix, warnings) {
     }
 }
 
+/** Whether `key` is an object on the path to at least one schema key (e.g. "desktop"). */
 function isKnownBranch(key) {
     const prefix = key + ".";
     return Object.keys(SCHEMA).some(known => known.startsWith(prefix));
 }
 
+/** Looks up dotted `key` in `obj`; returns { present, value }, following own properties only. */
 function getPath(obj, key) {
     let node = obj;
     for (const part of key.split(".")) {
@@ -170,6 +175,7 @@ function getPath(obj, key) {
     };
 }
 
+/** Sets dotted `key` in `obj` to `value`, creating intermediate objects as needed. */
 function setPath(obj, key, value) {
     const parts = key.split(".");
     let node = obj;
@@ -203,10 +209,12 @@ function hasOwn(obj, key) {
     return Object.prototype.hasOwnProperty.call(obj, key);
 }
 
+/** Whether `value` is a JSON object (not null, not an array). */
 function isPlainObject(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+/** Returns `value` as short JSON text for warning messages. */
 function describe(value) {
     if (value === undefined)
         return "nothing";
@@ -217,6 +225,7 @@ function describe(value) {
     }
 }
 
+/** Builds a { key, reason } warning. */
 function warning(key, reason) {
     return {
         "key": key,
@@ -224,6 +233,7 @@ function warning(key, reason) {
     };
 }
 
+/** Builds the { config, warnings } result returned by parse() and fromObject(). */
 function result(config, warnings) {
     return {
         "config": config,

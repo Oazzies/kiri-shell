@@ -18,12 +18,13 @@ Singleton {
     readonly property bool sunVisible: root.current.desktop.sun.visible
     /// Sun colour as "#RRGGBB" / "#AARRGGBB", or "" to use the theme's sun colour.
     readonly property string sunColor: root.current.desktop.sun.color ?? ""
-    // The validated config object. Held as var because it's a plain JS object from the schema.
+    /// The validated config object (see docs/config.md). It's a var because it's a plain JS object from the schema.
     property var current: Schema.defaults()
 
     /// Emitted after every (re)load, with the number of problems that were logged.
     signal reloaded(int warningCount)
 
+    /// Returns the config file path: GREIGE_CONFIG_FILE, else $XDG_CONFIG_HOME/greige/config.json.
     function resolvePath(): string {
         const override = Quickshell.env("GREIGE_CONFIG_FILE");
         if (override)
@@ -34,6 +35,7 @@ Singleton {
         return base + "/greige/config.json";
     }
 
+    /// Validates file `text`, logs each problem with its key, and makes the result current.
     function apply(text: string) {
         const result = Schema.parse(text);
         for (const w of result.warnings)
@@ -43,6 +45,7 @@ Singleton {
         root.reloaded(result.warnings.length);
     }
 
+    /// Falls back to defaults after a FileViewError; a missing file is normal and logged as info.
     function applyFailure(error: int) {
         root.current = Schema.defaults();
         if (error === FileViewError.FileNotFound)
