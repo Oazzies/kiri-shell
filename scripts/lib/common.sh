@@ -160,4 +160,5 @@ verify_user_env_unchanged() {
 		diff <(printf '%s\n' "$before") <(printf '%s\n' "$after") >&2 || true
 		die "host session environment was modified; inspect with 'systemctl --user show-environment'"
 	fi
+	info "host systemd user environment unchanged"
 }

@@ -59,8 +59,14 @@ env_before="$(snapshot_user_env)"
 
 info "nested labwc with $outputs output(s); close its window or press Ctrl+C to stop"
 status=0
+# Ctrl+C reaches the whole foreground group: labwc and the shell stop on it. This script
+# must survive it, so the host check below still runs. A handler (unlike an ignored
+# signal) isn't inherited, so the children still get SIGINT. tee -i keeps logging until
+# the pipeline ends.
+trap ':' INT
 dbus-run-session -- labwc -C "$REPO_ROOT/labwc" -t "Greige dev" \
-	-s "qs -p $(printf '%q' "$REPO_ROOT/src")" 2>&1 | tee "$DEV_DIR/dev.log" || status=$?
+	-s "qs -p $(printf '%q' "$REPO_ROOT/src")" 2>&1 | tee -i "$DEV_DIR/dev.log" || status=$?
+trap - INT
 
 verify_user_env_unchanged "$env_before"
 exit "$status"
