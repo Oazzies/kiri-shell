@@ -37,11 +37,19 @@ qmltestrunner="$(qt_tool qmltestrunner)"
 cd "$REPO_ROOT"
 failed=()
 
-# Every QML/JS source in the repo, tracked or new (ignored files excluded).
-mapfile -t qml_files < <(git ls-files --cached --others --exclude-standard -- 'src/*.qml' 'src/*.js' 'src/*.mjs' 'tests/*.qml' 'tests/*.js' | sort -u)
+# Lists repo files matching the given pathspecs, tracked or new, skipping ignored files and
+# tracked files deleted in the working tree.
+repo_files() {
+	git ls-files --cached --others --exclude-standard -- "$@" | sort -u | while read -r f; do
+		[[ -f "$f" ]] && printf '%s\n' "$f"
+	done
+}
+
+# Every QML/JS source in the repo.
+mapfile -t qml_files < <(repo_files 'src/*.qml' 'src/*.js' 'src/*.mjs' 'tests/*.qml' 'tests/*.js')
 # Every shell script: files under scripts/ and .githooks/ with a shell shebang, plus *.sh.
 mapfile -t shell_files < <(
-	git ls-files --cached --others --exclude-standard -- scripts .githooks | sort -u | while read -r f; do
+	repo_files scripts .githooks | while read -r f; do
 		if [[ "$f" == *.sh ]] || head -n1 "$f" | grep -qE '^#!.*\b(ba)?sh\b'; then
 			printf '%s\n' "$f"
 		fi
@@ -53,7 +61,8 @@ info "qmlformat: ${#qml_files[@]} file(s)"
 format_failed=false
 for f in "${qml_files[@]}"; do
 	if $fix; then
-		"$qmlformat" -i "$f"
+		# A file qmlformat can't parse is reported instead of aborting the run.
+		"$qmlformat" -i "$f" || format_failed=true
 	elif ! diff -u --label "$f" --label "$f (qmlformat)" "$f" <("$qmlformat" "$f"); then
 		format_failed=true
 	fi
