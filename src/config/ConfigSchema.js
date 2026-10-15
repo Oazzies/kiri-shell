@@ -27,6 +27,8 @@ const SCHEMA = {
 const MIGRATIONS = {};
 
 const COLOR_PATTERN = /^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+// Some editors save UTF-8 with a byte order mark, which JSON.parse rejects.
+const BYTE_ORDER_MARK = "\uFEFF";
 
 /** Returns a fresh copy of the default config. */
 function defaults() {
@@ -46,9 +48,10 @@ function parse(text) {
     try {
         if (typeof text !== "string" || text.trim() === "")
             return result(defaults(), [warning("", "file is empty, using defaults")]);
+        const body = text.startsWith(BYTE_ORDER_MARK) ? text.slice(BYTE_ORDER_MARK.length) : text;
         let raw;
         try {
-            raw = JSON.parse(text);
+            raw = JSON.parse(body);
         } catch (e) {
             return result(defaults(), [warning("", "not valid JSON (" + e.message + "), using defaults")]);
         }
@@ -88,7 +91,7 @@ function fromObject(raw) {
  * `warnings` and returns the migrated object. The input is not modified.
  */
 function migrate(raw, warnings) {
-    let obj = Object.assign({}, raw);
+    let obj = copyOwn(raw);
     let version = obj.version;
     if (version === undefined) {
         warnings.push(warning("version", "missing, assuming " + CURRENT_VERSION));
@@ -101,7 +104,7 @@ function migrate(raw, warnings) {
         version = CURRENT_VERSION;
     }
     while (version < CURRENT_VERSION) {
-        const step = MIGRATIONS[version];
+        const step = hasOwn(MIGRATIONS, version) ? MIGRATIONS[version] : undefined;
         if (typeof step !== "function") {
             warnings.push(warning("version", "no migration from version " + version + ", reading known keys only"));
             break;
@@ -133,7 +136,7 @@ function check(type, value) {
 function collectUnknown(obj, prefix, warnings) {
     for (const name of Object.keys(obj)) {
         const key = prefix === "" ? name : prefix + "." + name;
-        if (key === "version" || SCHEMA[key] !== undefined)
+        if (key === "version" || hasOwn(SCHEMA, key))
             continue;
         if (isKnownBranch(key) && isPlainObject(obj[name])) {
             collectUnknown(obj[name], key, warnings);
@@ -154,7 +157,7 @@ function isKnownBranch(key) {
 function getPath(obj, key) {
     let node = obj;
     for (const part of key.split(".")) {
-        if (!isPlainObject(node) || !Object.prototype.hasOwnProperty.call(node, part))
+        if (!isPlainObject(node) || !hasOwn(node, part))
             return {
                 "present": false,
                 "value": undefined
@@ -176,6 +179,28 @@ function setPath(obj, key, value) {
         node = node[parts[i]];
     }
     node[parts[parts.length - 1]] = value;
+}
+
+/**
+ * Returns a shallow copy of `obj`'s own enumerable properties. It defines them rather than
+ * assigning them, so keys like "__proto__" stay plain data instead of reaching
+ * Object.prototype setters. (Qt's JS engine has no Object.fromEntries.)
+ */
+function copyOwn(obj) {
+    const copy = {};
+    for (const key of Object.keys(obj))
+        Object.defineProperty(copy, key, {
+            "value": obj[key],
+            "writable": true,
+            "enumerable": true,
+            "configurable": true
+        });
+    return copy;
+}
+
+/** Whether `obj` has its own property `key`, ignoring anything on Object.prototype. */
+function hasOwn(obj, key) {
+    return Object.prototype.hasOwnProperty.call(obj, key);
 }
 
 function isPlainObject(value) {

@@ -231,6 +231,28 @@ TestCase {
         compare(r.config.version, Schema.CURRENT_VERSION);
     }
 
+    function test_prototypeNamedKeys_data() {
+        return ["hasOwnProperty", "__proto__", "constructor", "toString", "valueOf"].map(k => ({
+                    "tag": k,
+                    "key": k
+                }));
+    }
+
+    // Keys named after Object.prototype members must be treated like any other unknown key,
+    // without losing the valid settings around them.
+    function test_prototypeNamedKeys(data) {
+        const text = "{\"version\":1,\"" + data.key + "\":1,\"desktop\":{\"sun\":{\"visible\":false}}}";
+        const r = Schema.parse(text);
+        compare(r.config.desktop.sun.visible, false);
+        compare(keysOf(r.warnings), [data.key]);
+    }
+
+    function test_leadingByteOrderMark() {
+        const r = Schema.parse("﻿{\"version\":1,\"desktop\":{\"sun\":{\"visible\":false}}}");
+        compare(r.warnings, []);
+        compare(r.config.desktop.sun.visible, false);
+    }
+
     function test_migrateDoesNotModifyInput() {
         const raw = {
             "desktop": {
