@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# pre-commit: runs the repo's static checks and unit tests before every commit, so no commit
+# lands with format, lint, shellcheck or test failures. Enable it with:
+#   git config core.hooksPath .githooks
+set -euo pipefail
+
+exec "$(git rev-parse --show-toplevel)/scripts/check"
