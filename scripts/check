@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+# check: the repo's static checks plus unit tests. It runs qmlformat (no diff allowed),
+# qmllint (zero warnings), shellcheck (zero warnings) and the Qt Quick Test unit tests. The
+# pre-commit hook runs this; every check must pass before a commit.
+set -euo pipefail
+
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
+
+usage() {
+	cat <<EOF
+Usage: scripts/check [--fix]
+
+  --fix   Rewrite QML/JS files with qmlformat instead of only reporting differences.
+EOF
+}
+
+fix=false
+case "${1:-}" in
+"") ;;
+--fix) fix=true ;;
+-h | --help)
+	usage
+	exit 0
+	;;
+*)
+	usage >&2
+	die "unknown argument '$1'"
+	;;
+esac
+
+require_cmd git shellcheck
+qmlformat="$(qt_tool qmlformat)"
+qmllint="$(qt_tool qmllint)"
+qmltestrunner="$(qt_tool qmltestrunner)"
+
+cd "$REPO_ROOT"
+failed=()
+
+# Every QML/JS source in the repo, tracked or new (ignored files excluded).
+mapfile -t qml_files < <(git ls-files --cached --others --exclude-standard -- 'src/*.qml' 'src/*.js' 'src/*.mjs' 'tests/*.qml' 'tests/*.js' | sort -u)
+# Every shell script: files under scripts/ and .githooks/ with a shell shebang, plus *.sh.
+mapfile -t shell_files < <(
+	git ls-files --cached --others --exclude-standard -- scripts .githooks | sort -u | while read -r f; do
+		if [[ "$f" == *.sh ]] || head -n1 "$f" | grep -qE '^#!.*\b(ba)?sh\b'; then
+			printf '%s\n' "$f"
+		fi
+	done
+)
+
+# 1. qmlformat: the formatted output must equal the file.
+info "qmlformat: ${#qml_files[@]} file(s)"
+format_failed=false
+for f in "${qml_files[@]}"; do
+	if $fix; then
+		"$qmlformat" -i "$f"
+	elif ! diff -u --label "$f" --label "$f (qmlformat)" "$f" <("$qmlformat" "$f"); then
+		format_failed=true
+	fi
+done
+if $format_failed; then
+	warn "formatting differs; run 'scripts/check --fix'"
+	failed+=(qmlformat)
+fi
+
+# 2. qmllint: zero warnings. Quickshell doesn't ship qmldir files for the shell's own
+# folders. It synthesises a `qs.<folder>` module per folder when it runs (src/core/scan.cpp
+# at v0.3.2). Its own tooling tree can't be linted either, because it leaves out imported
+# JS files. So the sources are copied into a temporary `qs/` tree and given qmldir files
+# by the same rule:
+# - `module qs.<path>`;
+# - one entry per uppercase *.qml file;
+# - `singleton` for `pragma Singleton`, `internal` for `//@ pragma Internal`;
+# - no entries for a folder with its own qmldir.
+synthesize_qmldirs() {
+	local root="$1" dir rel file name header prefix
+	while IFS= read -r dir; do
+		[[ -e "$dir/qmldir" ]] && continue
+		rel="${dir#"$root"}"
+		{
+			printf 'module qs%s\n' "${rel//\//.}"
+			for file in "$dir"/[A-Z]*.qml; do
+				[[ -f "$file" ]] || continue
+				name="$(basename "$file" .qml)"
+				# The header is everything before the first line that opens an object.
+				header="$(awk '/\{/ { exit } { print }' "$file")"
+				prefix=""
+				grep -qx '//@ pragma Internal' <<<"$header" && prefix+="internal "
+				grep -qE '^pragma Singleton' <<<"$header" && prefix+="singleton "
+				printf '%s%s 1.0 %s.qml\n' "$prefix" "$name" "$name"
+			done
+		} >"$dir/qmldir"
+	done < <(find "$root" -type d)
+}
+
+info "qmllint: ${#qml_files[@]} file(s)"
+lint_dir="$(mktemp -d)"
+trap 'rm -rf "$lint_dir"' EXIT
+mkdir -p "$lint_dir/qs"
+(cd "$REPO_ROOT/src" && find . -type f \( -name '*.qml' -o -name '*.js' -o -name '*.mjs' \) -exec cp --parents {} "$lint_dir/qs/" \;)
+synthesize_qmldirs "$lint_dir/qs"
+mapfile -t lint_targets < <(
+	printf '%s\n' "${qml_files[@]}" | grep -E '\.qml$' | sed "s|^src/|$lint_dir/qs/|" || true
+)
+if [[ ${#lint_targets[@]} -gt 0 ]]; then
+	# Report paths as repo paths, not temporary ones.
+	if ! "$qmllint" --max-warnings 0 -I "$lint_dir" "${lint_targets[@]}" 2>&1 | sed "s|$lint_dir/qs/|src/|g"; then
+		failed+=(qmllint)
+	fi
+fi
+
+# 3. shellcheck: zero warnings, following sourced files.
+info "shellcheck: ${#shell_files[@]} file(s)"
+if [[ ${#shell_files[@]} -gt 0 ]] && ! shellcheck --external-sources --source-path=SCRIPTDIR "${shell_files[@]}"; then
+	failed+=(shellcheck)
+fi
+
+# 4. Unit tests (offscreen: no window, no compositor needed).
+if compgen -G "$REPO_ROOT/tests/qml/tst_*.qml" >/dev/null; then
+	info "unit tests"
+	if ! QT_QPA_PLATFORM=offscreen "$qmltestrunner" -input "$REPO_ROOT/tests/qml" -o -,txt -silent; then
+		failed+=("unit tests")
+	fi
+else
+	info "unit tests: none yet"
+fi
+
+if [[ ${#failed[@]} -gt 0 ]]; then
+	die "failed: ${failed[*]}"
+fi
+info "all checks passed"
