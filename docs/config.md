@@ -5,7 +5,10 @@ User settings live in `$XDG_CONFIG_HOME/greige/config.json`, which by default is
 
 - **The file is optional.** The shell runs with defaults when it's missing.
 - **The shell never writes this file.**
-- **Changes apply live.** The file is watched and reloaded on save.
+- **Changes apply live.** The file is watched and reloaded when it's saved, replaced,
+  deleted or created. There's one exception: if the `greige/` folder itself doesn't exist
+  when the shell starts, creating it and the file later isn't noticed until the shell
+  restarts (backlog B-008).
 - **Bad values never stop the shell.** An invalid value is logged with its key and the
   reason, then replaced by its default. A file that isn't valid JSON is logged, and the
   defaults are used.
