@@ -93,18 +93,36 @@ ensure_tooling_ini() {
 # on a private D-Bus bus. The run's files go in the run directory $2, which must be inside
 # .dev/ and is emptied first: qs.log, qs.pid, qs.start, qs.exit, wayland-display and
 # labwc.log. The shell reads a config path that doesn't exist, so runs don't depend on the
-# user's config. Sets LABWC_RUN_PID to the background pid.
+# user's config. Sets LABWC_RUN_PID to the background pid, which is also the id of the
+# session's own process group. Installs traps so that an early exit (die, Ctrl+C) still
+# tears the session down.
 start_headless_session() {
 	local outputs="$1" run_dir="$2"
 	[[ "$run_dir" == "$DEV_DIR"/?* ]] || die "run directory must be inside $DEV_DIR: '$run_dir'"
 	rm -rf "${run_dir:?}"
 	mkdir -p "$run_dir"
-	env "${NESTED_ENV[@]}" WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS="$outputs" \
+	# setsid gives the session its own process group, so teardown reaches dbus-run-session,
+	# labwc and qs together. A background job here isn't a group leader, so setsid doesn't
+	# fork and $! stays the group id.
+	setsid env "${NESTED_ENV[@]}" WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS="$outputs" \
 		GREIGE_CONFIG_FILE="$run_dir/no-config.json" \
 		dbus-run-session -- labwc -C "$REPO_ROOT/labwc" \
 		-S "$(printf '%q %q %q' "$REPO_ROOT/scripts/lib/session.sh" "$run_dir" "$REPO_ROOT/src")" \
 		>"$run_dir/labwc.log" 2>&1 &
 	LABWC_RUN_PID=$!
+	trap kill_headless_session EXIT
+	trap 'exit 130' INT
+	trap 'exit 143' TERM
+}
+
+# Kills whatever is left of the headless session's process group. Used on early exits and
+# when a clean stop times out.
+kill_headless_session() {
+	if [[ -n "${LABWC_RUN_PID:-}" ]]; then
+		kill -KILL -- "-$LABWC_RUN_PID" 2>/dev/null || true
+		wait "$LABWC_RUN_PID" 2>/dev/null || true
+		LABWC_RUN_PID=""
+	fi
 }
 
 # Waits up to $3 seconds until the shell in run directory $1 has logged "started" and one
@@ -136,14 +154,16 @@ stop_headless_session() {
 	fi
 	while kill -0 "$LABWC_RUN_PID" 2>/dev/null; do
 		if ((waited >= 100)); then
-			kill -KILL "$LABWC_RUN_PID" 2>/dev/null || true
-			wait "$LABWC_RUN_PID" 2>/dev/null || true
+			kill_headless_session
 			return 1
 		fi
 		sleep 0.1
 		waited=$((waited + 1))
 	done
 	wait "$LABWC_RUN_PID" || LABWC_RUN_STATUS=$?
+	# Catches anything that outlived dbus-run-session.
+	kill -KILL -- "-$LABWC_RUN_PID" 2>/dev/null || true
+	LABWC_RUN_PID=""
 }
 
 # Prints the host's systemd user environment, sorted, so it can be compared later.
