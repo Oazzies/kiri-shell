@@ -131,11 +131,11 @@ Singleton {
 
     /// Hover, press, focus ring.
     readonly property int durationInstant: 120
-    /// Toggle knob and fill.
+    /// Toggle knob and fill. 160 follows the design's example; its Durations panel says 120 (backlog B-009).
     readonly property int durationToggle: 160
     /// Popups, tooltips, menus.
     readonly property int durationQuick: 200
-    /// Notification slide-in.
+    /// Notification slide-in. 240 follows the design's example; its Durations panel says 200 (backlog B-009).
     readonly property int durationNotification: 240
     /// Launcher open and close.
     readonly property int durationBase: 280
