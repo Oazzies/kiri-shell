@@ -19,7 +19,7 @@ Method (keep it identical between phases):
   start-up  time from just before 'qs' is executed to its "greige.shell: started" log line
             (qs --log-times, millisecond resolution); median of N fresh runs
   idle CPU  utime+stime of the qs process from /proc/PID/stat over the idle window,
-            starting 10 s after start-up; also context switches per second (wake-ups)
+            starting 10 s after start-up; also context switches per second, all threads (wake-ups)
   memory    VmRSS (/proc/PID/status) and Pss (/proc/PID/smaps_rollup) at the end of the
             idle window
 Raw results are appended to .dev/measure/results.txt.
@@ -76,9 +76,11 @@ cpu_ticks() {
 	awk '{ print $12 + $13 }' <<<"$stat"
 }
 
-# Prints the total voluntary + involuntary context switches of pid $1.
+# Prints the voluntary + involuntary context switches of all threads of pid $1. The
+# process-level /proc/PID/status counts only the main thread, and Qt does its rendering and
+# I/O on other threads.
 ctx_switches() {
-	awk '/^(voluntary|nonvoluntary)_ctxt_switches/ { s += $2 } END { print s }' "/proc/$1/status"
+	awk '/^(voluntary|nonvoluntary)_ctxt_switches/ { s += $2 } END { print s + 0 }' "/proc/$1"/task/*/status
 }
 
 # Start-up: N fresh runs.
