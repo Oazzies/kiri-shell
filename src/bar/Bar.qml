@@ -27,7 +27,7 @@ PanelWindow {
     // Lets labwc window rules (Phase 1) and screenshots identify the bar's surfaces.
     WlrLayershell.namespace: "greige-bar"
     Component.onCompleted: console.info(Log.bar, "bar created on " + root.modelData.name)
-    Component.onDestruction: console.info(Log.bar, "bar removed")
+    Component.onDestruction: console.info(Log.bar, "bar removed from " + root.modelData.name)
 
     anchors {
         top: true
