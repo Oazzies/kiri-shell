@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+# measure: records the shell's start-up time, idle CPU and memory, always the same way, so
+# every phase can compare against the Phase 0 baseline in docs/performance.md. It runs the
+# shell from src/ in a headless labwc (no window) on a private D-Bus bus, with no user config.
+set -euo pipefail
+
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
+
+usage() {
+	cat <<EOF
+Usage: scripts/measure [--runs N] [--idle SECONDS] [--outputs N]
+
+  --runs N        Start-up runs; the median is reported. Default: 10.
+  --idle SECONDS  Length of the idle CPU window. Default: 60.
+  --outputs N     Virtual outputs. Default: 2 (the owner's monitor count).
+
+Method (keep it identical between phases):
+  start-up  time from just before 'qs' is executed to its "greige.shell: started" log line
+            (qs --log-times, millisecond resolution); median of N fresh runs
+  idle CPU  utime+stime of the qs process from /proc/PID/stat over the idle window,
+            starting 10 s after start-up; also context switches per second (wake-ups)
+  memory    VmRSS (/proc/PID/status) and Pss (/proc/PID/smaps_rollup) at the end of the
+            idle window
+Raw results are appended to .dev/measure/results.txt.
+EOF
+}
+
+runs=10
+idle=60
+outputs=2
+readonly SETTLE_SECONDS=10
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+	--runs | --idle | --outputs)
+		[[ $# -ge 2 && "$2" =~ ^[1-9][0-9]*$ ]] || die "$1 needs a positive number"
+		case "$1" in
+		--runs) runs="$2" ;;
+		--idle) idle="$2" ;;
+		--outputs) outputs="$2" ;;
+		esac
+		shift 2
+		;;
+	-h | --help)
+		usage
+		exit 0
+		;;
+	*)
+		usage >&2
+		die "unknown argument '$1'"
+		;;
+	esac
+done
+
+require_cmd labwc qs dbus-run-session systemctl getconf
+check_quickshell_version
+out_dir="$DEV_DIR/measure"
+mkdir -p "$out_dir"
+env_before="$(snapshot_user_env)"
+
+# Prints milliseconds from the launch stamp to the "started" line of the run in $1.
+startup_ms() {
+	local run_dir="$1" start stamp started
+	start="$(<"$run_dir/qs.start")"
+	stamp="$(grep -m1 'greige.shell: started' "$run_dir/qs.log" | grep -oE '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:.]+')"
+	started="$(date -d "$stamp" +%s.%N)"
+	awk -v a="$start" -v b="$started" 'BEGIN { printf "%d\n", (b - a) * 1000 + 0.5 }'
+}
+
+# Prints utime+stime (clock ticks) of pid $1. Field 2 (comm) may contain spaces, so the
+# fields are counted after its closing parenthesis.
+cpu_ticks() {
+	local stat
+	stat="$(<"/proc/$1/stat")"
+	stat="${stat##*) }"
+	awk '{ print $12 + $13 }' <<<"$stat"
+}
+
+# Prints the total voluntary + involuntary context switches of pid $1.
+ctx_switches() {
+	awk '/^(voluntary|nonvoluntary)_ctxt_switches/ { s += $2 } END { print s }' "/proc/$1/status"
+}
+
+# Start-up: N fresh runs.
+startups=()
+for ((i = 1; i <= runs; i++)); do
+	run_dir="$out_dir/run"
+	start_headless_session "$outputs" "$run_dir"
+	wait_for_shell_ready "$run_dir" "$outputs" 20 || die "run $i: shell did not start; see ${run_dir#"$REPO_ROOT"/}"
+	startups+=("$(startup_ms "$run_dir")")
+	stop_headless_session "$run_dir" || die "run $i: labwc did not exit"
+	info "start-up run $i/$runs: ${startups[-1]} ms"
+done
+mapfile -t sorted < <(printf '%s\n' "${startups[@]}" | sort -n)
+mid=$((runs / 2))
+if ((runs % 2 == 1)); then
+	median="${sorted[$mid]}"
+else
+	median=$(((sorted[mid - 1] + sorted[mid]) / 2))
+fi
+
+# Idle: one run, settle, then sample over the window.
+run_dir="$out_dir/idle"
+start_headless_session "$outputs" "$run_dir"
+wait_for_shell_ready "$run_dir" "$outputs" 20 || die "idle run: shell did not start"
+pid="$(<"$run_dir/qs.pid")"
+info "idle run: settling ${SETTLE_SECONDS} s, then sampling ${idle} s"
+sleep "$SETTLE_SECONDS"
+ticks_a="$(cpu_ticks "$pid")"
+ctx_a="$(ctx_switches "$pid")"
+sleep "$idle"
+ticks_b="$(cpu_ticks "$pid")"
+ctx_b="$(ctx_switches "$pid")"
+rss_kb="$(awk '/^VmRSS:/ { print $2 }' "/proc/$pid/status")"
+pss_kb="$(awk '/^Pss:/ { print $2 }' "/proc/$pid/smaps_rollup")"
+threads="$(awk '/^Threads:/ { print $2 }' "/proc/$pid/status")"
+# Which GL driver the shell's Qt Quick uses affects memory a lot; record it.
+if grep -q 'libnvidia-eglcore' "/proc/$pid/maps"; then
+	gl="NVIDIA EGL"
+elif grep -q 'swrast\|llvmpipe' "/proc/$pid/maps"; then
+	gl="Mesa software"
+else
+	gl="other"
+fi
+stop_headless_session "$run_dir" || warn "idle run: labwc did not exit cleanly"
+verify_user_env_unchanged "$env_before"
+
+clk="$(getconf CLK_TCK)"
+cpu_pct="$(awk -v t=$((ticks_b - ticks_a)) -v c="$clk" -v s="$idle" 'BEGIN { printf "%.3f", t / c / s * 100 }')"
+wakeups="$(awk -v n=$((ctx_b - ctx_a)) -v s="$idle" 'BEGIN { printf "%.2f", n / s }')"
+cpu_ms=$(((ticks_b - ticks_a) * 1000 / clk))
+
+summary="$(
+	cat <<EOF
+date: $(date -Iseconds)
+commit: $(git -C "$REPO_ROOT" rev-parse --short HEAD 2>/dev/null || echo none)$(git -C "$REPO_ROOT" diff --quiet 2>/dev/null || echo ' (dirty)')
+quickshell: $(qs --version 2>/dev/null | head -n1)
+labwc: $(labwc --version 2>/dev/null | head -n1)
+kernel: $(uname -r)
+setup: headless labwc, $outputs output(s), no user config, client GL: $gl
+start-up ms (median of $runs): $median   [min ${sorted[0]}, max ${sorted[-1]}]   runs: ${startups[*]}
+idle CPU over ${idle} s: ${cpu_pct} %  (${cpu_ms} ms CPU time)
+wake-ups (context switches/s): $wakeups
+threads: $threads
+VmRSS: $((rss_kb / 1024)) MiB ($rss_kb kB)
+Pss: $((pss_kb / 1024)) MiB ($pss_kb kB)
+EOF
+)"
+printf '%s\n\n' "$summary" >>"$out_dir/results.txt"
+printf '%s\n' "$summary"
