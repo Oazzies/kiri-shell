@@ -76,11 +76,22 @@ cpu_ticks() {
 	awk '{ print $12 + $13 }' <<<"$stat"
 }
 
-# Prints the voluntary + involuntary context switches of all threads of pid $1. The
-# process-level /proc/PID/status counts only the main thread, and Qt does its rendering and
-# I/O on other threads.
+# Prints "TID SWITCHES" (voluntary + involuntary context switches) for every thread of pid
+# $1. The process-level /proc/PID/status counts only the main thread, and Qt does its
+# rendering and I/O on other threads. Per-thread lines let the delta skip threads that start
+# or exit during the window.
 ctx_switches() {
-	awk '/^(voluntary|nonvoluntary)_ctxt_switches/ { s += $2 } END { print s + 0 }' "/proc/$1"/task/*/status
+	local task
+	for task in "/proc/$1"/task/*; do
+		awk -v tid="${task##*/}" '/^(voluntary|nonvoluntary)_ctxt_switches/ { s += $2 }
+			END { if (NR) print tid, s }' "$task/status" 2>/dev/null || true
+	done
+}
+
+# Prints the total switch increase over threads present in both snapshots $1 and $2.
+ctx_delta() {
+	awk 'NR == FNR { before[$1] = $2; next } ($1 in before) { d += $2 - before[$1] } END { print d + 0 }' \
+		<(printf '%s\n' "$1") <(printf '%s\n' "$2")
 }
 
 # Start-up: N fresh runs.
@@ -129,7 +140,7 @@ verify_user_env_unchanged "$env_before"
 
 clk="$(getconf CLK_TCK)"
 cpu_pct="$(awk -v t=$((ticks_b - ticks_a)) -v c="$clk" -v s="$idle" 'BEGIN { printf "%.3f", t / c / s * 100 }')"
-wakeups="$(awk -v n=$((ctx_b - ctx_a)) -v s="$idle" 'BEGIN { printf "%.2f", n / s }')"
+wakeups="$(awk -v n="$(ctx_delta "$ctx_a" "$ctx_b")" -v s="$idle" 'BEGIN { printf "%.2f", n / s }')"
 cpu_ms=$(((ticks_b - ticks_a) * 1000 / clk))
 
 summary="$(
