@@ -40,3 +40,22 @@ To fix it:
 
 To go back to the repo build, run `pacman -S cachyos-extra-v3/quickshell`.
 The full package list, with reasons, is in [discovery.md](discovery.md) §5.
+
+## Used but not pinned (Phase 1)
+
+These are already installed. Greige relies on their behaviour without depending on an exact
+version. Breakage would show up in `scripts/check`, the smoke test or the real-session test.
+
+| Package | Installed | What Greige uses |
+|---|---|---|
+| libxml2 | 2.15.4-1.1 | `xmllint` in `scripts/check`, to validate the generated labwc XML and SVG files |
+| systemd | (system) | `systemd-analyze verify` in `scripts/check`; the user units |
+| xdg-desktop-portal | 1.22.1-2.1 | Reads `labwc-portals.conf` (portals.conf(5)) |
+| xdg-desktop-portal-wlr | 0.8.4-1.1 | ScreenCast and Screenshot; reads `xdg-desktop-portal-wlr/labwc` |
+| xdg-desktop-portal-gtk | 1.15.3-2.1 | Default portal backend (file chooser and the rest) |
+| zenity | 4.2.2-1.2 | Screen-share output picker, until backlog B-010 |
+| polkit-kde-agent | 6.8.4-1.1 | `plasma-polkit-agent.service`, pulled in by `greige-session.target` |
+| kwallet-pam | 6.8.4-1.1 | `plasma-kwallet-pam.service`, pulled in by `greige-session.target` |
+| dolphin | 26.08.3-1.1 | Super+E |
+| alacritty | 0.17.0-1.2 | Super+Return, through labwc's `lab-sensible-terminal`. It picks the first terminal it finds. |
+
