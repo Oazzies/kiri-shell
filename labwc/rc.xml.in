@@ -9,6 +9,16 @@
   <core>
     <!-- No gaps around maximised windows: they meet the bar and dock edge to edge. -->
     <gap>0</gap>
+    <!--
+      Games: a fullscreen game that asks for tearing gets it (lower input lag), and adaptive
+      sync (VRR) turns on whenever a window is fullscreen. Windowed apps are unaffected.
+      Tearing with atomic mode setting is experimental in labwc; it gets tested in the
+      real-session test on NVIDIA (docs/recovery.md).
+    -->
+    <allowTearing>fullscreen</allowTearing>
+    <adaptiveSync>fullscreen</adaptiveSync>
+    <!-- HDR needs labwc's Vulkan renderer, untested on NVIDIA so far (backlog B-004). -->
+    <hdr>no</hdr>
   </core>
   <!--
     Keys behave like Windows. labwc's defaults stay on (<default />): Alt+Tab and
