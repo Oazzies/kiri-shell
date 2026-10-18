@@ -59,6 +59,8 @@ generate_labwc
 # Test apps started inside the nested session keep their data here too, away from the
 # owner's real ~/.local/share.
 export XDG_DATA_HOME="$LABWC_GEN_DIR/data"
+# Tells `qs ipc` (run by labwc keybinds, such as the Super key) which shell instance to call.
+export QS_CONFIG_PATH="$REPO_ROOT/src"
 env_before="$(snapshot_user_env)"
 
 info "nested labwc with $outputs output(s); close its window or press Ctrl+C to stop"

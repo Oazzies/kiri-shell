@@ -72,6 +72,18 @@ else
 	fail "shell process is not running"
 fi
 
+# The Super key's route: labwc runs `qs ipc call launcher toggle`, which must reach the
+# shell's launcher handler. `qs ipc` only finds instances on its own Wayland display, so the
+# call runs with the session's display and config path, as a labwc keybind would.
+if WAYLAND_DISPLAY="$(<"$run_dir/wayland-display")" QS_CONFIG_PATH="$REPO_ROOT/src" \
+	qs ipc call launcher toggle >"$run_dir/ipc.log" 2>&1; then
+	sleep 0.5
+	grep -q 'greige.launcher: toggle requested' "$run_dir/qs.log" ||
+		fail "launcher ipc call succeeded but the shell logged nothing"
+else
+	fail "qs ipc call launcher toggle failed: $(head -n1 "$run_dir/ipc.log")"
+fi
+
 bars="$(grep -c 'greige.bar: bar created on' "$run_dir/qs.log" 2>/dev/null || true)"
 if [[ "$bars" == "$outputs" ]]; then
 	info "$bars bar(s) for $outputs output(s)"

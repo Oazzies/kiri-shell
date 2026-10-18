@@ -55,6 +55,13 @@
         </else>
       </action>
     </keybind>
+    <!--
+      A tap of Super on its own opens the launcher. onRelease makes Super+key combinations
+      leave it alone. QS_CONFIG_PATH, set in labwc's environment, picks the shell instance.
+    -->
+    <keybind key="Super_L" onRelease="yes">
+      <action name="Execute" command="qs ipc call launcher toggle" />
+    </keybind>
     <!-- Super+E: the file manager. -->
     <keybind key="W-e">
       <action name="Execute" command="dolphin" />

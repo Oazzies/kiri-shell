@@ -22,6 +22,12 @@ Singleton {
         defaultLogLevel: LoggingCategory.Info
     }
 
+    /// The launcher and its Super-key route.
+    readonly property LoggingCategory launcher: LoggingCategory {
+        name: "greige.launcher"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
     /// The config service: loading, validation, reloads.
     readonly property LoggingCategory config: LoggingCategory {
         name: "greige.services.config"

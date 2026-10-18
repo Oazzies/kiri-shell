@@ -116,6 +116,7 @@ start_headless_session() {
 	# fork and $! stays the group id.
 	setsid env "${NESTED_ENV[@]}" WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS="$outputs" \
 		GREIGE_CONFIG_FILE="$run_dir/no-config.json" XDG_DATA_HOME="$LABWC_GEN_DIR/data" \
+		QS_CONFIG_PATH="$REPO_ROOT/src" \
 		dbus-run-session -- labwc -C "$LABWC_GEN_DIR/config/labwc" \
 		-S "$(printf '%q %q %q' "$REPO_ROOT/scripts/lib/session.sh" "$run_dir" "$REPO_ROOT/src")" \
 		>"$run_dir/labwc.log" 2>&1 &
