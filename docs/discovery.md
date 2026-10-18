@@ -288,7 +288,7 @@ Findings from the first runs (all local, all reproduced):
 
 | Finding | Handling |
 |---|---|
-| `qs` warns: "Quickshell was built against Qt 6.12.0 but the system has updated to Qt 6.12.1 without rebuilding the package. This is likely to cause crashes". Both repo builds predate Qt 6.12.1. | Backlog **B-005**: to be resolved before any real-session use. The smoke test tolerates exactly this message (`scripts/lib/known-warnings`). |
+| `qs` warns: "Quickshell was built against Qt 6.12.0 but the system has updated to Qt 6.12.1 without rebuilding the package. This is likely to cause crashes". Both repo builds predate Qt 6.12.1. | **Resolved 2026-12-06:** rebuilt locally against Qt 6.12.1 (`dependencies.md`). The warning is gone, and the smoke test tolerates no warnings. |
 | `labwc -s/-S` splits its command into words itself, with no shell. A `>` redirect reaches `qs` as an argument. | Scripts pass a wrapper (`scripts/lib/session.sh`) instead of shell syntax |
 | On the private dev D-Bus bus, Qt's portal registration starts fresh portal backends (kde, gtk, kwallet) and logs "Failed to register with host portal … Connection already associated with an application ID". | `QT_NO_XDG_DESKTOP_PORTAL=1` for nested and headless runs: no activations, no warning. The flag was found in the installed `libQt6Gui` and its effect tested. |
 | Killing labwc before `qs` makes `qs` reconnect to a placeholder screen and warn | Scripts stop `qs` first (`labwc -S`, so labwc exits after the shell) |

@@ -26,7 +26,7 @@ in a real session will differ; they'll be measured separately once a real sessio
 ## Phase 0 baseline (2026-12-06, commit 0b4c170)
 
 Machine: RTX 4070 SUPER (nvidia-open 620.85.02), kernel 7.3.7-2-cachyos, Quickshell 0.3.2
-(CachyOS build, see B-005), labwc 0.20.3 with wlroots 0.20.2. Headless, 2 outputs, client GL:
+(local rebuild against Qt 6.12.1, see `dependencies.md`), labwc 0.20.3 with wlroots 0.20.2. Headless, 2 outputs, client GL:
 NVIDIA EGL. Shell contents: the tokens, config service and logging, plus an empty top bar on
 each output.
 
@@ -46,4 +46,8 @@ each output.
   show up as a small, explainable number of wake-ups.
 - Most of the memory is a fixed cost: Qt Quick, the scene graph and NVIDIA's EGL driver
   libraries, not Greige's code. Later phases report the change against 109 MiB PSS.
-- Run-to-run noise seen so far: start-up ±5 ms on the median, PSS ±2 MiB.
+- Run-to-run noise seen so far: start-up ±5 ms on the median, PSS ±2 MiB. Idle CPU sometimes
+  reads one clock tick (10 ms per 60 s), with no wake-ups. Repeat runs read 0, so this is the
+  limit of the method's resolution.
+- Re-measured after the Quickshell rebuild (2026-12-06): start-up 113 ms, PSS 109 MiB, idle
+  0 %. No change.
