@@ -10,4 +10,30 @@
     <!-- No gaps around maximised windows: they meet the bar and dock edge to edge. -->
     <gap>0</gap>
   </core>
+  <theme>
+    <name>@themeName@</name>
+    <titlebar>
+      <!-- App icon on the left, centred title, minimise/maximise/close on the right. -->
+      <layout>icon:iconify,max,close</layout>
+      <showTitle>yes</showTitle>
+    </titlebar>
+    <!-- labwc rounds only the top corners; the bottom stays square (docs/discovery.md). -->
+    <cornerRadius>@radiusWindow@</cornerRadius>
+    <!-- Flat fills, no shadows (design rule). -->
+    <dropShadows>no</dropShadows>
+    <font>
+      <name>@fontUi@</name>
+      <size>@fontSizeBodyPt@</size>
+    </font>
+    <font place="ActiveWindow">
+      <name>@fontUi@</name>
+      <size>@fontSizeBodyPt@</size>
+      <weight>@fontWeightTitleName@</weight>
+    </font>
+    <font place="InactiveWindow">
+      <name>@fontUi@</name>
+      <size>@fontSizeBodyPt@</size>
+      <weight>@fontWeightTitleName@</weight>
+    </font>
+  </theme>
 </labwc_config>

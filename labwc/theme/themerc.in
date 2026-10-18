@@ -1,0 +1,60 @@
+# themerc.in: the template for Greige's labwc theme (labwc-theme(5)). scripts/gen-labwc
+# replaces each placeholder (a token name between at signs) with its value from
+# src/theme/Tokens.qml. Window frame values follow design/Window.dc.html. The design doesn't
+# cover inactive windows, labwc's menus, the Alt+Tab switcher or the snap overlay; their
+# values are chosen from the same palette and recorded in docs/design-notes.md.
+
+# Frame: a 1 px strong outline, no shadow.
+border.width: @borderWidth@
+window.active.border.color: @borderStrong@
+window.inactive.border.color: @borderStrong@
+# labwc paints the active border in this colour while a keybind toggle is on; red is kept
+# for the sun, today and warnings.
+window.active.indicator.toggled-keybind.color: @borderStrong@
+
+# Title bar: panel fill, centred title, buttons sized as in the design.
+window.titlebar.padding.width: @windowTitlePaddingX@
+window.titlebar.padding.height: @titlePaddingY@
+window.active.title.bg: Solid
+window.active.title.bg.color: @panel@
+window.inactive.title.bg: Solid
+window.inactive.title.bg.color: @panel@
+window.active.label.text.color: @text@
+window.inactive.label.text.color: @inkSoft@
+window.label.text.justify: center
+window.button.width: @windowButtonSize@
+window.button.height: @windowButtonSize@
+window.button.spacing: @windowButtonGap@
+
+# Menus (window menu, desktop right-click menu): popup surface, hover-on-popup highlight.
+menu.border.width: @borderWidth@
+menu.border.color: @borderStrong@
+menu.items.bg.color: @popup@
+menu.items.text.color: @text@
+menu.items.active.bg.color: @hoverOnPopup@
+menu.items.active.text.color: @text@
+menu.separator.color: @border@
+menu.title.bg.color: @popup@
+menu.title.text.color: @inkSoft@
+
+# On-screen displays, including the Alt+Tab window switcher.
+osd.bg.color: @popup@
+osd.border.color: @border@
+osd.border.width: @borderWidth@
+osd.label.text.color: @text@
+osd.window-switcher.style-classic.item.active.bg.color: @hoverOnPopup@
+osd.window-switcher.style-classic.item.active.border.color: @borderStrong@
+osd.window-switcher.style-classic.item.active.border.width: @borderWidth@
+osd.window-switcher.preview.border.color: @ink@
+osd.window-switcher.preview.border.width: @focusWidth@
+
+# Snap preview: an outline only. A filled overlay would need a translucent colour, and the
+# design uses flat, opaque fills.
+snapping.overlay.region.bg.enabled: no
+snapping.overlay.edge.bg.enabled: no
+snapping.overlay.region.border.enabled: yes
+snapping.overlay.edge.border.enabled: yes
+snapping.overlay.region.border.width: @focusWidth@
+snapping.overlay.edge.border.width: @focusWidth@
+snapping.overlay.region.border.color: @ink@
+snapping.overlay.edge.border.color: @ink@

@@ -24,3 +24,28 @@ The two parts of `Motion.dc.html` give different durations for three components:
 
 Minimise can't be built on labwc either way (see `discovery.md`). Its token is kept for
 reference only.
+
+## Window frame details the design doesn't cover (2026-12-06, chosen in Phase 1)
+
+`Window.dc.html` draws one active window. labwc also needs values for other states and for
+its own surfaces. These were picked from the same palette:
+
+| What | Choice | Why |
+|---|---|---|
+| Inactive window | Same title bar fill. Title text `inkSoft`, buttons `borderStrong` | Unfocused windows read as muted without changing the frame's shape |
+| Minimise and maximise hover | Button fill `inkSoft` | The design gives only the close button a hover colour, but every button needs some feedback. Close keeps its `dangerFill` hover. |
+| Restore button (maximised window) | The maximise chevron turned down | The design only draws maximise |
+| Window menu, desktop menu | `popup` fill, `borderStrong` outline, `hoverOnPopup` highlight | Same as Greige's own popup menus |
+| Alt+Tab switcher | `popup` fill, `border` outline; the selected row is `hoverOnPopup` with a `borderStrong` outline; the previewed window gets a 2 px `ink` outline | Popup look. labwc's switcher can't round its corners. |
+| Snap preview | 2 px `ink` outline, no fill | A filled overlay would need a translucent colour, and the design uses flat opaque fills |
+| Toggled-keybind indicator | `borderStrong` instead of labwc's red | Red is reserved for the sun, today and warnings |
+
+Measured in a headless screenshot (kwrite, server-side decorations):
+
+- title bar 38 px;
+- 20 px buttons, 8 px apart, 12 px from the right edge, vertically centred;
+- title text 13 px Noto Sans semibold, centred;
+- `#DCD6C4` fill and `#8E8873` border, exact.
+
+The design's 1 px line under the title bar isn't drawn, because labwc has no theme key for
+it. Bottom corners are square. Both are listed in `discovery.md`.

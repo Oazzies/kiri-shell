@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  max_toggled.svg.in: the restore button, shown on a maximised window. scripts/gen-labwc
+  renders it in each state labwc uses (active, inactive and their hover variants), choosing
+  the circle fill. The design draws only the maximise chevron; restore is that chevron turned
+  down (docs/design-notes.md), drawn in a 10-unit box.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="@windowButtonSize@" height="@windowButtonSize@" viewBox="0 0 @windowButtonSize@ @windowButtonSize@">
+  <circle cx="@buttonRadius@" cy="@buttonRadius@" r="@buttonRadius@" fill="@buttonFill@"/>
+  <svg x="@glyphOffset@" y="@glyphOffset@" width="@windowGlyphSize@" height="@windowGlyphSize@" viewBox="0 0 10 10">
+    <path d="M2.5 3.5L5 6l2.5-2.5" fill="none" stroke="@panel@" stroke-width="@windowGlyphStroke@" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+</svg>

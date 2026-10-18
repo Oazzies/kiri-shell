@@ -31,6 +31,11 @@ readonly MARKER=".greige-generated"
 readonly TEMPLATES="$REPO_ROOT/labwc"
 readonly TOKENS_FILE="$REPO_ROOT/src/theme/Tokens.qml"
 readonly THEME_NAME="Greige"
+# labwc hands font sizes to Pango as points (src/common/font.c in 0.20.3 calls
+# pango_font_description_set_size), although labwc-config(5) says pixels. The tokens are CSS
+# pixels; Pango renders at 96 dpi, and a point is 1/72 inch.
+readonly PANGO_DPI=96
+readonly POINTS_PER_INCH=72
 
 # Replacement text must be taken literally; bash 5.2 otherwise expands '&' in it.
 shopt -u patsub_replacement 2>/dev/null || true
@@ -72,6 +77,13 @@ derive_values() {
 		[[ -v "VALUES[$name]" ]] || die "token '$name' missing from ${TOKENS_FILE#"$REPO_ROOT"/}"
 	done
 	VALUES[themeName]="$THEME_NAME"
+	# Each fontSizeX token in pixels also becomes fontSizeXPt, in points, for labwc.
+	for name in "${!VALUES[@]}"; do
+		if [[ "$name" == fontSize* ]]; then
+			VALUES["${name}Pt"]="$(awk -v px="${VALUES[$name]}" -v dpi="$PANGO_DPI" -v ppi="$POINTS_PER_INCH" \
+				'BEGIN { printf "%g", px * ppi / dpi }')"
+		fi
+	done
 	VALUES[fontWeightTitleName]="$(weight_name "${VALUES[fontWeightTitle]}")"
 	# labwc makes the title bar as tall as the taller of the title text and the buttons, plus
 	# this padding above and below. The buttons are the taller, so this padding gives the

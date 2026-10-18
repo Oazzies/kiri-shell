@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  close.svg.in: the close title bar button. scripts/gen-labwc renders it in each state labwc
+  uses (active, inactive and their hover variants), choosing the circle fill. The glyph
+  path is artwork from design/Window.dc.html, drawn in a 10-unit box.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="@windowButtonSize@" height="@windowButtonSize@" viewBox="0 0 @windowButtonSize@ @windowButtonSize@">
+  <circle cx="@buttonRadius@" cy="@buttonRadius@" r="@buttonRadius@" fill="@buttonFill@"/>
+  <svg x="@glyphOffset@" y="@glyphOffset@" width="@windowGlyphSize@" height="@windowGlyphSize@" viewBox="0 0 10 10">
+    <path d="M3 3l4 4M7 3L3 7" fill="none" stroke="@panel@" stroke-width="@windowGlyphStroke@" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+</svg>
