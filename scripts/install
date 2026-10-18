@@ -1,0 +1,156 @@
+#!/usr/bin/env bash
+# install: installs Greige for the current user, for a real Greige session (labwc started by
+# uwsm, docs/recovery.md). It writes to ~/.config and ~/.local only, records everything in a
+# manifest, and backs up any file it would replace. scripts/uninstall reverses it. It starts
+# nothing; it only reloads the systemd user manager so the new units are known. Run it only
+# when you mean to install: the nested dev session doesn't need it.
+set -euo pipefail
+
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
+# shellcheck source=scripts/lib/install.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/install.sh"
+
+usage() {
+	cat <<EOF
+Usage: scripts/install [--dry-run] [--no-reload] [--allow-dirty]
+
+  --dry-run      Print what would change; change nothing.
+  --no-reload    Don't run 'systemctl --user daemon-reload' (used by the tests).
+  --allow-dirty  Install even if src/, labwc/, systemd/ or portals/ have uncommitted changes.
+
+Installs:
+  ~/.local/share/greige/shell/          the shell (a copy of src/)
+  ~/.local/share/themes/Greige/labwc/   the window theme
+  ~/.config/labwc/                      rc.xml, autostart, shutdown, environment
+  ~/.config/xdg-desktop-portal/labwc-portals.conf
+  ~/.config/xdg-desktop-portal-wlr/labwc
+  ~/.config/systemd/user/               greige-session.target, greige-shell.service
+The manifest goes to ~/.local/state/greige/install-manifest.
+EOF
+}
+
+dry_run=false
+reload=true
+allow_dirty=false
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+	--dry-run) dry_run=true ;;
+	--no-reload) reload=false ;;
+	--allow-dirty) allow_dirty=true ;;
+	-h | --help)
+		usage
+		exit 0
+		;;
+	*)
+		usage >&2
+		die "unknown argument '$1'"
+		;;
+	esac
+	shift
+done
+
+resolve_install_paths
+read_manifest
+if ! $allow_dirty && [[ -n "$(git -C "$REPO_ROOT" status --porcelain -- src labwc systemd portals)" ]]; then
+	die "src/, labwc/, systemd/ or portals/ have uncommitted changes; commit them or pass --allow-dirty"
+fi
+
+work="$(mktemp -d)"
+trap 'rm -rf "${work:?}"' EXIT
+"$REPO_ROOT/scripts/gen-labwc" "$work/gen" 2>/dev/null || die "generating the labwc config failed; run scripts/gen-labwc to see why"
+cat >"$work/environment" <<EOF
+# environment: read by labwc at start, and exported to the systemd user session by uwsm's
+# labwc plugin. Written by scripts/install.
+# Tells \`qs ipc\` (run by keybinds such as the Super key) which shell instance to call.
+QS_CONFIG_PATH=$SHELL_DIR
+EOF
+
+# Files: "source|target|mode".
+files=(
+	"$work/gen/config/labwc/rc.xml|$CONFIG_HOME/labwc/rc.xml|0644"
+	"$REPO_ROOT/labwc/session/autostart|$CONFIG_HOME/labwc/autostart|0755"
+	"$REPO_ROOT/labwc/session/shutdown|$CONFIG_HOME/labwc/shutdown|0755"
+	"$work/environment|$CONFIG_HOME/labwc/environment|0644"
+	"$REPO_ROOT/portals/labwc-portals.conf|$CONFIG_HOME/xdg-desktop-portal/labwc-portals.conf|0644"
+	"$REPO_ROOT/portals/xdpw-labwc.conf|$CONFIG_HOME/xdg-desktop-portal-wlr/labwc|0644"
+	"$REPO_ROOT/systemd/greige-session.target|$CONFIG_HOME/systemd/user/greige-session.target|0644"
+	"$REPO_ROOT/systemd/greige-shell.service|$CONFIG_HOME/systemd/user/greige-shell.service|0644"
+)
+# The shell: the tracked files of src/, so editor files and local junk stay out.
+mkdir -p "$work/shell"
+while IFS= read -r -d '' f; do
+	mkdir -p "$work/shell/$(dirname "${f#src/}")"
+	cp -p "$REPO_ROOT/$f" "$work/shell/${f#src/}"
+done < <(git -C "$REPO_ROOT" ls-files -z -- src)
+# Directories Greige owns entirely: "source|target".
+dirs=(
+	"$work/shell|$SHELL_DIR"
+	"$work/gen/data/themes/Greige|$THEME_DIR"
+)
+
+# Runs a command, or prints it in dry-run mode.
+act() {
+	if $dry_run; then
+		printf 'would: %s\n' "$*"
+	else
+		"$@"
+	fi
+}
+
+declare -A new_files=() new_dirs=() backups=()
+for path in "${!PREV_BACKUPS[@]}"; do
+	backups["$path"]="${PREV_BACKUPS[$path]}"
+done
+
+for entry in "${files[@]}"; do
+	IFS='|' read -r source target mode <<<"$entry"
+	assert_managed_path file "$target"
+	if [[ (-e "$target" || -L "$target") && -z "${PREV_FILES[$target]:-}" ]]; then
+		copy="$target.greige-backup"
+		[[ ! -e "$copy" ]] || die "'$target' exists and so does '$copy'; move one of them away first"
+		info "backing up existing $target"
+		act mv "$target" "$copy"
+		backups["$target"]="$copy"
+	fi
+	act install -D -m "$mode" "$source" "$target"
+	new_files["$target"]=1
+done
+
+for entry in "${dirs[@]}"; do
+	IFS='|' read -r source target <<<"$entry"
+	assert_managed_path dir "$target"
+	if [[ -e "$target" && -z "${PREV_DIRS[$target]:-}" ]]; then
+		die "'$target' exists but wasn't made by an earlier install; move it away first"
+	fi
+	if [[ -e "$target" ]]; then
+		act rm -rf "${target:?}"
+	fi
+	act mkdir -p "$(dirname "$target")"
+	act cp -R "$source" "$target"
+	new_dirs["$target"]=1
+done
+
+# Anything an earlier install wrote that this version no longer ships.
+for path in "${!PREV_FILES[@]}"; do
+	[[ -n "${new_files[$path]:-}" ]] || act rm -f "$path"
+done
+for path in "${!PREV_DIRS[@]}"; do
+	[[ -n "${new_dirs[$path]:-}" ]] || act rm -rf "${path:?}"
+done
+
+{
+	for path in "${!new_files[@]}"; do printf 'file\t%s\n' "$path"; done
+	for path in "${!new_dirs[@]}"; do printf 'dir\t%s\n' "$path"; done
+	for path in "${!backups[@]}"; do printf 'backup\t%s\t%s\n' "$path" "${backups[$path]}"; done
+} | sort >"$work/manifest"
+act install -D -m 0644 "$work/manifest" "$MANIFEST"
+
+if $reload && ! $dry_run; then
+	systemctl --user daemon-reload
+fi
+if $dry_run; then
+	info "dry run: nothing was changed"
+else
+	info "installed; to try it, see docs/recovery.md (real-session test). Undo with scripts/uninstall"
+fi

@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# uninstall: removes everything scripts/install wrote, as listed in its manifest, and puts
+# back any file the install had backed up. Directories it leaves empty are removed; nothing
+# else is touched.
+set -euo pipefail
+
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
+# shellcheck source=scripts/lib/install.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/install.sh"
+
+usage() {
+	cat <<EOF
+Usage: scripts/uninstall [--dry-run] [--no-reload]
+
+  --dry-run    Print what would change; change nothing.
+  --no-reload  Don't run 'systemctl --user daemon-reload' (used by the tests).
+EOF
+}
+
+dry_run=false
+reload=true
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+	--dry-run) dry_run=true ;;
+	--no-reload) reload=false ;;
+	-h | --help)
+		usage
+		exit 0
+		;;
+	*)
+		usage >&2
+		die "unknown argument '$1'"
+		;;
+	esac
+	shift
+done
+
+resolve_install_paths
+[[ -f "$MANIFEST" ]] || die "no install manifest at $MANIFEST; nothing to uninstall"
+read_manifest
+
+# Runs a command, or prints it in dry-run mode.
+act() {
+	if $dry_run; then
+		printf 'would: %s\n' "$*"
+	else
+		"$@"
+	fi
+}
+
+if $reload && systemctl --user is-active --quiet greige-session.target 2>/dev/null; then
+	warn "greige-session.target is running; its processes keep running until the session ends"
+fi
+
+for path in "${!PREV_FILES[@]}"; do
+	act rm -f "$path"
+done
+for path in "${!PREV_DIRS[@]}"; do
+	act rm -rf "${path:?}"
+done
+for path in "${!PREV_BACKUPS[@]}"; do
+	copy="${PREV_BACKUPS[$path]}"
+	if [[ -e "$copy" && ! -e "$path" ]]; then
+		info "restoring $path"
+		act mv "$copy" "$path"
+	else
+		warn "can't restore $path from $copy; leaving both as they are"
+	fi
+done
+act rm -f "$MANIFEST"
+
+# Remove directories the install created, if they're now empty (rmdir never removes content).
+for dir in "$CONFIG_HOME/labwc" "$CONFIG_HOME/xdg-desktop-portal" "$CONFIG_HOME/xdg-desktop-portal-wlr" \
+	"$CONFIG_HOME/systemd/user" "$CONFIG_HOME/systemd" "$DATA_HOME/greige" "$DATA_HOME/themes" "$STATE_HOME/greige"; do
+	if [[ -d "$dir" ]] && [[ -z "$(ls -A "$dir")" ]]; then
+		act rmdir "$dir"
+	fi
+done
+
+if $reload && ! $dry_run; then
+	systemctl --user daemon-reload
+fi
+if $dry_run; then
+	info "dry run: nothing was changed"
+else
+	info "uninstalled"
+fi
