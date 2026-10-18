@@ -58,7 +58,8 @@ so they don't show the theme (`discovery.md` §7).
 - [ ] The title bar is 38 px of `Tokens.panel` (`#DCD6C4`), with a 1 px `Tokens.borderStrong`
       (`#8E8873`) frame. The top corners are rounded 10 px. The bottom corners are square
       (labwc limit).
-- [ ] The title is centred, 13 px Noto Sans semibold, in `Tokens.text`.
+- [ ] The title is centred, 10 pt Noto Sans semibold (13.3 px, the closest labwc allows to
+      the design's 13 px), in `Tokens.text`.
 - [ ] Minimise, maximise and close are 20 px `Tokens.ink` circles, 8 px apart, 12 px from the
       right edge, with `Tokens.panel` glyphs.
 - [ ] Hovering close turns it `Tokens.dangerFill` (`#C23A30`). Minimise and maximise turn

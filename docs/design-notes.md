@@ -44,7 +44,8 @@ Measured in a headless screenshot (kwrite, server-side decorations):
 
 - title bar 38 px;
 - 20 px buttons, 8 px apart, 12 px from the right edge, vertically centred;
-- title text 13 px Noto Sans semibold, centred;
+- title text 10 pt Noto Sans semibold (13.3 px), centred. The design's 13 px is 9.75 pt, and labwc
+  only takes whole points, so it rounds to the nearest (`discovery.md` §7);
 - `#DCD6C4` fill and `#8E8873` border, exact.
 
 The design's 1 px line under the title bar isn't drawn, because labwc has no theme key for

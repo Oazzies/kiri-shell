@@ -77,11 +77,13 @@ derive_values() {
 		[[ -v "VALUES[$name]" ]] || die "token '$name' missing from ${TOKENS_FILE#"$REPO_ROOT"/}"
 	done
 	VALUES[themeName]="$THEME_NAME"
-	# Each fontSizeX token in pixels also becomes fontSizeXPt, in points, for labwc.
+	# Each fontSizeX token in pixels also becomes fontSizeXPt, in points, for labwc. labwc reads
+	# the size with atoi() into an int (src/config/rcxml.c in 0.20.3), so a fraction would be
+	# cut off; rounding to the nearest whole point keeps the text closest to the design.
 	for name in "${!VALUES[@]}"; do
 		if [[ "$name" == fontSize* ]]; then
 			VALUES["${name}Pt"]="$(awk -v px="${VALUES[$name]}" -v dpi="$PANGO_DPI" -v ppi="$POINTS_PER_INCH" \
-				'BEGIN { printf "%g", px * ppi / dpi }')"
+				'BEGIN { printf "%d", px * ppi / dpi + 0.5 }')"
 		fi
 	done
 	VALUES[fontWeightTitleName]="$(weight_name "${VALUES[fontWeightTitle]}")"
