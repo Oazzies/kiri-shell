@@ -73,10 +73,10 @@ In `scripts/dev`, with two or three windows open:
 
 - [ ] Alt+Tab shows the switcher (popup colours, previewed window outlined) and cycles in
       focus order. Alt+Shift+Tab goes back.
-- [ ] Super+Left and Super+Right snap to a half. Super+Up maximises. Super+Up on a
-      left-snapped window snaps it to the top-left quarter.
-- [ ] Super+Down restores a maximised window, turns a half into a quarter, and otherwise
-      minimises.
+- [ ] Super+Left and Super+Right snap to a half.
+- [ ] Super+Up and Super+Down step a snapped window through bottom quarter, half and top
+      quarter, each undoing the other. Past the top, Super+Up maximises. Past the bottom,
+      Super+Down minimises. Super+Down on a maximised window restores it.
 - [ ] Super+D shows the desktop. Pressing it again brings the windows back.
 - [ ] Super+E opens Dolphin. Super+Return opens a terminal. Alt+F4 closes the window.
 - [ ] Dragging a window to a screen edge shows the snap outline (2 px `Tokens.ink`, no fill)

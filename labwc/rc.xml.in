@@ -28,23 +28,47 @@
   -->
   <keyboard>
     <default />
-    <!-- Super+Up: maximise, or turn a half-snapped window into a top quarter. -->
+    <!--
+      Super+Up and Super+Down step through snap positions, each undoing the other:
+      bottom quarter, half, top quarter. labwc's tiled query matches one exact position, so
+      each step is spelled out. Past the ends, Super+Up maximises and Super+Down restores a
+      maximised window or minimises.
+    -->
     <keybind key="W-Up">
       <action name="If">
-        <query tiled="left" />
-        <query tiled="right" />
+        <query tiled="down-left" />
         <then>
-          <action name="SnapToEdge" direction="up" combine="yes" />
+          <action name="SnapToEdge" direction="left" />
         </then>
         <else>
-          <action name="Maximize" />
+          <action name="If">
+            <query tiled="down-right" />
+            <then>
+              <action name="SnapToEdge" direction="right" />
+            </then>
+            <else>
+              <action name="If">
+                <query tiled="left" />
+                <then>
+                  <action name="SnapToEdge" direction="up-left" />
+                </then>
+                <else>
+                  <action name="If">
+                    <query tiled="right" />
+                    <then>
+                      <action name="SnapToEdge" direction="up-right" />
+                    </then>
+                    <else>
+                      <action name="Maximize" />
+                    </else>
+                  </action>
+                </else>
+              </action>
+            </else>
+          </action>
         </else>
       </action>
     </keybind>
-    <!--
-      Super+Down: restore a maximised window, turn a half-snapped window into a bottom
-      quarter, otherwise minimise.
-    -->
     <keybind key="W-Down">
       <action name="If">
         <query maximized="both" />
@@ -53,13 +77,36 @@
         </then>
         <else>
           <action name="If">
-            <query tiled="left" />
-            <query tiled="right" />
+            <query tiled="up-left" />
             <then>
-              <action name="SnapToEdge" direction="down" combine="yes" />
+              <action name="SnapToEdge" direction="left" />
             </then>
             <else>
-              <action name="Iconify" />
+              <action name="If">
+                <query tiled="up-right" />
+                <then>
+                  <action name="SnapToEdge" direction="right" />
+                </then>
+                <else>
+                  <action name="If">
+                    <query tiled="left" />
+                    <then>
+                      <action name="SnapToEdge" direction="down-left" />
+                    </then>
+                    <else>
+                      <action name="If">
+                        <query tiled="right" />
+                        <then>
+                          <action name="SnapToEdge" direction="down-right" />
+                        </then>
+                        <else>
+                          <action name="Iconify" />
+                        </else>
+                      </action>
+                    </else>
+                  </action>
+                </else>
+              </action>
             </else>
           </action>
         </else>
