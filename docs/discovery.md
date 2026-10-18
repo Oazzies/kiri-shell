@@ -180,13 +180,13 @@ Sources: <https://github.com/Vladimir-csp/uwsm> (README) and `uwsm-plugins/labwc
 | gnome-keyring would clash with KWallet | Both claim `org.freedesktop.secrets`; this could break secrets in the Plasma fallback | **Decided:** use KWallet in both sessions (ADR 0005). Portal `Secret=kwallet`. |
 | Tearing, VRR, HDR and direct scanout can't be tested nested | The game-safety settings can only be checked in a real session on NVIDIA | Configure in Phase 1. Test once in a real session after Phase 1, only with the owner's go and with TTY recovery documented first. |
 | HDR needs labwc's Vulkan renderer | Unproven on NVIDIA; could destabilise the session | `<hdr>` off by default. An optional experiment later. |
-| Plasma's notification service is D-Bus activatable | In a Greige session, a notification sent before the shell starts could start Plasma's daemon | Phase 1: start the shell before apps, and/or shadow the activation file for the Greige session only. The Plasma install is never edited. |
+| Plasma's notification service is D-Bus activatable | In a Greige session, a notification sent before the shell starts could start Plasma's daemon | **Resolved in Phase 1 (§7):** the activation file only runs `plasma_waitforname`, which starts nothing. No shadowing needed. |
 | Quickshell has no clipboard history | The clipboard button needs an external tool | `wl-clipboard` + `cliphist` (optional package, Phase 4) |
 | Night light | Needs a gamma client | `wlsunset` or `gammastep` (optional, owner picks in Phase 4) |
 | Display configuration button | Needs an output-management client | `wlr-randr` (optional, Phase 4) |
 | Brightness on external monitors | No backlight; DDC/CI needs `ddcutil`, `i2c-dev` and group permissions (system changes) | **Decided:** optional; the widget hides when there's no backend (fail-soft). Decided in Phase 4. |
 | Polkit agent | The stack names a standalone agent | Use the installed `polkit-kde-agent`, so nothing new is installed. Quickshell's Polkit module could later replace it with an agent drawn in the design's style; that would need a new ADR. |
-| labwc protocol filtering | The shell could be denied privileged protocols | Phase 1 checks `allowed_interfaces` |
+| labwc protocol filtering | The shell could be denied privileged protocols | **Resolved in Phase 1 (§7):** nothing to configure. |
 | **Installing `labwc` adds a login-screen entry** | The package ships `/usr/share/wayland-sessions/labwc.desktop` (plain labwc, no shell). This clashes with the rule "no session entry on the login screen unless the owner asks". | Owner decides before installing (see §5) |
 | uwsm ships `fumon.service` with a user preset | A failed-units monitor. Presets apply only on `systemctl --user preset`, which Arch doesn't run automatically. | Nothing to do; noted |
 | FileView has no "malformed" error | It reports only I/O errors (`FileViewError`) | The config loader parses JSON itself and never throws (already planned) |
@@ -199,7 +199,7 @@ Sources: <https://github.com/Vladimir-csp/uwsm> (README) and `uwsm-plugins/labwc
 | Minimise "shrinks into its icon" (320 ms) | needs the compositor | Instant minimise. The dock indicator changes state with its own 120 ms motion. |
 | Workspace switch slide (400 ms) | needs the compositor | Instant switch. Optionally a short OSD showing the workspace number in the design's style. |
 | Window corners r10 (Window, Terminal) | `<theme><cornerRadius>` rounds **only the title bar's top corners**; bottom corners are always square, and maximised or tiled windows are square (confirmed, `src/theme.c` at 0.20.3) | Top corners at 10, bottom square |
-| Circular 20 px title buttons at the right edge | labwc clips the outermost button to the corner arc (`round_*_corner_button`) | SVG buttons (`close-active.svg`, `close_hover-active.svg` for the red hover). Enough `window.titlebar.padding.width` that the circle clears the arc (inferred; checked visually in Phase 1). |
+| Circular 20 px title buttons at the right edge | labwc clips the outermost button to the corner arc (`round_*_corner_button`) | SVG buttons (`close-active.svg`, `close_hover-active.svg` for the red hover). Enough `window.titlebar.padding.width` that the circle clears the arc. **Checked in Phase 1:** with 12 px padding the close circle is drawn whole. |
 | Files window interior (Window.dc.html) | app interiors belong to GTK/Qt | Approximated through generated GTK/Qt themes (Phase 7). Exact match isn't possible. |
 | "Switch user" chip on the lock screen | ext-session-lock locks one session; switching needs the display manager | Hide it, or hand off to Plasma Login Manager if it offers a switch-user call (to check in Phase 6) |
 | Keyboard-layout chip on the lock screen | no confirmed source of the active layout name for a client | Unconfirmed; Phase 6 investigates, otherwise hidden |
@@ -297,3 +297,19 @@ Findings from the first runs (all local, all reproduced):
 | `PanelWindow` is uncreatable in Quickshell's tooling types (the Wayland implementation is chosen at run time). The docs say to use `PanelWindow`, not `WlrLayershell` on its own. | One `qmllint disable uncreatable-type` on that line in `Bar.qml`, with the reason |
 | Editing a `.js` file doesn't hot-reload; editing a `.qml` file does | Backlog **B-006** |
 | Quickshell enables its editor tooling only if `src/.qmlls.ini` exists | `scripts/dev` creates it; it's git-ignored (machine-specific symlink) |
+
+## 7. Phase 1 findings (2026-12-06)
+
+What building the session and the window theme turned up, beyond §2:
+
+| Finding | Detail | Handled by |
+|---|---|---|
+| **labwc font sizes are in points, not pixels** | labwc-config(5) says pixels, but `src/common/font.c` passes the size to `pango_font_description_set_size(size * PANGO_SCALE)`, which is points. A size of 13 gave a 43 px title bar instead of 38. Fractional sizes are accepted. | `scripts/gen-labwc` derives `fontSize*Pt` = px × 72 / 96 from each font token. Measured afterwards: 38 px title bar, 13 px text. Worth reporting upstream as a man page fix. |
+| **Privileged protocols are open by default** | labwc restricts layer-shell, foreign-toplevel, session-lock, data-control and the rest only when `rc.xml` has a `<privilegedInterfaces>` block. Without one, every non-sandboxed client gets them. | Nothing to configure. If a block is ever added, the shell's protocols must be listed in it. |
+| **Plasma's notification activation file starts nothing** | `org.kde.plasma.Notifications.service` runs only `plasma_waitforname`. | No shadow file needed (§3). |
+| **GTK apps draw their own title bars** | GTK 3/4 apps use client-side decorations, so the Greige window theme only shows on Qt and X11 apps (and on GTK apps that ask for server-side decorations). | The GTK theme (Phase 7) styles their header bars to match. |
+| **No line under the title bar** | `Window.dc.html` draws a 1 px line between title bar and content. labwc has no theme key for it. | Not drawn; recorded in `design-notes.md`. |
+| **The app icon sits a little further in** | labwc centres the app icon in a button-sized (20 px) slot, so it starts a few pixels further from the left edge than the design's 14 px icon at 12 px. | Accepted; no labwc option changes it. |
+| **`qs ipc` only sees instances on its own Wayland display** | Looking an instance up by config path filters by `WAYLAND_DISPLAY` (`--any-display` turns that off). A call from outside the session finds nothing. | labwc keybinds run inside the session, so they match. `scripts/smoke` sets the session's display for its IPC check. |
+| **XDG autostart entries in a uwsm session** | uwsm runs `/etc/xdg/autostart` through systemd's generator. Under labwc, `kdeconnectd`, `arch-update-tray`, the limine notifiers and `xdg-user-dirs` start. The KDE polkit agent (`OnlyShowIn=KDE`) and `pam_kwallet_init` (`X-systemd-skip`) don't. | `greige-session.target` pulls in Plasma's polkit and KWallet units directly (ADR 0006). |
+| **`uwsm check may-start` guards against a running Plasma** | It fails while a compositor or `graphical-session*` target is active, which is exactly the shared-manager case. | Step 3 of the real-session procedure (`recovery.md`). |
