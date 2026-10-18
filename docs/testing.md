@@ -6,12 +6,20 @@ layers:
 1. **Unit tests** (Qt Quick Test, `qmltestrunner`) for pure logic in `tests/qml/`. Quickshell
    types can't be loaded there (ADR 0002), so the logic worth testing lives in plain JS/QML
    modules.
-2. **Static checks**: `scripts/check` runs `qmlformat`, `qmllint` and `shellcheck` at zero
-   warnings, plus the unit tests. The pre-commit hook runs it.
+2. **Static checks**: `scripts/check` runs these, and the pre-commit hook runs it:
+   - `qmlformat`, `qmllint` and `shellcheck` at zero warnings;
+   - the labwc templates: `scripts/gen-labwc` into a temp folder, then `xmllint` on every
+     generated XML and SVG file;
+   - `systemd-analyze verify` on the unit files (any output fails);
+   - `tests/install/test-install.sh`, which runs install and uninstall against a throwaway
+     `HOME`: dry run, backup and restore of a user's file, a repeat install, refusing a
+     foreign folder, a clean uninstall that keeps the user's `config.json`;
+   - the unit tests.
 3. **Smoke test**: `scripts/smoke` starts a headless labwc with 2 virtual outputs on a
    private D-Bus bus, launches the shell with no user config, and checks that:
    - the shell is alive;
    - there's one bar per output;
+   - `qs ipc call launcher toggle`, the Super key's command, reaches the shell;
    - the log has no `WARN`/`ERROR`/`FATAL` lines, apart from the exact strings in
      `scripts/lib/known-warnings`, each of which has a backlog ID;
    - labwc and the shell shut down cleanly;
@@ -41,3 +49,43 @@ Run `scripts/dev --outputs 2` and check:
 - [ ] Clicking the bar doesn't take keyboard focus from the focused window.
 - [ ] A fullscreen window covers the bar (labwc hides the top layer under fullscreen).
 - [ ] Saving a `.qml` file reloads the shell (hot reload). For `.js` files see backlog B-006.
+
+### Window frame (Phase 1)
+
+Run `scripts/dev` and open a Qt app (`kwrite`, `dolphin`). GTK apps draw their own title bars,
+so they don't show the theme (`discovery.md` §7).
+
+- [ ] The title bar is 38 px of `Tokens.panel` (`#DCD6C4`), with a 1 px `Tokens.borderStrong`
+      (`#8E8873`) frame. The top corners are rounded 10 px. The bottom corners are square
+      (labwc limit).
+- [ ] The title is centred, 13 px Noto Sans semibold, in `Tokens.text`.
+- [ ] Minimise, maximise and close are 20 px `Tokens.ink` circles, 8 px apart, 12 px from the
+      right edge, with `Tokens.panel` glyphs.
+- [ ] Hovering close turns it `Tokens.dangerFill` (`#C23A30`). Minimise and maximise turn
+      `Tokens.inkSoft`.
+- [ ] A maximised window shows the restore glyph (the chevron pointing down).
+- [ ] An unfocused window's title is `Tokens.inkSoft` and its buttons `Tokens.borderStrong`.
+- [ ] No shadows anywhere.
+
+### Keybinds and snapping (Phase 1)
+
+In `scripts/dev`, with two or three windows open:
+
+- [ ] Alt+Tab shows the switcher (popup colours, previewed window outlined) and cycles in
+      focus order. Alt+Shift+Tab goes back.
+- [ ] Super+Left and Super+Right snap to a half. Super+Up maximises. Super+Up on a
+      left-snapped window snaps it to the top-left quarter.
+- [ ] Super+Down restores a maximised window, turns a half into a quarter, and otherwise
+      minimises.
+- [ ] Super+D shows the desktop. Pressing it again brings the windows back.
+- [ ] Super+E opens Dolphin. Super+Return opens a terminal. Alt+F4 closes the window.
+- [ ] Dragging a window to a screen edge shows the snap outline (2 px `Tokens.ink`, no fill)
+      and snaps on release. Dragging to the top edge maximises.
+- [ ] Tapping Super on its own logs `greige.launcher: toggle requested` in the dev terminal.
+      Super+Left (or any other Super combination) doesn't.
+- [ ] A window titled "Picture-in-Picture" stays on top and isn't in Alt+Tab.
+
+### Install and the real session (Phase 1)
+
+- [ ] `scripts/install --dry-run` lists only paths under `~/.config` and `~/.local`.
+- [ ] The real-session checklist in `docs/recovery.md`, only with the owner's go.
