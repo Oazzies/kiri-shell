@@ -55,6 +55,10 @@ fi
 
 mkdir -p "$DEV_DIR"
 ensure_tooling_ini
+generate_labwc
+# Test apps started inside the nested session keep their data here too, away from the
+# owner's real ~/.local/share.
+export XDG_DATA_HOME="$LABWC_GEN_DIR/data"
 env_before="$(snapshot_user_env)"
 
 info "nested labwc with $outputs output(s); close its window or press Ctrl+C to stop"
@@ -64,7 +68,7 @@ status=0
 # signal) isn't inherited, so the children still get SIGINT. tee -i keeps logging until
 # the pipeline ends.
 trap ':' INT
-dbus-run-session -- labwc -C "$REPO_ROOT/labwc" -t "Greige dev" \
+dbus-run-session -- labwc -C "$LABWC_GEN_DIR/config/labwc" -t "Greige dev" \
 	-s "qs -p $(printf '%q' "$REPO_ROOT/src")" 2>&1 | tee -i "$DEV_DIR/dev.log" || status=$?
 trap - INT
 

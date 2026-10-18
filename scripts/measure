@@ -94,6 +94,7 @@ ctx_delta() {
 		<(printf '%s\n' "$1") <(printf '%s\n' "$2")
 }
 
+generate_labwc
 # Start-up: N fresh runs.
 startups=()
 for ((i = 1; i <= runs; i++)); do

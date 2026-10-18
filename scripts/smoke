@@ -57,6 +57,7 @@ failures=()
 fail() { failures+=("$*"); }
 
 env_before="$(snapshot_user_env)"
+generate_labwc
 start_headless_session "$outputs" "$run_dir"
 
 if ! wait_for_shell_ready "$run_dir" "$outputs" 20; then

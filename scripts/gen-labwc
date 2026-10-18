@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+# gen-labwc: renders Greige's labwc config and labwc theme from the templates in labwc/,
+# filling each @name@ placeholder with a value from src/theme/Tokens.qml. labwc can't read
+# QML, and every design value must live only in Tokens (CLAUDE.local.md), so these files are
+# generated instead of committed.
+#
+# Output layout (OUT is created, or replaced if an earlier run made it):
+#   OUT/config/labwc/rc.xml                  pass to labwc -C OUT/config/labwc
+#   OUT/data/themes/Greige/labwc/themerc     found by labwc with XDG_DATA_HOME=OUT/data
+#   OUT/data/themes/Greige/labwc/*.svg       title bar buttons
+set -euo pipefail
+
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
+
+usage() {
+	cat <<EOF
+Usage: scripts/gen-labwc OUT
+
+Renders labwc/rc.xml.in and labwc/theme/* with values from src/theme/Tokens.qml into OUT.
+OUT must not exist, or must have been made by an earlier run.
+EOF
+}
+
+[[ $# -eq 1 && "$1" != -* ]] || {
+	usage >&2
+	exit 2
+}
+out="$1"
+readonly MARKER=".greige-generated"
+readonly TEMPLATES="$REPO_ROOT/labwc"
+readonly TOKENS_FILE="$REPO_ROOT/src/theme/Tokens.qml"
+readonly THEME_NAME="Greige"
+
+# Replacement text must be taken literally; bash 5.2 otherwise expands '&' in it.
+shopt -u patsub_replacement 2>/dev/null || true
+
+declare -A VALUES=()
+
+# Reads every `readonly property <type> <name>: <value>` line of Tokens.qml into VALUES.
+# List properties are skipped; no template uses them.
+load_tokens() {
+	local line pattern='^[[:space:]]*readonly property (color|int|real|string) ([A-Za-z][A-Za-z0-9]*): "?([^"]*)"?$'
+	while IFS= read -r line; do
+		if [[ "$line" =~ $pattern ]]; then
+			VALUES["${BASH_REMATCH[2]}"]="${BASH_REMATCH[3]}"
+		fi
+	done <"$TOKENS_FILE"
+	[[ ${#VALUES[@]} -gt 0 ]] || die "no tokens found in ${TOKENS_FILE#"$REPO_ROOT"/}"
+}
+
+# Prints labwc's name for a CSS font weight (labwc-config(5), <theme><font><weight>).
+weight_name() {
+	case "$1" in
+	100) echo thin ;;
+	200) echo ultralight ;;
+	300) echo light ;;
+	400) echo normal ;;
+	500) echo medium ;;
+	600) echo semibold ;;
+	700) echo bold ;;
+	800) echo ultrabold ;;
+	900) echo heavy ;;
+	*) die "font weight '$1' has no labwc name" ;;
+	esac
+}
+
+# Adds the values labwc needs that are computed from tokens rather than stated by the design.
+derive_values() {
+	local name
+	for name in windowTitleHeight windowButtonSize windowGlyphSize fontWeightTitle; do
+		[[ -v "VALUES[$name]" ]] || die "token '$name' missing from ${TOKENS_FILE#"$REPO_ROOT"/}"
+	done
+	VALUES[themeName]="$THEME_NAME"
+	VALUES[fontWeightTitleName]="$(weight_name "${VALUES[fontWeightTitle]}")"
+	# labwc makes the title bar as tall as the taller of the title text and the buttons, plus
+	# this padding above and below. The buttons are the taller, so this padding gives the
+	# design's title bar height.
+	VALUES[titlePaddingY]=$(((VALUES[windowTitleHeight] - VALUES[windowButtonSize]) / 2))
+	VALUES[buttonRadius]=$((VALUES[windowButtonSize] / 2))
+	VALUES[glyphOffset]=$(((VALUES[windowButtonSize] - VALUES[windowGlyphSize]) / 2))
+}
+
+# Renders template $1 to file $2. Extra NAME=VALUE arguments add or override placeholders for
+# this file only (the per-state button colours).
+render() {
+	local template="$1" target="$2" text name
+	shift 2
+	local -A vars=()
+	for name in "${!VALUES[@]}"; do
+		vars["$name"]="${VALUES[$name]}"
+	done
+	local pair
+	for pair in "$@"; do
+		vars["${pair%%=*}"]="${pair#*=}"
+	done
+	text="$(<"$template")"
+	while IFS= read -r name; do
+		[[ -n "$name" ]] || continue
+		[[ -v "vars[$name]" ]] || die "${template#"$REPO_ROOT"/}: unknown placeholder @$name@"
+		text="${text//"@$name@"/${vars[$name]}}"
+	done < <(grep -oE '@[A-Za-z][A-Za-z0-9]*@' "$template" | tr -d '@' | sort -u)
+	if grep -qE '@[A-Za-z][A-Za-z0-9]*@' <<<"$text"; then
+		die "${template#"$REPO_ROOT"/}: placeholder left after rendering"
+	fi
+	mkdir -p "$(dirname "$target")"
+	printf '%s\n' "$text" >"$target"
+}
+
+# Renders each button template in every state labwc looks for: active, inactive, and their
+# hover variants (labwc-theme(5), BUTTONS). Inactive buttons are muted; hovering any button
+# shows it at full strength, and the close button turns red, as in Window.dc.html.
+render_buttons() {
+	local theme_dir="$1" template button hover_fill
+	for template in "$TEMPLATES"/theme/buttons/*.svg.in; do
+		[[ -e "$template" ]] || continue
+		button="$(basename "$template" .svg.in)"
+		if [[ "$button" == close ]]; then
+			hover_fill="${VALUES[dangerFill]}"
+		else
+			hover_fill="${VALUES[inkSoft]}"
+		fi
+		render "$template" "$theme_dir/$button-active.svg" "buttonFill=${VALUES[ink]}"
+		render "$template" "$theme_dir/$button-inactive.svg" "buttonFill=${VALUES[borderStrong]}"
+		render "$template" "$theme_dir/${button}_hover-active.svg" "buttonFill=$hover_fill"
+		render "$template" "$theme_dir/${button}_hover-inactive.svg" "buttonFill=$hover_fill"
+	done
+}
+
+if [[ -e "$out" ]]; then
+	[[ -f "$out/$MARKER" ]] || die "'$out' exists and wasn't made by gen-labwc; refusing to replace it"
+	rm -rf "${out:?}"
+fi
+load_tokens
+derive_values
+mkdir -p "$out"
+: >"$out/$MARKER"
+
+render "$TEMPLATES/rc.xml.in" "$out/config/labwc/rc.xml"
+if [[ -f "$TEMPLATES/theme/themerc.in" ]]; then
+	theme_dir="$out/data/themes/$THEME_NAME/labwc"
+	render "$TEMPLATES/theme/themerc.in" "$theme_dir/themerc"
+	render_buttons "$theme_dir"
+fi
+info "labwc config and theme written to $out"

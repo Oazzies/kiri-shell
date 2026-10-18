@@ -12,6 +12,10 @@ readonly REPO_ROOT
 readonly DEV_DIR="$REPO_ROOT/.dev"
 # The Quickshell version this repo is pinned to (docs/dependencies.md, ADR 0002).
 readonly PINNED_QUICKSHELL="0.3.2"
+# Where nested and headless runs keep the labwc config and theme generated from the tokens
+# (scripts/gen-labwc): pass config/labwc to labwc -C, and use data as XDG_DATA_HOME, the only
+# variable place labwc searches for themes.
+readonly LABWC_GEN_DIR="$DEV_DIR/labwc"
 
 # Prints an informational message to stderr.
 info() { printf '%s: %s\n' "${0##*/}" "$*" >&2; }
@@ -81,6 +85,12 @@ export_nested_labwc_env() {
 	export "${NESTED_ENV[@]}"
 }
 
+# Regenerates the labwc config and theme in LABWC_GEN_DIR from the current tokens.
+generate_labwc() {
+	"$REPO_ROOT/scripts/gen-labwc" "$LABWC_GEN_DIR" 2>/dev/null ||
+		die "generating the labwc config failed; run scripts/gen-labwc $LABWC_GEN_DIR to see why"
+}
+
 # Makes sure src/.qmlls.ini exists. Quickshell only generates its editor tooling (a
 # `qs.*` module tree for qmlls) when this file is present, and it then replaces the file with
 # a symlink into its runtime directory. The file is git-ignored because the link is
@@ -105,8 +115,8 @@ start_headless_session() {
 	# labwc and qs together. A background job here isn't a group leader, so setsid doesn't
 	# fork and $! stays the group id.
 	setsid env "${NESTED_ENV[@]}" WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS="$outputs" \
-		GREIGE_CONFIG_FILE="$run_dir/no-config.json" \
-		dbus-run-session -- labwc -C "$REPO_ROOT/labwc" \
+		GREIGE_CONFIG_FILE="$run_dir/no-config.json" XDG_DATA_HOME="$LABWC_GEN_DIR/data" \
+		dbus-run-session -- labwc -C "$LABWC_GEN_DIR/config/labwc" \
 		-S "$(printf '%q %q %q' "$REPO_ROOT/scripts/lib/session.sh" "$run_dir" "$REPO_ROOT/src")" \
 		>"$run_dir/labwc.log" 2>&1 &
 	LABWC_RUN_PID=$!

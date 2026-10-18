@@ -29,7 +29,7 @@ case "${1:-}" in
 	;;
 esac
 
-require_cmd git shellcheck
+require_cmd git shellcheck xmllint
 qmlformat="$(qt_tool qmlformat)"
 qmllint="$(qt_tool qmllint)"
 qmltestrunner="$(qt_tool qmltestrunner)"
@@ -124,7 +124,20 @@ if [[ ${#shell_files[@]} -gt 0 ]] && ! shellcheck --external-sources --source-pa
 	failed+=(shellcheck)
 fi
 
-# 4. Unit tests (offscreen: no window, no compositor needed).
+# 4. The labwc config and theme render from the tokens, and every XML and SVG file parses.
+info "labwc templates"
+gen_dir="$(mktemp -d)"
+if "$REPO_ROOT/scripts/gen-labwc" "$gen_dir/out" 2>/dev/null; then
+	while IFS= read -r -d '' f; do
+		xmllint --noout "$f" || failed+=("labwc xml: ${f#"$gen_dir"/out/}")
+	done < <(find "$gen_dir/out" -type f \( -name '*.xml' -o -name '*.svg' \) -print0)
+else
+	"$REPO_ROOT/scripts/gen-labwc" "$gen_dir/out" || true
+	failed+=("labwc templates")
+fi
+rm -rf "${gen_dir:?}"
+
+# 5. Unit tests (offscreen: no window, no compositor needed).
 if compgen -G "$REPO_ROOT/tests/qml/tst_*.qml" >/dev/null; then
 	info "unit tests"
 	if ! QT_QPA_PLATFORM=offscreen "$qmltestrunner" -input "$REPO_ROOT/tests/qml" -o -,txt -silent; then
