@@ -71,7 +71,7 @@ done
 act rm -f "$MANIFEST"
 
 # Remove directories the install created, if they're now empty (rmdir never removes content).
-for dir in "$CONFIG_HOME/labwc" "$CONFIG_HOME/xdg-desktop-portal" "$CONFIG_HOME/xdg-desktop-portal-wlr" \
+for dir in "$CONFIG_HOME/greige" "$CONFIG_HOME/labwc" "$CONFIG_HOME/xdg-desktop-portal" "$CONFIG_HOME/xdg-desktop-portal-wlr" \
 	"$CONFIG_HOME/systemd/user" "$CONFIG_HOME/systemd" "$DATA_HOME/greige" "$DATA_HOME/themes" "$STATE_HOME/greige"; do
 	if [[ -d "$dir" ]] && [[ -z "$(ls -A "$dir")" ]]; then
 		act rmdir "$dir"

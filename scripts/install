@@ -26,6 +26,7 @@ Installs:
   ~/.config/xdg-desktop-portal/labwc-portals.conf
   ~/.config/xdg-desktop-portal-wlr/labwc
   ~/.config/systemd/user/               greige-session.target, greige-shell.service
+  ~/.config/greige/                     created empty if missing, for the user's config.json
 The manifest goes to ~/.local/state/greige/install-manifest.
 EOF
 }
@@ -145,6 +146,14 @@ done
 	for path in "${!backups[@]}"; do printf 'backup\t%s\t%s\n' "$path" "${backups[$path]}"; done
 } | sort >"$work/manifest"
 act install -D -m 0644 "$work/manifest" "$MANIFEST"
+
+# The shell watches ~/.config/greige/ for config.json, and Quickshell can't watch a folder that
+# doesn't exist yet (docs/config.md). An empty folder lets a config file created later be
+# picked up live. It isn't in the manifest: the user's settings live there, and uninstall
+# removes it only if it's still empty.
+if [[ ! -d "$CONFIG_HOME/greige" ]]; then
+	act mkdir -p "$CONFIG_HOME/greige"
+fi
 
 if $reload && ! $dry_run; then
 	systemctl --user daemon-reload

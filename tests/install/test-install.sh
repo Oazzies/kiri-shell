@@ -70,6 +70,7 @@ done
 grep -q "^QS_CONFIG_PATH=$fake_home/.local/share/greige/shell$" "$fake_home/.config/labwc/environment" ||
 	fail "environment doesn't point QS_CONFIG_PATH at the installed shell"
 [[ -x "$fake_home/.config/labwc/autostart" ]] || fail "autostart isn't executable"
+[[ -d "$fake_home/.config/greige" ]] || fail "install didn't create the config folder"
 [[ ! -e "$fake_home/.local/share/greige/shell/.qmlls.ini" ]] || fail "editor file .qmlls.ini was installed"
 if grep -qE '@[A-Za-z][A-Za-z0-9]*@' "$fake_home/.config/labwc/rc.xml"; then
 	fail "installed rc.xml still has placeholders"
@@ -91,10 +92,15 @@ if env -u XDG_CONFIG_HOME -u XDG_DATA_HOME -u XDG_STATE_HOME HOME="$other_home" 
 fi
 [[ -f "$other_home/.local/share/greige/shell/keep" ]] || fail "foreign shell directory was touched"
 
-# 5. Uninstall removes everything and restores the user's file.
+# 5. Uninstall removes everything and restores the user's file. A user's config.json is
+# never touched.
+mkdir -p "$fake_home/.config/greige"
+echo '{"version": 1}' >"$fake_home/.config/greige/config.json"
 run uninstall || fail "uninstall exited non-zero: $(tail -n1 "$tmp/out.log")"
 left="$(snapshot)"
 [[ "$left" == "./.config/
+./.config/greige/
+./.config/greige/config.json $(echo '{"version": 1}' | sha256sum | cut -c1-16)
 ./.config/labwc/
 ./.config/labwc/rc.xml $(echo "my own rc.xml" | sha256sum | cut -c1-16)
 ./.local/
