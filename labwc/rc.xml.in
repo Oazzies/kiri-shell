@@ -10,6 +10,80 @@
     <!-- No gaps around maximised windows: they meet the bar and dock edge to edge. -->
     <gap>0</gap>
   </core>
+  <!--
+    Keys behave like Windows. labwc's defaults stay on (<default />): Alt+Tab and
+    Shift+Alt+Tab switch windows, Alt+F4 closes, Super+D shows the desktop, Super+Left/Right
+    snap to a half, Super+Return opens a terminal, Alt+Space opens the window menu, and the
+    media keys work. The binds below replace the defaults that differ from Windows.
+  -->
+  <keyboard>
+    <default />
+    <!-- Super+Up: maximise, or turn a half-snapped window into a top quarter. -->
+    <keybind key="W-Up">
+      <action name="If">
+        <query tiled="left" />
+        <query tiled="right" />
+        <then>
+          <action name="SnapToEdge" direction="up" combine="yes" />
+        </then>
+        <else>
+          <action name="Maximize" />
+        </else>
+      </action>
+    </keybind>
+    <!--
+      Super+Down: restore a maximised window, turn a half-snapped window into a bottom
+      quarter, otherwise minimise.
+    -->
+    <keybind key="W-Down">
+      <action name="If">
+        <query maximized="both" />
+        <then>
+          <action name="UnMaximize" />
+        </then>
+        <else>
+          <action name="If">
+            <query tiled="left" />
+            <query tiled="right" />
+            <then>
+              <action name="SnapToEdge" direction="down" combine="yes" />
+            </then>
+            <else>
+              <action name="Iconify" />
+            </else>
+          </action>
+        </else>
+      </action>
+    </keybind>
+    <!-- Super+E: the file manager. -->
+    <keybind key="W-e">
+      <action name="Execute" command="dolphin" />
+    </keybind>
+  </keyboard>
+  <!--
+    Dragging a window to a screen edge snaps it to that half, to a corner snaps it to that
+    quarter, and to the top edge maximises it. labwc's default ranges are used.
+  -->
+  <snapping>
+    <topMaximize>yes</topMaximize>
+  </snapping>
+  <!-- New windows open where they overlap the fewest other windows. -->
+  <placement>
+    <policy>automatic</policy>
+  </placement>
+  <!--
+    Alt+Tab lists the windows of every screen in most-recently-used order, shows a preview of
+    the selected window, and draws its list on the screen that has keyboard focus.
+  -->
+  <windowSwitcher preview="yes" outlines="yes" order="focus">
+    <osd show="yes" style="classic" output="focused" />
+  </windowSwitcher>
+  <windowRules>
+    <!-- Picture-in-picture video stays above other windows and out of Alt+Tab. -->
+    <windowRule title="Picture-in-Picture" skipWindowSwitcher="yes">
+      <action name="ToggleAlwaysOnTop" />
+    </windowRule>
+  </windowRules>
   <theme>
     <name>@themeName@</name>
     <titlebar>
