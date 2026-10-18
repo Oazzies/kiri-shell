@@ -2,6 +2,8 @@
 
 - Status: accepted
 - Date: 2026-12-06
+- Amended: 2026-12-06 (Phase 1): install locations for a per-user install, and the generated
+  labwc config. See "Amendment" below.
 
 ## Context
 
@@ -67,3 +69,29 @@ The config rules are:
   lost on upgrade.
 - **One combined settings-and-state file:** state changes often and would make the user's
   config noisy and risky to edit.
+
+## Amendment (Phase 1): the per-user install
+
+The table above names the repo and a future package. Phase 1's `scripts/install` adds a third
+case, an install for one user, with no root and no package:
+
+| What | Installed to | Why |
+|---|---|---|
+| Shell code | `~/.local/share/greige/shell/`, a copy of the tracked files in `src/` | A snapshot, not the repo, so a half-edited file can't break the real session. `greige-shell.service` runs `qs -p %h/.local/share/greige/shell`, so `XDG_DATA_HOME` must be the default; the script refuses otherwise. |
+| labwc window theme | `~/.local/share/themes/Greige/labwc/` | labwc looks for themes only in `$XDG_DATA_HOME/themes`, `~/.themes` and `/usr/share/themes`. |
+| labwc config | `~/.config/labwc/`: `rc.xml`, `autostart`, `shutdown`, `environment` | As above. `autostart` and `shutdown` exist only in the installed config (ADR 0006). |
+| Portal config | `~/.config/xdg-desktop-portal/labwc-portals.conf`, `~/.config/xdg-desktop-portal-wlr/labwc` | Read only when `XDG_CURRENT_DESKTOP` contains `labwc`. |
+| systemd user units | `~/.config/systemd/user/` | As above. Nothing is enabled. |
+| Install manifest | `~/.local/state/greige/install-manifest` | Lists every file written and every file backed up, so `scripts/uninstall` removes exactly that. |
+
+There are two further changes:
+
+- **The labwc config is generated.** labwc can't read QML, so the design values in `rc.xml`,
+  `themerc` and the button SVGs come from `src/theme/Tokens.qml`. The repo keeps templates
+  (`labwc/*.in`), and `scripts/gen-labwc` fills them in. The nested dev session uses the
+  output in `.dev/labwc/` through `labwc -C` and `XDG_DATA_HOME`, instead of `labwc -C ./labwc`
+  as written above.
+- **An existing file is never overwritten silently.** A file the install would replace, and
+  that an earlier install didn't write, is moved to `<name>.greige-backup`, and uninstall
+  restores it. The two directories Greige owns entirely (the shell and the theme) are
+  replaced only if an earlier install made them.
