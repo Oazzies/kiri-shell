@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # uninstall: removes everything scripts/install wrote, as listed in its manifest, and puts
-# back any file the install had backed up. Directories it leaves empty are removed; nothing
-# else is touched.
+# back any file the install had backed up. Directories the install created are removed if
+# they're empty; nothing else is touched. It also undoes an install that stopped halfway.
 set -euo pipefail
 
 # shellcheck source=scripts/lib/common.sh
@@ -54,6 +54,12 @@ if $reload && systemctl --user is-active --quiet greige-session.target 2>/dev/nu
 fi
 
 for path in "${!PREV_FILES[@]}"; do
+	# A file whose backup was planned but never made is still the user's original: the
+	# install stopped before moving it away.
+	if [[ -n "${PREV_BACKUPS[$path]:-}" ]] && ! present "${PREV_BACKUPS[$path]}"; then
+		info "keeping $path: the install never replaced it"
+		continue
+	fi
 	act rm -f "$path"
 done
 for path in "${!PREV_DIRS[@]}"; do
@@ -61,19 +67,21 @@ for path in "${!PREV_DIRS[@]}"; do
 done
 for path in "${!PREV_BACKUPS[@]}"; do
 	copy="${PREV_BACKUPS[$path]}"
-	if [[ -e "$copy" && ! -e "$path" ]]; then
+	present "$copy" || continue
+	if present "$path" && ! $dry_run; then
+		warn "can't restore $path from $copy: $path exists; leaving both as they are"
+	else
 		info "restoring $path"
 		act mv "$copy" "$path"
-	else
-		warn "can't restore $path from $copy; leaving both as they are"
 	fi
 done
 act rm -f "$MANIFEST"
 
-# Remove directories the install created, if they're now empty (rmdir never removes content).
-for dir in "$CONFIG_HOME/greige" "$CONFIG_HOME/labwc" "$CONFIG_HOME/xdg-desktop-portal" "$CONFIG_HOME/xdg-desktop-portal-wlr" \
-	"$CONFIG_HOME/systemd/user" "$CONFIG_HOME/systemd" "$DATA_HOME/greige" "$DATA_HOME/themes" "$STATE_HOME/greige"; do
-	if [[ -d "$dir" ]] && [[ -z "$(ls -A "$dir")" ]]; then
+# Remove the directories the install created, deepest first, if they're now empty (rmdir
+# never removes content).
+for dir in "${INSTALL_PARENTS[@]}"; do
+	[[ -n "${PREV_CREATED[$dir]:-}" ]] || continue
+	if [[ -d "$dir" && ! -L "$dir" ]] && [[ -z "$(ls -A "$dir")" ]]; then
 		act rmdir "$dir"
 	fi
 done

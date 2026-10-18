@@ -17,7 +17,8 @@ Usage: scripts/install [--dry-run] [--no-reload] [--allow-dirty]
 
   --dry-run      Print what would change; change nothing.
   --no-reload    Don't run 'systemctl --user daemon-reload' (used by the tests).
-  --allow-dirty  Install even if src/, labwc/, systemd/ or portals/ have uncommitted changes.
+  --allow-dirty  Install even if what it installs (src/, labwc/, systemd/, portals/,
+                 scripts/gen-labwc) has uncommitted changes.
 
 Installs:
   ~/.local/share/greige/shell/          the shell (a copy of src/)
@@ -53,8 +54,9 @@ done
 
 resolve_install_paths
 read_manifest
-if ! $allow_dirty && [[ -n "$(git -C "$REPO_ROOT" status --porcelain -- src labwc systemd portals)" ]]; then
-	die "src/, labwc/, systemd/ or portals/ have uncommitted changes; commit them or pass --allow-dirty"
+sources=(src labwc systemd portals scripts/gen-labwc)
+if ! $allow_dirty && [[ -n "$(git -C "$REPO_ROOT" status --porcelain -- "${sources[@]}")" ]]; then
+	die "${sources[*]} have uncommitted changes; commit them or pass --allow-dirty"
 fi
 
 work="$(mktemp -d)"
@@ -67,7 +69,7 @@ cat >"$work/environment" <<EOF
 QS_CONFIG_PATH=$SHELL_DIR
 EOF
 
-# Files: "source|target|mode".
+# Files: "source|target|mode". Every target must be in INSTALL_FILES (scripts/lib/install.sh).
 files=(
 	"$work/gen/config/labwc/rc.xml|$CONFIG_HOME/labwc/rc.xml|0644"
 	"$REPO_ROOT/labwc/session/autostart|$CONFIG_HOME/labwc/autostart|0755"
@@ -99,39 +101,77 @@ act() {
 	fi
 }
 
-declare -A new_files=() new_dirs=() backups=()
-for path in "${!PREV_BACKUPS[@]}"; do
-	backups["$path"]="${PREV_BACKUPS[$path]}"
-done
-
+# 1. Plan and check everything before changing anything, so a refusal leaves no trace.
+# backups, created, all_files and all_dirs are read by write_manifest through bash namerefs,
+# which shellcheck can't follow; the loops that fill them carry a disable for SC2034.
+declare -A new_files=() new_dirs=() backups=() created=() to_backup=()
+for path in "${!PREV_BACKUPS[@]}"; do backups["$path"]="${PREV_BACKUPS[$path]}"; done
+for path in "${!PREV_CREATED[@]}"; do created["$path"]=1; done
+# shellcheck disable=SC2034
 for entry in "${files[@]}"; do
 	IFS='|' read -r source target mode <<<"$entry"
 	assert_managed_path file "$target"
-	if [[ (-e "$target" || -L "$target") && -z "${PREV_FILES[$target]:-}" ]]; then
+	new_files["$target"]=1
+	# The target is Greige's if an earlier install wrote it, unless that install stopped
+	# before it moved the user's original out of the way.
+	ours=false
+	if [[ -n "${PREV_FILES[$target]:-}" ]]; then
+		if [[ -z "${PREV_BACKUPS[$target]:-}" ]] || present "${PREV_BACKUPS[$target]}"; then
+			ours=true
+		fi
+	fi
+	if present "$target" && ! $ours; then
 		copy="$target.greige-backup"
-		[[ ! -e "$copy" ]] || die "'$target' exists and so does '$copy'; move one of them away first"
-		info "backing up existing $target"
-		act mv "$target" "$copy"
+		if present "$copy"; then
+			die "'$target' exists and so does '$copy'; move one of them away first"
+		fi
+		to_backup["$target"]="$copy"
 		backups["$target"]="$copy"
 	fi
-	act install -D -m "$mode" "$source" "$target"
-	new_files["$target"]=1
 done
-
 for entry in "${dirs[@]}"; do
 	IFS='|' read -r source target <<<"$entry"
 	assert_managed_path dir "$target"
-	if [[ -e "$target" && -z "${PREV_DIRS[$target]:-}" ]]; then
+	if present "$target" && [[ -z "${PREV_DIRS[$target]:-}" ]]; then
 		die "'$target' exists but wasn't made by an earlier install; move it away first"
 	fi
-	if [[ -e "$target" ]]; then
+	new_dirs["$target"]=1
+done
+# shellcheck disable=SC2034
+for dir in "${INSTALL_PARENTS[@]}"; do
+	[[ -d "$dir" ]] || created["$dir"]=1
+done
+
+# 2. Record what's about to happen, together with what earlier installs left, so uninstall
+# can undo an install that stops halfway.
+declare -A all_files=() all_dirs=()
+# shellcheck disable=SC2034
+for path in "${!PREV_FILES[@]}" "${!new_files[@]}"; do all_files["$path"]=1; done
+# shellcheck disable=SC2034
+for path in "${!PREV_DIRS[@]}" "${!new_dirs[@]}"; do all_dirs["$path"]=1; done
+if $dry_run; then
+	printf 'would: write the manifest %s\n' "$MANIFEST"
+else
+	write_manifest all_files all_dirs backups created
+fi
+
+# 3. Make the changes.
+for entry in "${files[@]}"; do
+	IFS='|' read -r source target mode <<<"$entry"
+	if [[ -n "${to_backup[$target]:-}" ]]; then
+		info "backing up existing $target"
+		act mv "$target" "${to_backup[$target]}"
+	fi
+	act install -D -m "$mode" "$source" "$target"
+done
+for entry in "${dirs[@]}"; do
+	IFS='|' read -r source target <<<"$entry"
+	if present "$target"; then
 		act rm -rf "${target:?}"
 	fi
 	act mkdir -p "$(dirname "$target")"
 	act cp -R "$source" "$target"
-	new_dirs["$target"]=1
 done
-
 # Anything an earlier install wrote that this version no longer ships.
 for path in "${!PREV_FILES[@]}"; do
 	[[ -n "${new_files[$path]:-}" ]] || act rm -f "$path"
@@ -139,20 +179,16 @@ done
 for path in "${!PREV_DIRS[@]}"; do
 	[[ -n "${new_dirs[$path]:-}" ]] || act rm -rf "${path:?}"
 done
-
-{
-	for path in "${!new_files[@]}"; do printf 'file\t%s\n' "$path"; done
-	for path in "${!new_dirs[@]}"; do printf 'dir\t%s\n' "$path"; done
-	for path in "${!backups[@]}"; do printf 'backup\t%s\t%s\n' "$path" "${backups[$path]}"; done
-} | sort >"$work/manifest"
-act install -D -m 0644 "$work/manifest" "$MANIFEST"
-
 # The shell watches ~/.config/greige/ for config.json, and Quickshell can't watch a folder that
 # doesn't exist yet (docs/config.md). An empty folder lets a config file created later be
-# picked up live. It isn't in the manifest: the user's settings live there, and uninstall
-# removes it only if it's still empty.
+# picked up live. Uninstall removes it only if the install created it and it's still empty.
 if [[ ! -d "$CONFIG_HOME/greige" ]]; then
 	act mkdir -p "$CONFIG_HOME/greige"
+fi
+
+# 4. The final record: what this install shipped, the backups, and the folders it created.
+if ! $dry_run; then
+	write_manifest new_files new_dirs backups created
 fi
 
 if $reload && ! $dry_run; then
