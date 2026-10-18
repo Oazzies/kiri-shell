@@ -44,4 +44,4 @@ decisions behind the stack.
 | `systemd/` | User units (Phase 1) |
 | `packaging/` | PKGBUILD (Phase 8) |
 | `design/` | The visual spec, exported from the design tool |
-| `docs/` | Roadmap, ADRs, config schema, testing, performance |
+| `docs/` | Roadmap, ADRs, config schema, testing, performance, design notes |
