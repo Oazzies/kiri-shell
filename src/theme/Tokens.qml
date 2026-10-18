@@ -127,6 +127,26 @@ Singleton {
     /// Dock width including its 1 px right border.
     readonly property int dockWidth: 62
 
+    // Window frame (design/Window.dc.html title bar). labwc draws it, so these values reach
+    // labwc through scripts/gen-labwc rather than through QML.
+
+    /// Corner radius of an app window (labwc rounds the top corners only).
+    readonly property int radiusWindow: 10
+    /// Title bar height in the design, including its 1 px bottom line.
+    readonly property int windowTitleHeight: 38
+    /// Horizontal padding inside the title bar.
+    readonly property int windowTitlePaddingX: 12
+    /// Diameter of the round minimise, maximise and close buttons.
+    readonly property int windowButtonSize: 20
+    /// Gap between the title bar buttons.
+    readonly property int windowButtonGap: 8
+    /// Size of the glyph drawn inside a title bar button.
+    readonly property int windowGlyphSize: 10
+    /// Stroke width of the title bar button glyphs.
+    readonly property real windowGlyphStroke: 1.6
+    /// Weight of the window title text (CSS scale: 600 is semibold).
+    readonly property int fontWeightTitle: 600
+
     // Motion (design/Motion.dc.html): calm and quick, no bounce, exits faster than entries.
 
     /// Hover, press, focus ring.
