@@ -51,3 +51,29 @@ each output.
   limit of the method's resolution.
 - Re-measured after the Quickshell rebuild (2026-12-06): start-up 113 ms, PSS 109 MiB, idle
   0 %. No change.
+
+## Phase 1 (2026-12-06)
+
+The window theme, keybinds, session units, portals and install scripts don't run inside the
+shell. The only runtime change is the launcher's IPC handler (`src/launcher/LauncherIpc.qml`).
+
+| Metric | Phase 0 baseline | Phase 1 (commit `46fc036`) |
+|---|---|---|
+| Start-up (median of 10) | 113 ms | 125 ms (min 122, max 135) |
+| Idle CPU over 60 s | 0.000 % | 0.000 % |
+| Wake-ups | 0.00 /s | 0.00 /s |
+| Threads | 9 | 9 |
+| Pss | 109 MiB | 104 MiB |
+
+**The start-up difference is the machine, not Phase 1.** Same conditions, 15 runs each, same
+hour:
+
+- the commit before any Phase 1 change (`97d8514`): **127 ms**;
+- Phase 1 as committed: **126–129 ms**;
+- Phase 1 without the IPC handler: **127 ms**.
+
+The day's machine state moved every build by about 13 ms, beyond the ±5 ms noise noted
+above. Phase 1 adds nothing measurable. Comparisons across days must re-measure the previous
+commit in the same session; a single number from another day isn't enough. PSS is 5 MiB lower,
+just outside the ±2 MiB noise. Nothing in Phase 1 explains a drop, so it's treated as noise
+until a later run repeats it.
