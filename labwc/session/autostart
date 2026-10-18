@@ -1,0 +1,5 @@
+#!/bin/sh
+# autostart: labwc runs this when the Greige session starts. scripts/install puts it in
+# ~/.config/labwc/. The nested dev session never uses it, so dev runs can't start units in
+# the host's systemd user manager. It starts Greige's units (systemd/greige-session.target).
+systemctl --user --no-block start greige-session.target
