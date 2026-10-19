@@ -77,6 +77,12 @@ Checked on this machine (uwsm 0.27.3, labwc 0.20.3, Plasma 6):
 
 - **Plasma never starts a Greige unit.** Nothing is enabled, and the only thing that starts
   the target is a labwc session.
+- **Never start `greige-session.target` by hand outside a Greige session.** `BindsTo=` pulls
+  `graphical-session.target` in, so starting it from a TTY or from Plasma would activate a
+  graphical session with no compositor, and confuse the next real one. `Requisite=` would
+  avoid the pull, but it fails if `graphical-session.target` isn't yet active. labwc's
+  autostart can run before uwsm declares the session reached, and that timing can only be
+  checked in a real session. Revisit after the real-session test.
 - **Greige and Plasma must not run at the same time.** Because they share a user manager,
   starting Greige from a TTY while Plasma is logged in would stop or confuse
   `graphical-session.target` for both. `docs/recovery.md` says to log out of Plasma first.
