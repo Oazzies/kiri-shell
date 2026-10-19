@@ -1,4 +1,6 @@
 #!/bin/sh
-# shutdown: labwc runs this when the Greige session ends. It stops Greige's units before the
-# compositor goes away. Installed with autostart; the nested dev session never uses it.
+# shutdown: labwc runs this as it exits, without waiting for it (spawn_async_no_shell in
+# labwc 0.20.3). Under uwsm, Greige's units already stop with graphical-session.target; this
+# stops them too if labwc exits some other way. Installed with autostart; the nested dev
+# session never uses it.
 systemctl --user stop greige-session.target
