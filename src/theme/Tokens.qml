@@ -144,6 +144,8 @@ Singleton {
     readonly property int windowGlyphSize: 10
     /// Stroke width of the title bar button glyphs.
     readonly property real windowGlyphStroke: 1.6
+    /// Space around maximised and snapped windows. None: they meet the bar and dock edge to edge.
+    readonly property int windowGap: 0
     /// Weight of the window title text (CSS scale: 600 is semibold).
     readonly property int fontWeightTitle: 600
 
