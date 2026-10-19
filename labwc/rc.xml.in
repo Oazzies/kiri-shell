@@ -143,8 +143,12 @@
     <osd show="yes" style="classic" output="focused" />
   </windowSwitcher>
   <windowRules>
-    <!-- Picture-in-picture video stays above other windows and out of Alt+Tab. -->
-    <windowRule title="Picture-in-Picture" skipWindowSwitcher="yes">
+    <!--
+      Picture-in-picture video stays above other windows and out of Alt+Tab. Titles are
+      matched case-insensitively as a glob, so this covers Firefox ("Picture-in-Picture")
+      and Chromium ("Picture in picture").
+    -->
+    <windowRule title="Picture?in?picture" skipWindowSwitcher="yes">
       <action name="ToggleAlwaysOnTop" />
     </windowRule>
   </windowRules>

@@ -84,7 +84,8 @@ In `scripts/dev`, with two or three windows open:
       and snaps on release. Dragging to the top edge maximises.
 - [ ] Tapping Super on its own logs `greige.launcher: toggle requested` in the dev terminal.
       Super+Left (or any other Super combination) doesn't.
-- [ ] A window titled "Picture-in-Picture" stays on top and isn't in Alt+Tab.
+- [ ] A picture-in-picture video from Firefox ("Picture-in-Picture") or Chromium ("Picture in
+      picture") stays on top and isn't in Alt+Tab.
 
 ### Install and the real session (Phase 1)
 
