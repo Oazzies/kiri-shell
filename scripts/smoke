@@ -48,7 +48,7 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 
-require_cmd labwc qs dbus-run-session systemctl
+require_cmd labwc qs dbus-run-session systemctl wtype
 [[ -z "$screenshot" ]] || require_cmd grim
 check_quickshell_version
 
@@ -83,6 +83,20 @@ if WAYLAND_DISPLAY="$(<"$run_dir/wayland-display")" QS_CONFIG_PATH="$REPO_ROOT/s
 else
 	fail "qs ipc call launcher toggle failed: $(head -n1 "$run_dir/ipc.log")"
 fi
+
+# The same route from the key itself: a Super tap through labwc's keybind must reach the
+# shell once, and a Super+key combination must not. wtype sends keys over the
+# virtual-keyboard protocol; it needs a real key event for Super_L (-P/-p) and a modifier
+# (-M/-m) for the combination.
+toggles() { grep -c 'greige.launcher: toggle requested' "$run_dir/qs.log" || true; }
+before="$(toggles)"
+WAYLAND_DISPLAY="$(<"$run_dir/wayland-display")" wtype -P Super_L -p Super_L
+sleep 1
+[[ "$(toggles)" -eq $((before + 1)) ]] || fail "a Super tap didn't reach the launcher handler exactly once"
+before="$(toggles)"
+WAYLAND_DISPLAY="$(<"$run_dir/wayland-display")" wtype -P Super_L -M logo -k Left -m logo -p Super_L
+sleep 1
+[[ "$(toggles)" -eq "$before" ]] || fail "Super+Left reached the launcher handler"
 
 bars="$(grep -c 'greige.bar: bar created on' "$run_dir/qs.log" 2>/dev/null || true)"
 if [[ "$bars" == "$outputs" ]]; then

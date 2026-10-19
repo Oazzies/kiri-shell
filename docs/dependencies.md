@@ -57,5 +57,6 @@ version. Breakage would show up in `scripts/check`, the smoke test or the real-s
 | polkit-kde-agent | 6.8.4-1.1 | `plasma-polkit-agent.service`, pulled in by `greige-session.target` |
 | kwallet-pam | 6.8.4-1.1 | `plasma-kwallet-pam.service`, pulled in by `greige-session.target` |
 | dolphin | 26.08.3-1.1 | Super+E |
+| wtype | 0.4-2.2 | Sends keys into the headless session for `scripts/smoke` and keybind tests |
 | alacritty | 0.17.0-1.2 | Super+Return, through labwc's `lab-sensible-terminal`. It picks the first terminal it finds. |
 

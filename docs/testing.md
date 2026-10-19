@@ -20,6 +20,8 @@ layers:
    - the shell is alive;
    - there's one bar per output;
    - `qs ipc call launcher toggle`, the Super key's command, reaches the shell;
+   - a Super tap, sent with `wtype`, reaches it exactly once through labwc's keybind, and
+     Super+Left doesn't;
    - the log has no `WARN`/`ERROR`/`FATAL` lines, apart from the exact strings in
      `scripts/lib/known-warnings`, each of which has a backlog ID;
    - labwc and the shell shut down cleanly;
