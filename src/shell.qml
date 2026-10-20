@@ -1,12 +1,14 @@
 import QtQuick
 import Quickshell
 import qs.bar
+import qs.dev
 import qs.launcher
 import qs.services
 
 // shell.qml: Greige's entry point (`qs -p src`). It creates one top bar per screen, and
 // windows follow monitors as they're added and removed. It also starts the config service
-// and the launcher's IPC entry point.
+// and the launcher's IPC entry point. In development, GREIGE_DEV_GALLERY=1 also opens the
+// controls gallery.
 ShellRoot {
     id: root
 
@@ -15,6 +17,13 @@ ShellRoot {
     Component.onCompleted: console.info(Log.shell, "started, config " + Config.path)
 
     LauncherIpc {}
+
+    // Created only on request, so a normal session never loads the gallery's code.
+    LazyLoader {
+        active: Quickshell.env("GREIGE_DEV_GALLERY") === "1"
+
+        Gallery {}
+    }
 
     Variants {
         model: Quickshell.screens

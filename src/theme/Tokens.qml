@@ -85,6 +85,8 @@ Singleton {
     readonly property int fontWeightHeading: 700
     /// Medium: button labels.
     readonly property int fontWeightButton: 500
+    /// SemiBold: field labels, the selected tab and segmented option.
+    readonly property int fontWeightEmphasis: 600
     /// Letter spacing of Montserrat display text, as a fraction of the font size (-0.02em).
     readonly property real trackingDisplay: -0.02
     /// Letter spacing of the uppercase desktop date line (0.42em).
@@ -119,6 +121,10 @@ Singleton {
 
     // Controls (design/Controls.dc.html; the slider from design/Popups.dc.html).
 
+    /// Padding inside a settings card (the white-ish panels that hold controls).
+    readonly property int cardPadding: 18
+    /// Gap between the rows of a settings card.
+    readonly property int cardGap: 14
     /// Height of buttons, fields, tabs and icon buttons.
     readonly property int controlHeight: 36
     /// Horizontal padding inside a text button.
@@ -171,6 +177,24 @@ Singleton {
     readonly property int tooltipPaddingX: 10
     /// Gap between a tooltip and the item it describes.
     readonly property int tooltipOffset: 6
+    /// How far one arrow key moves a slider, as a fraction of its range.
+    readonly property real sliderKeyStep: 0.05
+    /// Opacity of a disabled toggle or slider. Not in the design, which only shows a disabled
+    /// button (grey text); picked for Phase 2.
+    readonly property real disabledOpacity: 0.5
+
+    /// Text of a disabled control (the design's disabled button).
+    readonly property color controlDisabledText: root.borderStrong
+    /// Outline of a menu.
+    readonly property color menuBorder: root.borderStrong
+    /// The line between menu groups.
+    readonly property color menuSeparator: root.wallpaper
+    /// Shortcut hint on the highlighted menu item.
+    readonly property color menuShortcutSelected: root.wallpaper
+    /// Track behind the segmented control's options.
+    readonly property color segmentedTrack: root.hoverOnPopup
+    /// Track of a toggle that's off, and of a slider.
+    readonly property color trackOff: root.wallpaper
 
     // Top bar (design/Main.dc.html header).
 

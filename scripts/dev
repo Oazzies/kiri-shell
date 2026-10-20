@@ -10,10 +10,11 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 
 usage() {
 	cat <<EOF
-Usage: scripts/dev [--outputs N] [--config FILE]
+Usage: scripts/dev [--outputs N] [--config FILE] [--gallery]
 
   --outputs N    Number of nested outputs (monitors) to simulate. Default: 1.
   --config FILE  Use FILE as the Greige config instead of ~/.config/greige/config.json.
+  --gallery      Also open the controls gallery, to check controls against the design.
 
 Logs are also written to .dev/dev.log. Debug output: QT_LOGGING_RULES="greige.*.debug=true".
 EOF
@@ -32,6 +33,10 @@ while [[ $# -gt 0 ]]; do
 		[[ $# -ge 2 ]] || die "--config needs a file path"
 		config_file="$(realpath -m "$2")"
 		shift 2
+		;;
+	--gallery)
+		export GREIGE_DEV_GALLERY=1
+		shift
 		;;
 	-h | --help)
 		usage
