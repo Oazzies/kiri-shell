@@ -26,8 +26,13 @@ Singleton {
 
     /// Brings a window to the front and focuses it, un-minimising it if needed.
     function activate(toplevel: Toplevel) {
-        if (toplevel)
-            toplevel.activate();
+        if (!toplevel)
+            return;
+        // labwc 0.20.3 focuses a minimised window on activate but leaves it minimised, so it
+        // would stay hidden; un-minimise it first (found by scripts/test-ui).
+        if (toplevel.minimized)
+            toplevel.minimized = false;
+        toplevel.activate();
     }
 
     /// Minimises a window.
