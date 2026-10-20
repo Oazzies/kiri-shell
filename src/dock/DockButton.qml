@@ -70,7 +70,6 @@ Item {
             width: Tokens.dockIconSize
             height: Tokens.dockIconSize
             scale: mouse.pressed && root.available ? Tokens.motionPressScale : 1
-            opacity: root.available ? 1 : Tokens.disabledOpacity
 
             Behavior on scale {
                 NumberAnimation {
@@ -84,7 +83,9 @@ Item {
                 anchors.fill: parent
                 visible: root.themeIconSource === ""
                 name: root.icon !== "" ? root.icon : "app"
-                color: Tokens.ink
+                // Greyed with a colour, as the bar greys its widgets (see Icon.qml on why not
+                // opacity).
+                color: root.available ? Tokens.ink : Tokens.controlDisabledText
                 surface: tileRect.color.a > 0 ? tileRect.color : Tokens.panel
             }
 
@@ -92,6 +93,7 @@ Item {
                 anchors.fill: parent
                 visible: root.themeIconSource !== ""
                 source: root.themeIconSource
+                opacity: root.available ? 1 : Tokens.disabledOpacity
                 sourceSize: Qt.size(width, height)
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
