@@ -2,10 +2,11 @@ import QtQuick
 import Quickshell
 import qs.bar
 import qs.dev
+import qs.dock
 import qs.launcher
 import qs.services
 
-// shell.qml: Greige's entry point (`qs -p src`). It creates one top bar per screen, and
+// shell.qml: Greige's entry point (`qs -p src`). It creates a top bar and a dock per screen, and
 // windows follow monitors as they're added and removed. It also starts the config service
 // and the launcher's IPC entry point. In development, GREIGE_DEV_GALLERY=1 also opens the
 // controls gallery.
@@ -30,6 +31,14 @@ ShellRoot {
 
         delegate: Component {
             Bar {}
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        delegate: Component {
+            Dock {}
         }
     }
 }

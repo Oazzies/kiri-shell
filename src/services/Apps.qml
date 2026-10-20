@@ -28,8 +28,9 @@ Singleton {
                 "key": root.keyFor(t.appId),
                 "ref": t
             })))
-    /// The dock items' keys, in order: the dock's model.
-    readonly property list<string> dockKeys: root.dockItems.map(item => item.key)
+    /// The dock items' keys, in order: the dock's model. A var because ScriptModel takes a
+    /// plain JS array of strings.
+    readonly property var dockKeys: root.dockItems.map(item => item.key)
     /// The dock items by key, so each dock button can look up its live data.
     readonly property var dockByKey: {
         const map = {};
@@ -56,6 +57,22 @@ Singleton {
     /// Returns the desktop entry with this ID, or null.
     function entry(app: string): DesktopEntry {
         return app ? DesktopEntries.byId(app) : null;
+    }
+
+    /// Does what a left click on the dock item `key` means right now, the way Windows'
+    /// taskbar does (DockModel.clickAction): start the app, bring a window up, minimise it,
+    /// or step to the app's next window.
+    function clickDockItem(key: string) {
+        const item = root.dockByKey[key];
+        if (!item)
+            return;
+        const decision = DockModel.clickAction(item.windows.length, item.windows.indexOf(Windows.active));
+        if (decision.action === "launch")
+            root.launch(item.app);
+        else if (decision.action === "minimize")
+            Windows.minimize(item.windows[decision.index]);
+        else
+            Windows.activate(item.windows[decision.index]);
     }
 
     /// Re-reads which pinned apps are installed. Runs on start-up, when the config changes and
