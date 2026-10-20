@@ -1,22 +1,59 @@
-// Unit tests for src/theme/IconData.js: every icon builds a complete SVG document with its
-// colour slots filled, and unknown names fail soft.
+// Unit tests for src/theme/IconData.js: every icon converts to paintable parts with only
+// colour slots for colours, circles, rects and dashes convert as SVG draws them, and unknown
+// names fail soft.
 import QtQuick
 import QtTest
 import "../../src/theme/IconData.js" as IconData
 
 TestCase {
-    function test_everyIconIsComplete() {
+    function test_everyIconConverts() {
         const names = IconData.names();
         verify(names.length > 0);
         for (const name of names) {
-            const svg = IconData.svg(name, "fg-colour", "cut-colour");
-            verify(svg.startsWith("<svg "), name + " starts with <svg");
-            verify(svg.endsWith("</svg>"), name + " ends with </svg>");
-            verify(svg.indexOf("@") === -1, name + " has no unfilled colour slot");
-            verify(svg.indexOf("fg-colour") !== -1, name + " uses the ink colour");
-            // Every element is either self-closing or closed: the count of "<" matches ">".
-            compare((svg.match(/</g) || []).length, (svg.match(/>/g) || []).length, name + " tags balance");
+            const parts = IconData.shapes(name);
+            verify(parts.length > 0, name + " has parts");
+            let usesInk = false;
+            for (const part of parts) {
+                compare(part.error, undefined, name + ": " + part.error);
+                verify(part.d.length > 0, name + " part has path data");
+                verify(part.fill !== "none" || part.stroke !== "none", name + " part paints something");
+                verify(part.width > 0, name + " stroke width");
+                verify(["butt", "round", "square"].indexOf(part.cap) >= 0, name + " cap " + part.cap);
+                verify(["miter", "round", "bevel"].indexOf(part.join) >= 0, name + " join " + part.join);
+                usesInk = usesInk || part.fill === "fg" || part.stroke === "fg";
+            }
+            verify(usesInk, name + " uses the ink colour");
         }
+    }
+
+    function test_circleStartsRightAndGoesClockwise() {
+        const ring = IconData.shapes("settings")[0];
+        compare(ring.d, "M36 20A16 16 0 1 1 4 20A16 16 0 1 1 36 20Z");
+        compare(ring.fill, "none");
+        compare(ring.stroke, "fg");
+        compare(ring.width, 3.5);
+        // stroke-dasharray="4.2 2.1" at width 3.5, in stroke widths.
+        compare(ring.dash.length, 2);
+        fuzzyCompare(ring.dash[0], 1.2, 1e-9);
+        fuzzyCompare(ring.dash[1], 0.6, 1e-9);
+    }
+
+    function test_roundedRect() {
+        // monitor: <rect x="2" y="4" width="36" height="32" rx="5" fill="@fg@"/>
+        const body = IconData.shapes("monitor")[0];
+        compare(body.d, "M7 4H33A5 5 0 0 1 38 9V31A5 5 0 0 1 33 36H7A5 5 0 0 1 2 31V9A5 5 0 0 1 7 4Z");
+        compare(body.fill, "fg");
+        compare(body.stroke, "none");
+        compare(body.dash.length, 0);
+    }
+
+    function test_strokeStyles() {
+        // monitor's pulse line: round caps and joins, in the cut-out colour.
+        const pulse = IconData.shapes("monitor")[1];
+        compare(pulse.stroke, "cut");
+        compare(pulse.cap, "round");
+        compare(pulse.join, "round");
+        compare(pulse.width, 2.4);
     }
 
     function test_gridsArePositive() {
@@ -35,7 +72,7 @@ TestCase {
 
     function test_unknownName() {
         verify(!IconData.has("nope"));
-        compare(IconData.svg("nope", "a", "b"), "");
+        compare(IconData.shapes("nope").length, 0);
         compare(IconData.grid("nope"), null);
     }
 

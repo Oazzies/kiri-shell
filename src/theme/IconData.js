@@ -1,11 +1,13 @@
 .pragma library
 
 // IconData: the drawings of Greige's custom icon set, copied from design/Main.dc.html and
-// design/Icons.dc.html. Each icon is SVG markup on its own grid (viewBox), with two colour
-// slots instead of colours: @fg@ is the ink (the container, or the tray icon's colour) and
-// @cut@ is the surface colour that shows through the knocked-out glyph. components/Icon.qml
-// fills them from Tokens, so no colour lives here. Path coordinates are drawing data on the
-// icon grid, not layout sizes. Pure JS, so qmltestrunner can test it.
+// design/Icons.dc.html. Each icon is SVG markup on its own grid (viewBox), kept as markup so
+// it can be compared with the design line by line. It has two colour slots instead of
+// colours: @fg@ is the ink (the container, or the tray icon's colour) and @cut@ is the
+// surface colour that shows through the knocked-out glyph. shapes() turns the markup into
+// paths that components/Icon.qml draws with Qt Quick Shapes, filling the slots from Tokens,
+// so no colour lives here. Path coordinates are drawing data on the icon grid, not layout
+// sizes. Pure JS, so qmltestrunner can test it.
 
 /** Colour slot for the icon's ink. */
 const FG = "@fg@";
@@ -167,13 +169,100 @@ function grid(name) {
 }
 
 /**
- * Returns the complete SVG document for the icon, with the colour slots filled in, or an
- * empty string for an unknown name. fg and cut are colour strings, taken from Tokens.
+ * Returns the icon as a list of parts to paint in order, each
+ * { d, fill, stroke, width, cap, join, dash }, or [] for an unknown name:
+ * - d: SVG path data on the icon's grid (circles and rects are converted to paths);
+ * - fill, stroke: "fg", "cut" or "none" (a missing attribute is "none": the design only
+ *   leaves fill out on straight strokes, which have nothing to fill);
+ * - width: the stroke width on the grid;
+ * - cap: "butt", "round" or "square"; join: "miter", "round" or "bevel" (SVG's names);
+ * - dash: the dash pattern in multiples of the stroke width, as Qt wants it, or [];
+ * - miterLimit: SVG's default, 4 (the design never sets one; Qt's own default is 2).
+ * An element or attribute it doesn't know is returned as { error } so a test catches it.
  */
-function svg(name, fg, cut) {
+function shapes(name) {
     if (!has(name))
-        return "";
-    const icon = ICONS[name];
-    const body = icon.body.split(FG).join(fg).split(CUT).join(cut);
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + icon.w + '" height="' + icon.h + '" viewBox="0 0 ' + icon.w + " " + icon.h + '">' + body + "</svg>";
+        return [];
+    const parts = [];
+    const elements = /<(\w+)\s([^>]*?)\/>/g;
+    let m;
+    while ((m = elements.exec(ICONS[name].body)) !== null)
+        parts.push(toPart(m[1], attributes(m[2])));
+    return parts;
+}
+
+const KNOWN = ["d", "cx", "cy", "r", "x", "y", "width", "height", "rx", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-dasharray"];
+
+function attributes(text) {
+    const attrs = {};
+    const pairs = /([\w-]+)="([^"]*)"/g;
+    let m;
+    while ((m = pairs.exec(text)) !== null)
+        attrs[m[1]] = m[2];
+    return attrs;
+}
+
+function paint(value) {
+    if (value === undefined || value === "none")
+        return "none";
+    if (value === FG)
+        return "fg";
+    if (value === CUT)
+        return "cut";
+    return null;
+}
+
+function toPart(tag, a) {
+    const unknown = Object.keys(a).filter(k => KNOWN.indexOf(k) < 0);
+    if (unknown.length > 0)
+        return {
+            "error": tag + " has unknown attribute(s) " + unknown.join(", ")
+        };
+    let d;
+    if (tag === "path")
+        d = a.d;
+    else if (tag === "circle")
+        d = circlePath(Number(a.cx), Number(a.cy), Number(a.r));
+    else if (tag === "rect")
+        d = rectPath(Number(a.x || 0), Number(a.y || 0), Number(a.width), Number(a.height), Number(a.rx || 0));
+    else
+        return {
+            "error": "unknown element <" + tag + ">"
+        };
+    const fill = paint(a.fill);
+    const stroke = paint(a.stroke);
+    if (fill === null || stroke === null || !d)
+        return {
+            "error": tag + " has a colour that isn't a slot, or no shape"
+        };
+    const width = a["stroke-width"] === undefined ? 1 : Number(a["stroke-width"]);
+    let dash = a["stroke-dasharray"] ? a["stroke-dasharray"].trim().split(/[\s,]+/).map(v => Number(v) / width) : [];
+    // SVG repeats an odd-length dash list to make it even; Qt doesn't.
+    if (dash.length % 2 === 1)
+        dash = dash.concat(dash);
+    return {
+        "d": d,
+        "fill": fill,
+        "stroke": stroke,
+        "width": width,
+        "cap": a["stroke-linecap"] || "butt",
+        "join": a["stroke-linejoin"] || "miter",
+        "dash": dash,
+        "miterLimit": 4
+    };
+}
+
+// SVG draws a circle clockwise from its rightmost point, which matters for where dashes fall.
+function circlePath(cx, cy, r) {
+    return "M" + (cx + r) + " " + cy + "A" + r + " " + r + " 0 1 1 " + (cx - r) + " " + cy + "A" + r + " " + r + " 0 1 1 " + (cx + r) + " " + cy + "Z";
+}
+
+// SVG draws a rect clockwise from the end of its top-left corner; rx is clamped to half the
+// side, and ry follows rx as the design never sets it.
+function rectPath(x, y, w, h, rx) {
+    const r = Math.min(rx, w / 2, h / 2);
+    if (r <= 0)
+        return "M" + x + " " + y + "H" + (x + w) + "V" + (y + h) + "H" + x + "Z";
+    const arc = "A" + r + " " + r + " 0 0 1 ";
+    return "M" + (x + r) + " " + y + "H" + (x + w - r) + arc + (x + w) + " " + (y + r) + "V" + (y + h - r) + arc + (x + w - r) + " " + (y + h) + "H" + (x + r) + arc + x + " " + (y + h - r) + "V" + (y + r) + arc + (x + r) + " " + y + "Z";
 }
