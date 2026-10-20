@@ -10,8 +10,8 @@ import qs.theme
 // pinned apps, then every other app with an open window, centred top to bottom, then the
 // night-mode toggle. Every screen's dock shows the same apps. Like the bar, it sits above
 // normal windows (layer-shell Top), which labwc hides under fullscreen windows, and it
-// reserves its width so windows don't go under it. It takes the keyboard only while one of
-// its menus is open, so the menu can be driven by keys.
+// reserves its width so windows don't go under it. It never takes the keyboard, so its
+// menus are driven by the pointer (backlog B-013).
 // qmllint disable uncreatable-type
 // Quickshell's tooling types export PanelWindow only as an uncreatable interface; the
 // creatable implementation (WlrLayershell on Wayland) is chosen when the shell runs.
@@ -22,16 +22,13 @@ PanelWindow {
     /// The screen this dock belongs to, supplied by Variants over Quickshell.screens.
     required property ShellScreen modelData
 
-    /// Number of this dock's items with an open menu.
-    property int openMenus: 0
-
     screen: root.modelData
     implicitWidth: Tokens.dockWidth
     exclusiveZone: Tokens.dockWidth
     color: Tokens.panel
     aboveWindows: true
     WlrLayershell.namespace: "greige-dock"
-    WlrLayershell.keyboardFocus: root.openMenus > 0 ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     Component.onCompleted: console.info(Log.dock, "dock created on " + root.modelData.name)
     Component.onDestruction: console.info(Log.dock, "dock removed from " + root.modelData.name)
 
@@ -86,7 +83,6 @@ PanelWindow {
                     modelData: slot.modelData
                     dockWindow: root
                     listY: column.y + list.y - list.contentY + slot.y
-                    onMenuOpenChanged: root.openMenus += menuOpen ? 1 : -1
                 }
             }
         }

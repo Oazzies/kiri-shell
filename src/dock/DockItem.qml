@@ -30,8 +30,6 @@ DockButton {
     readonly property int focusedIndex: root.windows.indexOf(Windows.active)
     /// The entries of the right-click menu, each with the function it runs.
     readonly property var menuEntries: root.buildMenu()
-    /// True while this item's menu is open; the dock takes the keyboard meanwhile.
-    readonly property bool menuOpen: menu.opened
 
     /// Returns the right-click menu entries for the app's current state.
     function buildMenu(): var {

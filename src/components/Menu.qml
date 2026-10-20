@@ -11,8 +11,8 @@ import qs.theme
 //
 // Qt sends the app's key events to an open popup, but the popup window never becomes active,
 // so `focus: true` alone gives no item the keys: the menu forces focus onto itself when it
-// opens. Keys reach the app only while the compositor gives it the keyboard, so a parent
-// that normally takes none (the dock) must ask for it while `opened` is true.
+// opens. Keys reach the shell only while the compositor gives it the keyboard, so a menu on a
+// surface that takes none (the dock) is pointer-only (backlog B-013).
 Item {
     id: root
 
