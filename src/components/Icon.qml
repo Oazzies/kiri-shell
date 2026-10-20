@@ -7,7 +7,7 @@ import qs.theme
 // SVG document with its colours filled from Tokens, rendered by Qt's own SVG renderer at the
 // item's size, so it stays sharp at any scale. An unknown name draws the generic "app" icon
 // and logs one warning.
-Image {
+Item {
     id: root
 
     /// Name of the icon in theme/IconData.js, such as "terminal" or "volume".
@@ -22,11 +22,17 @@ Image {
 
     implicitWidth: root.grid.w
     implicitHeight: root.grid.h
-    sourceSize: Qt.size(root.width, root.height)
-    fillMode: Image.PreserveAspectFit
-    source: "data:image/svg+xml;utf8," + encodeURIComponent(IconData.svg(root.resolvedName, root.color.toString(), root.surface.toString()))
     onNameChanged: {
         if (root.name !== "" && !IconData.has(root.name))
             console.warn(Log.shell, "unknown icon '" + root.name + "', drawing the generic app icon");
+    }
+
+    // Image's own implicit size follows its source, so it sits inside an Item that has the
+    // icon's grid as its implicit size.
+    Image {
+        anchors.fill: parent
+        sourceSize: Qt.size(root.width, root.height)
+        fillMode: Image.PreserveAspectFit
+        source: "data:image/svg+xml;utf8," + encodeURIComponent(IconData.svg(root.resolvedName, root.color.toString(), root.surface.toString()))
     }
 }
