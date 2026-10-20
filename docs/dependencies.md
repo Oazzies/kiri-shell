@@ -57,6 +57,10 @@ version. Breakage would show up in `scripts/check`, the smoke test or the real-s
 | polkit-kde-agent | 6.8.4-1.1 | `plasma-polkit-agent.service`, pulled in by `greige-session.target` |
 | kwallet-pam | 6.8.4-1.1 | `plasma-kwallet-pam.service`, pulled in by `greige-session.target` |
 | dolphin | 26.08.3-1.1 | Super+E |
-| wtype | 0.4-2.2 | Sends keys into the headless session for `scripts/smoke` and keybind tests |
+| wtype | 0.4-2.2 | Sends keys into the headless session for `scripts/smoke` and `scripts/test-ui` |
+| grim | 1.5.0-2.1 | Screenshots in `scripts/smoke --screenshot` and `scripts/test-ui` |
+| python | 3.14.10-3 | `scripts/lib/png.py` and JSON parsing in `scripts/test-ui` (standard library only) |
+| kate | 26.08.3-1.1 | Kate and KWrite: the dock's Code and Notes defaults, and the apps `scripts/test-ui` drives |
+| wlr-randr | not installed | Optional: the hot-plug check in `scripts/test-ui` (and the Phase 4 display button). `sudo pacman -S wlr-randr` |
 | alacritty | 0.17.0-1.2 | Super+Return, through labwc's `lab-sensible-terminal`. It picks the first terminal it finds. |
 

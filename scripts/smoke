@@ -2,7 +2,7 @@
 # smoke: the start-up smoke test. It starts a headless labwc (no window) with virtual outputs
 # and runs the shell from src/. It then checks:
 # - the shell is alive;
-# - it created one bar per output;
+# - it created one bar and one dock per output;
 # - its log has no warnings or errors (apart from scripts/lib/known-warnings);
 # - it shuts down cleanly;
 # - the host's systemd user environment is untouched.
@@ -103,6 +103,13 @@ if [[ "$bars" == "$outputs" ]]; then
 	info "$bars bar(s) for $outputs output(s)"
 else
 	fail "expected $outputs bar(s), log shows ${bars:-0}"
+fi
+
+docks="$(grep -c 'greige.dock: dock created on' "$run_dir/qs.log" 2>/dev/null || true)"
+if [[ "$docks" == "$outputs" ]]; then
+	info "$docks dock(s) for $outputs output(s)"
+else
+	fail "expected $outputs dock(s), log shows ${docks:-0}"
 fi
 
 if [[ -n "$screenshot" ]]; then

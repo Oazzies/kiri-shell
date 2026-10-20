@@ -18,7 +18,7 @@ layers:
 3. **Smoke test**: `scripts/smoke` starts a headless labwc with 2 virtual outputs on a
    private D-Bus bus, launches the shell with no user config, and checks that:
    - the shell is alive;
-   - there's one bar per output;
+   - there's one bar and one dock per output;
    - `qs ipc call launcher toggle`, the Super key's command, reaches the shell;
    - a Super tap, sent with `wtype`, reaches it exactly once through labwc's keybind, and
      Super+Left doesn't;
@@ -28,6 +28,27 @@ layers:
    - the host's systemd user environment is unchanged.
 
    `--screenshot FILE` also saves a PNG with grim.
+
+   **UI test**: `scripts/test-ui` goes further than start-up. In a headless session with 2
+   outputs, it drives the shell and checks what happens:
+   - the dock's click flow on KWrite (the Notes slot): start, minimise, bring back;
+   - the window keybinds: Super+arrows through halves and quarters, maximise, un-maximise
+     back to the quarter, minimise, and the dock bringing a minimised window back;
+   - a fullscreen window covers the bar and dock on its output and not on the other, and
+     both come back afterwards;
+   - show desktop minimises KWrite and Kate and brings back the same windows, with Kate
+     focused again;
+   - Alt+Tab switches windows;
+   - hot-plug: `wlr-randr` switching an output off removes its bar and dock, and switching
+     it on recreates them. It's skipped, with a note, if `wlr-randr` isn't installed;
+   - the log stays free of warnings.
+
+   A headless session has no pointer, so clicks go through dev-only IPC hooks
+   (`src/dev/TestIpc.qml`, loaded only with `GREIGE_DEV_TEST=1`). They call the same service
+   functions a click calls, so only the pointer delivery itself is left to the manual
+   checks. Keys are real key events from `wtype`. Window frames and the bar and dock are
+   found in `grim` screenshots by colour (`scripts/lib/png.py`). The apps run with their
+   own config folders under `.dev/test-ui-home/`, never the user's.
 4. **Manual checks** in the nested session (`scripts/dev`), using the checklists below. For
    visual changes, add a `grim` screenshot next to the design frame.
 

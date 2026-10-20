@@ -1,0 +1,263 @@
+#!/usr/bin/env bash
+# test-ui: drives the shell in a headless labwc with two virtual outputs and checks how the
+# bar and dock behave, not only that they start (that's scripts/smoke):
+# - one dock per output;
+# - the dock's click flow on KWrite: start, minimise, bring back;
+# - the window keybinds: Super+arrows through halves, quarters, maximise and minimise;
+# - a fullscreen window covers the bar and dock, which come back afterwards (fullscreen is
+#   requested over the window-management protocol, as a game's request would arrive);
+# - show desktop minimises every window and brings the same ones back;
+# - Alt+Tab switches to the other window;
+# - hot-plug: switching an output off removes its bar and dock, and on brings them back
+#   (needs wlr-randr; skipped with a note if it's missing);
+# - the shell log stays free of warnings.
+# Clicks go through the dev-only `test` IPC hooks (src/dev/TestIpc.qml), which call the same
+# service functions a click does, because a headless session has no pointer. Keys go through
+# wtype. Apps run with their own config folders under .dev/, never the user's.
+set -euo pipefail
+
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
+
+usage() {
+	cat <<EOF
+Usage: scripts/test-ui
+
+Needs kwrite and kate (the dock's Notes and Code apps) and wtype; wlr-randr for the hot-plug
+check. Logs and screenshots are kept in .dev/test-ui/.
+EOF
+}
+
+case "${1:-}" in
+"") ;;
+-h | --help)
+	usage
+	exit 0
+	;;
+*)
+	usage >&2
+	die "unknown argument '$1'"
+	;;
+esac
+
+require_cmd labwc qs dbus-run-session systemctl wtype grim python3 kwrite kate
+check_quickshell_version
+
+run_dir="$DEV_DIR/test-ui"
+shots="$DEV_DIR/test-ui-shots"
+app_home="$DEV_DIR/test-ui-home"
+failures=()
+fail() {
+	failures+=("$*")
+	warn "FAIL: $*"
+}
+pass() { info "ok: $*"; }
+
+# Reads a token's value from src/theme/Tokens.qml, as gen-labwc does.
+token() {
+	sed -nE "s/^[[:space:]]*readonly property [a-z]+ $1: \"?([^\"]*)\"?$/\1/p" "$REPO_ROOT/src/theme/Tokens.qml"
+}
+BAR_HEIGHT="$(token barHeight)"
+DOCK_WIDTH="$(token dockWidth)"
+PANEL="$(token panel)"
+FRAME_BORDER="$(token borderStrong)"
+readonly BAR_HEIGHT DOCK_WIDTH PANEL FRAME_BORDER
+# wlroots' headless outputs are 1280x720.
+readonly OUT_W=1280 OUT_H=720
+
+png() { python3 -I "$REPO_ROOT/scripts/lib/png.py" "$@"; }
+ipc() { QS_CONFIG_PATH="$REPO_ROOT/src" qs ipc call test "$@"; }
+# Prints field $2 of the dock item with key $1 (from `ipc dock`), or "missing".
+dock_field() {
+	ipc dock | python3 -I -c 'import json,sys
+items={i["key"]:i for i in json.load(sys.stdin)}
+print(str(items[sys.argv[1]][sys.argv[2]]).lower() if sys.argv[1] in items else "missing")' "$1" "$2"
+}
+# Prints field $2 of the first window whose app ID is $1 (from `ipc windows`), or "missing".
+window_field() {
+	ipc windows | python3 -I -c 'import json,sys
+ws=[w for w in json.load(sys.stdin) if w["appId"]==sys.argv[1]]
+print(str(ws[0][sys.argv[2]]).lower() if ws else "missing")' "$1" "$2"
+}
+# Prints the app ID of the focused window, or "none".
+focused_app() {
+	ipc windows | python3 -I -c 'import json,sys
+ws=[w["appId"] for w in json.load(sys.stdin) if w["activated"]]
+print(ws[0] if ws else "none")'
+}
+# Waits up to $1 seconds for command "$2..." to print $EXPECTED. Returns 1 on timeout.
+wait_for() {
+	local timeout_s="$1" waited=0
+	shift
+	while ((waited < timeout_s * 10)); do
+		[[ "$("$@" 2>/dev/null)" == "$EXPECTED" ]] && return 0
+		sleep 0.1
+		waited=$((waited + 1))
+	done
+	return 1
+}
+# Checks that command "$3..." prints $1 within 10 s; reports $2 as passed or failed.
+expect() {
+	local want="$1" what="$2" got
+	EXPECTED="$want" wait_for 10 "${@:3}" && pass "$what" && return 0
+	got="$("${@:3}" 2>/dev/null || true)"
+	fail "$what (expected '$want', got '$got')"
+}
+shot() { grim -o "$1" "$shots/$2.png"; }
+# Prints the window frame's box on output $1 (inside the area the bar and dock leave free).
+frame() {
+	shot "$1" "$2"
+	png bbox "$shots/$2.png" "$FRAME_BORDER" "$DOCK_WIDTH" "$BAR_HEIGHT"
+}
+# Prints "covered" if a window covers both the bar and the dock on output $1, "shown" if
+# both show the panel colour, and "mixed" otherwise.
+shell_state() {
+	local bar dock
+	shot "$1" "state-$1"
+	# An empty stretch of bar (left of the clock) and of dock (between a tile and the border).
+	bar="$(png pixel "$shots/state-$1.png" $((OUT_W / 4)) $((BAR_HEIGHT / 2)))"
+	dock="$(png pixel "$shots/state-$1.png" $((DOCK_WIDTH - 4)) $((OUT_H / 2)))"
+	if [[ "$bar" == "$PANEL" && "$dock" == "$PANEL" ]]; then
+		echo shown
+	elif [[ "$bar" != "$PANEL" && "$dock" != "$PANEL" ]]; then
+		echo covered
+	else
+		echo mixed
+	fi
+}
+
+env_before="$(snapshot_user_env)"
+generate_labwc
+rm -rf "${shots:?}" "${app_home:?}"
+mkdir -p "$shots" "$app_home"
+# Everything started in the session, including the apps the dock launches, keeps its config,
+# cache and state here instead of the user's home.
+export XDG_CONFIG_HOME="$app_home/config" XDG_CACHE_HOME="$app_home/cache" XDG_STATE_HOME="$app_home/state"
+export GREIGE_DEV_TEST=1
+start_headless_session 2 "$run_dir"
+wait_for_shell_ready "$run_dir" 2 20 || die "shell did not start; see ${run_dir#"$REPO_ROOT"/}/qs.log"
+export WAYLAND_DISPLAY
+WAYLAND_DISPLAY="$(<"$run_dir/wayland-display")"
+sleep 1
+
+# Docks.
+docks="$(grep -c 'greige.dock: dock created on' "$run_dir/qs.log" || true)"
+if [[ "$docks" == 2 ]]; then
+	pass "one dock per output"
+else
+	fail "expected 2 docks, log shows $docks"
+fi
+
+# The dock's click flow: start the app, minimise it, bring it back.
+ipc click org.kde.kwrite
+expect true "dock click starts KWrite, which gets focus" dock_field org.kde.kwrite focused
+ipc click org.kde.kwrite
+expect true "second click minimises it" window_field org.kde.kwrite minimized
+expect false "the dock shows it as not focused" dock_field org.kde.kwrite focused
+ipc click org.kde.kwrite
+expect false "third click brings it back" window_field org.kde.kwrite minimized
+expect true "and focuses it" dock_field org.kde.kwrite focused
+
+# Which output KWrite opened on; the window checks below look there.
+output=""
+for o in HEADLESS-1 HEADLESS-2; do
+	[[ "$(frame "$o" "find-$o")" != none ]] && output="$o"
+done
+[[ -n "$output" ]] || die "can't find KWrite's window on either output"
+info "KWrite is on $output"
+
+# Window keybinds. The free area is right of the dock and below the bar; halves and quarters
+# split it.
+x0="$DOCK_WIDTH" y0="$BAR_HEIGHT"
+xm=$((x0 + (OUT_W - x0) / 2)) ym=$((y0 + (OUT_H - y0) / 2))
+key() {
+	wtype -M logo -k "$1" -m logo
+	sleep 0.8
+}
+key Down
+expect true "Super+Down on a floating window minimises it" window_field org.kde.kwrite minimized
+ipc click org.kde.kwrite
+expect true "the dock brings it back" dock_field org.kde.kwrite focused
+key Left
+expect "$x0 $y0 $((xm - 1)) $((OUT_H - 1))" "Super+Left snaps to the left half" frame "$output" k1
+key Up
+expect "$x0 $y0 $((xm - 1)) $((ym - 1))" "Super+Up from there makes the top-left quarter" frame "$output" k2
+key Down
+expect "$x0 $y0 $((xm - 1)) $((OUT_H - 1))" "Super+Down goes back to the left half" frame "$output" k3
+key Down
+expect "$x0 $ym $((xm - 1)) $((OUT_H - 1))" "Super+Down again makes the bottom-left quarter" frame "$output" k4
+key Up
+expect "$x0 $y0 $((xm - 1)) $((OUT_H - 1))" "Super+Up goes back to the left half" frame "$output" k5
+key Right
+expect "$xm $y0 $((OUT_W - 1)) $((OUT_H - 1))" "Super+Right snaps to the right half" frame "$output" k6
+key Up
+expect "$xm $y0 $((OUT_W - 1)) $((ym - 1))" "Super+Up from there makes the top-right quarter" frame "$output" k7
+key Up
+expect true "Super+Up from the top-right quarter maximises" window_field org.kde.kwrite maximized
+key Down
+expect false "Super+Down un-maximises" window_field org.kde.kwrite maximized
+expect "$xm $y0 $((OUT_W - 1)) $((ym - 1))" "back into the quarter it was maximised from" frame "$output" k8
+
+# Fullscreen covers the bar and dock on its output and leaves the other output alone.
+other=HEADLESS-1
+[[ "$output" == HEADLESS-1 ]] && other=HEADLESS-2
+ipc setFullscreen org.kde.kwrite true
+expect true "KWrite goes fullscreen" window_field org.kde.kwrite fullscreen
+expect covered "a fullscreen window covers the bar and dock" shell_state "$output"
+expect shown "the other output keeps its bar and dock" shell_state "$other"
+ipc setFullscreen org.kde.kwrite false
+expect false "and leaves it" window_field org.kde.kwrite fullscreen
+expect shown "they come back when it leaves fullscreen" shell_state "$output"
+
+# Show desktop, with a second app.
+ipc click org.kde.kate
+expect true "dock click starts Kate" dock_field org.kde.kate focused
+ipc showDesktop
+expect true "show desktop minimises KWrite" window_field org.kde.kwrite minimized
+expect true "and Kate" window_field org.kde.kate minimized
+ipc showDesktop
+expect false "a second click brings KWrite back" window_field org.kde.kwrite minimized
+expect false "and Kate" window_field org.kde.kate minimized
+expect org.kde.kate "Kate, focused before, is focused again" focused_app
+
+# Alt+Tab, with real Alt key events: hold Alt, tap Tab, release.
+wtype -M alt -k Tab -s 1500 -m alt -k Shift_L
+expect org.kde.kwrite "Alt+Tab switches to KWrite" focused_app
+
+# Hot-plug.
+if command -v wlr-randr >/dev/null 2>&1; then
+	removed() { grep -c "$1 removed from HEADLESS-2" "$run_dir/qs.log" || true; }
+	created() { grep -c "$1 created on HEADLESS-2" "$run_dir/qs.log" || true; }
+	wlr-randr --output HEADLESS-2 --off
+	expect 1 "switching HEADLESS-2 off removes its bar" removed "greige.bar: bar"
+	expect 1 "and its dock" removed "greige.dock: dock"
+	wlr-randr --output HEADLESS-2 --on
+	expect 2 "switching it on again recreates its bar" created "greige.bar: bar"
+	expect 2 "and its dock" created "greige.dock: dock"
+else
+	warn "SKIPPED: hot-plug check, wlr-randr is not installed"
+fi
+
+mapfile -t problems < <(shell_log_problems "$run_dir/qs.log")
+if [[ ${#problems[@]} -gt 0 ]]; then
+	fail "shell log has ${#problems[@]} warning/error line(s):"
+	printf '    %s\n' "${problems[@]}" >&2
+else
+	pass "shell log has no warnings"
+fi
+
+stop_headless_session "$run_dir" || fail "labwc did not exit within 10 s of stopping the shell"
+# Apps the dock started may have left the session's process group; find them by their
+# test config folder.
+for pid in $(pgrep -x kwrite) $(pgrep -x kate); do
+	if tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null | grep -qx "XDG_CONFIG_HOME=$app_home/config"; then
+		kill "$pid" 2>/dev/null || true
+	fi
+done
+verify_user_env_unchanged "$env_before"
+
+if [[ ${#failures[@]} -gt 0 ]]; then
+	printf '  - %s\n' "${failures[@]}" >&2
+	die "${#failures[@]} UI check(s) failed; logs in ${run_dir#"$REPO_ROOT"/}, screenshots in ${shots#"$REPO_ROOT"/}"
+fi
+info "all UI checks passed"
