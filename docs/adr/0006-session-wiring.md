@@ -2,6 +2,7 @@
 
 - Status: accepted (Phase 1 plan, approved 2026-12-06)
 - Date: 2026-12-06
+- Amended: 2026-12-06 (Phase 2): apps start in their own systemd units. See "Amendment" below.
 
 ## Context
 
@@ -107,3 +108,23 @@ Checked on this machine (uwsm 0.27.3, labwc 0.20.3, Plasma 6):
   crash, no per-unit journal. This is what ADR 0003 rejected.
 - **Copying Plasma's polkit and KWallet units under Greige names:** duplicates files that
   Plasma's packages keep up to date. `Wants=` on the originals needs no copy.
+
+## Amendment (Phase 2): apps in their own units
+
+The consequence "Apps aren't sorted into scopes" no longer holds. Since the dock launches
+apps, a shell restart would otherwise take down every app it started, because they would
+share the shell service's unit.
+
+- The installed `~/.config/labwc/environment` sets `GREIGE_APP_LAUNCHER=uwsm`. The shell
+  (`src/services/Apps.qml`) then starts apps with `uwsm app -t service -a <app> -- <id>.desktop`
+  (or an action's command), and logs a non-zero exit with uwsm's error output.
+- The installed `rc.xml` puts `uwsm app -t service -- ` before keybind commands (Super+E),
+  through `scripts/gen-labwc --uwsm`.
+- **A transient service, not uwsm's default scope.** With a scope, the `uwsm` process becomes
+  the app, so it would stay a child of the shell for the app's whole life. A service is
+  started by systemd itself, and `uwsm app` returns as soon as the unit has started, which
+  also gives the shell an exit code to report.
+- The nested dev session has no uwsm, so there apps start detached through Quickshell's own
+  `DesktopEntry.execute()`, and keybinds run the command directly.
+- This path is untested in a real session; backlog B-011 holds the checks.
+

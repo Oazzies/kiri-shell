@@ -61,12 +61,15 @@ fi
 
 work="$(mktemp -d)"
 trap 'rm -rf "${work:?}"' EXIT
-"$REPO_ROOT/scripts/gen-labwc" "$work/gen" 2>/dev/null || die "generating the labwc config failed; run scripts/gen-labwc to see why"
+"$REPO_ROOT/scripts/gen-labwc" --uwsm "$work/gen" 2>/dev/null || die "generating the labwc config failed; run scripts/gen-labwc to see why"
 cat >"$work/environment" <<EOF
 # environment: read by labwc at start, and exported to the systemd user session by uwsm's
 # labwc plugin. Written by scripts/install.
 # Tells \`qs ipc\` (run by keybinds such as the Super key) which shell instance to call.
 QS_CONFIG_PATH=$SHELL_DIR
+# Tells the shell to start apps through \`uwsm app\`, so each gets its own systemd unit and
+# outlives a shell restart (src/services/Apps.qml).
+GREIGE_APP_LAUNCHER=uwsm
 EOF
 
 # Files: "source|target|mode". Every target must be in INSTALL_FILES (scripts/lib/install.sh).

@@ -15,13 +15,22 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 
 usage() {
 	cat <<EOF
-Usage: scripts/gen-labwc OUT
+Usage: scripts/gen-labwc [--uwsm] OUT
 
 Renders labwc/rc.xml.in and labwc/theme/* with values from src/theme/Tokens.qml into OUT.
 OUT must not exist, or must have been made by an earlier run.
+
+  --uwsm  Start apps from keybinds through \`uwsm app\`, each in its own systemd unit. For
+          the installed session (scripts/install); the nested dev session has no uwsm.
 EOF
 }
 
+# What keybinds put before an app's command (@appLaunch@ in rc.xml.in).
+app_launch=""
+if [[ $# -ge 1 && "$1" == --uwsm ]]; then
+	app_launch="uwsm app -t service -- "
+	shift
+fi
 [[ $# -eq 1 && "$1" != -* ]] || {
 	usage >&2
 	exit 2
@@ -150,7 +159,7 @@ derive_values
 mkdir -p "$out"
 : >"$out/$MARKER"
 
-render "$TEMPLATES/rc.xml.in" "$out/config/labwc/rc.xml"
+render "$TEMPLATES/rc.xml.in" "$out/config/labwc/rc.xml" "appLaunch=$app_launch"
 if [[ -f "$TEMPLATES/theme/themerc.in" ]]; then
 	theme_dir="$out/data/themes/$THEME_NAME/labwc"
 	render "$TEMPLATES/theme/themerc.in" "$theme_dir/themerc"
