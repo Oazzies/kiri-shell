@@ -75,8 +75,51 @@ FloatingWindow {
                 }
 
                 IconButton {
+                    id: iconButton
+
                     icon: "display"
                     label: "Display settings"
+
+                    Tooltip {
+                        target: iconButton
+                        text: iconButton.label
+                        shown: iconButton.hovered
+                    }
+                }
+
+                Button {
+                    id: menuButton
+
+                    text: "Open menu"
+                    onClicked: menu.open(menuButton, 0, menuButton.height)
+
+                    Menu {
+                        id: menu
+
+                        items: [
+                            {
+                                "text": "Open",
+                                "shortcut": "Enter"
+                            },
+                            {
+                                "text": "Rename",
+                                "shortcut": "F2"
+                            },
+                            {
+                                "text": "Copy path",
+                                "shortcut": "Ctrl+Alt+C"
+                            },
+                            {
+                                "separator": true
+                            },
+                            {
+                                "text": "Move to trash",
+                                "shortcut": "Del",
+                                "destructive": true
+                            }
+                        ]
+                        onTriggered: index => console.info(Log.shell, "gallery: menu chose " + index)
+                    }
                 }
             }
 
@@ -103,8 +146,18 @@ FloatingWindow {
                 }
 
                 Toggle {
+                    id: disabledToggle
+
                     label: "Disabled"
                     enabled: false
+
+                    // Always shown (after the delay), so its look can be checked without a pointer.
+                    Tooltip {
+                        target: disabledToggle
+                        text: "Tooltip · 500 ms delay"
+                        shown: true
+                        edge: Edges.Right
+                    }
                 }
             }
 
