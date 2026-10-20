@@ -4,9 +4,10 @@ import Quickshell.Wayland
 import qs.services
 import qs.theme
 
-// Bar: the top bar on one screen. Phase 0 draws only the empty surface: panel colour, design
-// height and a 1 px bottom border. It sits above normal windows (layer-shell Top on Wayland),
-// which labwc hides under fullscreen windows, and it never takes keyboard focus.
+// Bar: the top bar on one screen, as in design/Main.dc.html: the clock in the middle and the
+// status area on the right, on the panel colour with a 1 px bottom border. It sits above
+// normal windows (layer-shell Top on Wayland), which labwc hides under fullscreen windows,
+// and it never takes keyboard focus.
 // qmllint disable uncreatable-type
 // Quickshell's tooling types export PanelWindow only as an uncreatable interface; the
 // creatable implementation (WlrLayershell on Wayland) is chosen when the shell runs.
@@ -33,6 +34,10 @@ PanelWindow {
         top: true
         left: true
         right: true
+    }
+
+    ClockButton {
+        anchors.centerIn: parent
     }
 
     Rectangle {
