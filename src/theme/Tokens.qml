@@ -79,6 +79,12 @@ Singleton {
     readonly property int fontSizeCalendarClock: 64
     /// The big desktop and lock-screen clock.
     readonly property int fontSizeDesktopClock: 224
+    /// Montserrat ExtraBold: the big clocks and display numbers.
+    readonly property int fontWeightDisplay: 800
+    /// Montserrat Bold: section headings, the desktop date line.
+    readonly property int fontWeightHeading: 700
+    /// Medium: button labels.
+    readonly property int fontWeightButton: 500
     /// Letter spacing of Montserrat display text, as a fraction of the font size (-0.02em).
     readonly property real trackingDisplay: -0.02
     /// Letter spacing of the uppercase desktop date line (0.42em).
@@ -108,6 +114,63 @@ Singleton {
     readonly property int radiusLauncher: 12
     /// The OSD pill (height 56 / 2).
     readonly property int radiusOsd: 28
+    /// Gap between the focus ring and the control it surrounds.
+    readonly property int focusOffset: 1
+
+    // Controls (design/Controls.dc.html; the slider from design/Popups.dc.html).
+
+    /// Height of buttons, fields, tabs and icon buttons.
+    readonly property int controlHeight: 36
+    /// Horizontal padding inside a text button.
+    readonly property int buttonPaddingX: 16
+    /// Horizontal padding inside a text field.
+    readonly property int fieldPaddingX: 12
+    /// Gap between buttons placed side by side.
+    readonly property int buttonGap: 8
+    /// Size of an icon inside a button or icon button.
+    readonly property int controlIconSize: 16
+    /// Height of a menu item.
+    readonly property int menuItemHeight: 32
+    /// Horizontal padding inside a menu item.
+    readonly property int menuItemPaddingX: 10
+    /// Padding between a menu's outline and its items.
+    readonly property int menuPadding: 4
+    /// Width of a menu.
+    readonly property int menuWidth: 240
+    /// Space above and below a menu separator.
+    readonly property int menuSeparatorMarginY: 4
+    /// Inset of a menu separator from the item edges.
+    readonly property int menuSeparatorMarginX: 6
+    /// Height of a segmented-control option.
+    readonly property int segmentedHeight: 32
+    /// Padding around the options inside the segmented-control track.
+    readonly property int segmentedPadding: 4
+    /// Gap between segmented-control options.
+    readonly property int segmentedGap: 4
+    /// Toggle switch width.
+    readonly property int toggleWidth: 44
+    /// Toggle switch height.
+    readonly property int toggleHeight: 24
+    /// Diameter of the toggle knob.
+    readonly property int toggleKnobSize: 18
+    /// Padding between the toggle track and its knob when on (no border).
+    readonly property int toggleOnPadding: 3
+    /// Padding between the toggle border and its knob when off (inside the 1 px border).
+    readonly property int toggleOffPadding: 2
+    /// Height of a slider, including room for its knob.
+    readonly property int sliderHeight: 20
+    /// Thickness of the slider track.
+    readonly property int sliderTrackHeight: 4
+    /// Diameter of the slider knob, including its ring.
+    readonly property int sliderKnobSize: 16
+    /// Width of the ring around the slider knob, in the popup colour.
+    readonly property int sliderKnobRing: 2
+    /// Vertical padding inside a tooltip.
+    readonly property int tooltipPaddingY: 6
+    /// Horizontal padding inside a tooltip.
+    readonly property int tooltipPaddingX: 10
+    /// Gap between a tooltip and the item it describes.
+    readonly property int tooltipOffset: 6
 
     // Top bar (design/Main.dc.html header).
 
@@ -121,11 +184,60 @@ Singleton {
     readonly property int barButtonMinWidth: 24
     /// Gap between tray buttons.
     readonly property int barButtonGap: 6
+    /// Horizontal padding inside a bar button.
+    readonly property int barButtonPaddingX: 4
+    /// Gap between the parts of a bar button (icon and text).
+    readonly property int barButtonInnerGap: 4
+    /// Size of a tray icon (16 px grid).
+    readonly property int barIconSize: 16
+    /// Size of the small dropdown triangle (show hidden icons).
+    readonly property int barDropdownIconSize: 12
+    /// Horizontal padding inside the centre clock button.
+    readonly property int barClockPaddingX: 10
+    /// Gap between the clock text and its chevrons.
+    readonly property int barClockGap: 14
+    /// Font size of the two network traffic lines.
+    readonly property int barTrafficFontSize: 10
+    /// Gap between the traffic arrows and the traffic text.
+    readonly property int barTrafficGap: 8
+    /// Extra right padding of the traffic button.
+    readonly property int barTrafficPaddingRight: 8
+    /// Width of the traffic arrows icon.
+    readonly property int barTrafficIconWidth: 10
+    /// Height of the traffic arrows icon.
+    readonly property int barTrafficIconHeight: 20
+    /// Height of the separator before the show-desktop button.
+    readonly property int barSeparatorHeight: 16
+    /// Space on each side of that separator.
+    readonly property int barSeparatorMarginX: 6
 
-    // Dock (design/Main.dc.html nav), used from Phase 2.
+    // Dock (design/Main.dc.html nav).
 
     /// Dock width including its 1 px right border.
     readonly property int dockWidth: 62
+    /// Size of a dock button.
+    readonly property int dockButtonSize: 48
+    /// Size of the icon inside a dock button (the 40 px icon grid).
+    readonly property int dockIconSize: 40
+    /// Gap between dock buttons.
+    readonly property int dockGap: 19
+    /// Width of the running/active indicator bar.
+    readonly property int dockIndicatorWidth: 3
+    /// Indicator height for the focused app.
+    readonly property int dockIndicatorActive: 20
+    /// Indicator height for an app that's running but not focused.
+    readonly property int dockIndicatorRunning: 6
+    /// Distance of the indicator to the left of its button.
+    readonly property int dockIndicatorOffset: 6
+    /// Corner radius of the indicator.
+    readonly property int dockIndicatorRadius: 2
+
+    // Icons (design/Icons.dc.html).
+
+    /// Grid of app, place and file icons; their drawings use this viewBox.
+    readonly property int iconGrid: 40
+    /// Grid of tray icons; their drawings use this viewBox.
+    readonly property int trayIconGrid: 16
 
     // Window frame (design/Window.dc.html title bar). labwc draws it, so these values reach
     // labwc through scripts/gen-labwc rather than through QML.
