@@ -177,6 +177,28 @@ stop_headless_session() {
 	LABWC_RUN_PID=""
 }
 
+# Prints every WARN/ERROR/FATAL line of shell log $1, except fixed strings listed in
+# scripts/lib/known-warnings. Colour codes are stripped first. Plain substring matching in
+# bash: grep with an empty pattern list misbehaves, and the list is meant to become empty.
+shell_log_problems() {
+	local log="$1" line pattern tolerated
+	local -a known flagged
+	mapfile -t known < <(grep -vE '^\s*(#|$)' "$REPO_ROOT/scripts/lib/known-warnings" || true)
+	mapfile -t flagged < <(
+		sed 's/\x1b\[[0-9;]*m//g' "$log" | grep -E '(^|[[:space:]])(WARN|ERROR|FATAL)([[:space:]]|:)' || true
+	)
+	for line in "${flagged[@]}"; do
+		tolerated=false
+		for pattern in "${known[@]}"; do
+			if [[ "$line" == *"$pattern"* ]]; then
+				tolerated=true
+				break
+			fi
+		done
+		$tolerated || printf '%s\n' "$line"
+	done
+}
+
 # Prints the host's systemd user environment, sorted, so it can be compared later.
 snapshot_user_env() {
 	systemctl --user show-environment 2>/dev/null | sort
