@@ -40,6 +40,12 @@ PanelWindow {
         anchors.centerIn: parent
     }
 
+    StatusArea {
+        anchors.right: parent.right
+        anchors.rightMargin: Tokens.barPaddingX
+        anchors.verticalCenter: parent.verticalCenter
+    }
+
     Rectangle {
         height: Tokens.borderWidth
         color: Tokens.border
