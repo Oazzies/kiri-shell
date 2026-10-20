@@ -28,6 +28,21 @@ User settings live in `$XDG_CONFIG_HOME/greige/config.json`, which by default is
       "visible": true,
       "color": null
     }
+  },
+  "dock": {
+    "pinned": [
+      { "app": "systemsettings", "icon": "settings" },
+      { "app": "org.kde.plasma-systemmonitor", "icon": "monitor" },
+      { "app": "org.pulseaudio.pavucontrol", "icon": "mixer" },
+      { "app": "steam", "icon": "games" },
+      { "app": "org.kde.dolphin", "icon": "files" },
+      { "app": "Alacritty", "icon": "terminal" },
+      { "app": "org.kde.kwrite", "icon": "notes" },
+      { "app": "firefox", "icon": "browser" },
+      { "app": "org.kde.kate", "icon": "code" },
+      { "app": "youtube-music-desktop-app", "icon": "music" },
+      { "app": "org.kde.spectacle", "icon": "screenshot" }
+    ]
   }
 }
 ```
@@ -37,6 +52,21 @@ User settings live in `$XDG_CONFIG_HOME/greige/config.json`, which by default is
 | `version` | whole number ≥ 1 | `1` | The schema version of the file. A missing version is read as the current one, with a warning. |
 | `desktop.sun.visible` | `true` / `false` | `true` | Draws the sun on the wallpaper (used from Phase 3). |
 | `desktop.sun.color` | `"#RRGGBB"`, `"#AARRGGBB"` or `null` | `null` | The sun's colour. `null` means the theme's sun red. The design offers `#E2473D`, `#C9783E`, `#3B3934` and `#7B8A6E`. |
+
+| `dock.pinned` | list of `{ "app", "icon" }` | the 11 apps above | The apps pinned to the dock, top to bottom. Apps with open windows that aren't pinned follow them. |
+
+Each `dock.pinned` entry:
+
+- **`app`** is a desktop entry ID: the file name of the app's `.desktop` file without
+  `.desktop`, such as `firefox` or `org.kde.kate`. A trailing `.desktop` is accepted. The
+  files live in `/usr/share/applications` and `~/.local/share/applications`.
+- **`icon`** is optional: the name of one of Greige's own icons (`settings`, `monitor`,
+  `mixer`, `games`, `files`, `terminal`, `notes`, `browser`, `code`, `music`, `screenshot`,
+  `night`, `app`). Left out, the dock shows the app's icon from the installed icon theme.
+- An entry that isn't valid, or that repeats an app already pinned, is logged with its
+  position (such as `dock.pinned[2]`) and skipped; the rest of the list is kept. A value that
+  isn't a list at all is logged and replaced by the default list. `[]` pins nothing.
+- A pinned app that isn't installed is hidden from the dock and logged once.
 
 A key the schema doesn't know is logged and ignored, so typos show up in the log.
 

@@ -33,4 +33,22 @@ Singleton {
         name: "greige.services.config"
         defaultLogLevel: LoggingCategory.Info
     }
+
+    /// The dock.
+    readonly property LoggingCategory dock: LoggingCategory {
+        name: "greige.dock"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
+    /// The apps service: desktop entries and launching.
+    readonly property LoggingCategory apps: LoggingCategory {
+        name: "greige.services.apps"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
+    /// The windows service: open windows, focus, show desktop.
+    readonly property LoggingCategory windows: LoggingCategory {
+        name: "greige.services.windows"
+        defaultLogLevel: LoggingCategory.Info
+    }
 }

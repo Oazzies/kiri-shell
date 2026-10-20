@@ -265,5 +265,52 @@ TestCase {
         compare(raw.version, undefined);
     }
 
+    function test_pinnedDefaults() {
+        const pinned = Schema.defaults().dock.pinned;
+        compare(pinned.length, 11);
+        compare(pinned[0].app, "systemsettings");
+        compare(pinned[0].icon, "settings");
+        compare(pinned[10].app, "org.kde.spectacle");
+    }
+
+    function test_pinnedDefaultsAreFreshCopies() {
+        const a = Schema.defaults();
+        a.dock.pinned[0].app = "changed";
+        a.dock.pinned.pop();
+        const b = Schema.defaults();
+        compare(b.dock.pinned[0].app, "systemsettings");
+        compare(b.dock.pinned.length, 11);
+    }
+
+    function test_pinnedValid() {
+        const r = Schema.parse("{\"version\":1,\"dock\":{\"pinned\":[{\"app\":\"firefox.desktop\",\"icon\":\"browser\"},{\"app\":\" org.kde.kate \"}]}}");
+        compare(r.warnings, []);
+        compare(r.config.dock.pinned.length, 2);
+        compare(r.config.dock.pinned[0].app, "firefox");
+        compare(r.config.dock.pinned[0].icon, "browser");
+        compare(r.config.dock.pinned[1].app, "org.kde.kate");
+        compare(r.config.dock.pinned[1].icon, null);
+    }
+
+    function test_pinnedEmptyListIsAllowed() {
+        const r = Schema.parse("{\"version\":1,\"dock\":{\"pinned\":[]}}");
+        compare(r.warnings, []);
+        compare(r.config.dock.pinned, []);
+    }
+
+    function test_pinnedNotAList() {
+        const r = Schema.parse("{\"version\":1,\"dock\":{\"pinned\":\"firefox\"}}");
+        compare(keysOf(r.warnings), ["dock.pinned"]);
+        compare(r.config.dock.pinned.length, 11);
+    }
+
+    function test_pinnedBadEntriesAreDropped() {
+        const text = "{\"version\":1,\"dock\":{\"pinned\":[" + "\"firefox\"," + "{\"app\":\"\"}," + "{\"app\":\"a\",\"icon\":\"nope\"}," + "{\"app\":\"b\",\"icon\":\"toString\"}," + "{\"app\":\"kate\",\"colour\":1}," + "{\"app\":\"kate.desktop\"}" + "]}}";
+        const r = Schema.parse(text);
+        compare(keysOf(r.warnings), ["dock.pinned[0]", "dock.pinned[1]", "dock.pinned[2]", "dock.pinned[3]", "dock.pinned[4].colour", "dock.pinned[5]"]);
+        compare(r.config.dock.pinned.length, 1);
+        compare(r.config.dock.pinned[0].app, "kate");
+    }
+
     name: "ConfigSchema"
 }

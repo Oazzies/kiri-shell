@@ -1,4 +1,5 @@
 .pragma library
+.import "../theme/IconData.js" as IconData
 
 // ConfigSchema: the pure logic behind Greige's user config. It holds the defaults, parsing,
 // validation and version migration.
@@ -19,8 +20,20 @@ const SCHEMA = {
     "desktop.sun.color": {
         "type": "colorOrNull",
         "fallback": null
+    },
+    "dock.pinned": {
+        "type": "pinnedApps",
+        "fallback": [pin("systemsettings", "settings"), pin("org.kde.plasma-systemmonitor", "monitor"), pin("org.pulseaudio.pavucontrol", "mixer"), pin("steam", "games"), pin("org.kde.dolphin", "files"), pin("Alacritty", "terminal"), pin("org.kde.kwrite", "notes"), pin("firefox", "browser"), pin("org.kde.kate", "code"), pin("youtube-music-desktop-app", "music"), pin("org.kde.spectacle", "screenshot")]
     }
 };
+
+/** Builds a pinned dock app: a desktop entry ID and the name of its icon in IconData. */
+function pin(app, icon) {
+    return {
+        "app": app,
+        "icon": icon
+    };
+}
 
 // Migrations from version N to N+1, keyed by N. Each takes and returns a plain object.
 // None exist yet; v1 is the first format.
@@ -36,7 +49,7 @@ function defaults() {
         "version": CURRENT_VERSION
     };
     for (const key of Object.keys(SCHEMA))
-        setPath(config, key, SCHEMA[key].fallback);
+        setPath(config, key, copyValue(SCHEMA[key].fallback));
     return config;
 }
 
@@ -78,7 +91,7 @@ function fromObject(raw) {
             continue;
         const reason = check(SCHEMA[key].type, found.value);
         if (reason === "")
-            setPath(config, key, found.value);
+            setPath(config, key, clean(SCHEMA[key].type, found.value, key, warnings));
         else
             warnings.push(warning(key, reason + ", using default"));
     }
@@ -127,9 +140,64 @@ function check(type, value) {
         if (typeof value === "string" && COLOR_PATTERN.test(value))
             return "";
         return "expected a colour like \"#RRGGBB\" or \"#AARRGGBB\", or null, got " + describe(value);
+    case "pinnedApps":
+        return Array.isArray(value) ? "" : "expected a list of apps, got " + describe(value);
     default:
         return "unknown schema type " + type;
     }
+}
+
+/**
+ * Returns the value to store for a `value` that passed check(). For a list, an entry that
+ * doesn't fit is logged (key "dock.pinned[2]" and so on) and dropped, so one typo doesn't
+ * cost the whole list.
+ */
+function clean(type, value, key, warnings) {
+    if (type !== "pinnedApps")
+        return value;
+    const kept = [];
+    const seen = {};
+    value.forEach((entry, i) => {
+        const entryKey = key + "[" + i + "]";
+        const reason = checkPin(entry);
+        if (reason !== "") {
+            warnings.push(warning(entryKey, reason + ", ignored"));
+            return;
+        }
+        const app = normalizeAppId(entry.app);
+        if (hasOwn(seen, app)) {
+            warnings.push(warning(entryKey, "\"" + app + "\" is already pinned, ignored"));
+            return;
+        }
+        seen[app] = true;
+        for (const name of Object.keys(entry))
+            if (name !== "app" && name !== "icon")
+                warnings.push(warning(entryKey + "." + name, "unknown key, ignored"));
+        kept.push(pin(app, entry.icon ?? null));
+    });
+    return kept;
+}
+
+/** Returns "" if `entry` is a valid pinned app, otherwise a reason it isn't. */
+function checkPin(entry) {
+    if (!isPlainObject(entry))
+        return "expected { \"app\": \"<desktop entry id>\" }, got " + describe(entry);
+    if (typeof entry.app !== "string" || normalizeAppId(entry.app) === "")
+        return "\"app\" must be a desktop entry ID such as \"firefox\", got " + describe(entry.app);
+    if (entry.icon !== undefined && entry.icon !== null && !(typeof entry.icon === "string" && IconData.has(entry.icon)))
+        return "\"icon\" must be one of " + IconData.names().join(", ") + ", or left out, got " + describe(entry.icon);
+    return "";
+}
+
+/** Returns a desktop entry ID without surrounding spaces or a ".desktop" ending. */
+function normalizeAppId(app) {
+    const trimmed = app.trim();
+    return trimmed.endsWith(".desktop") ? trimmed.slice(0, -".desktop".length) : trimmed;
+}
+
+/** Returns a copy of a schema default, so callers can't change the shared fallback. */
+function copyValue(value) {
+    return Array.isArray(value) ? value.map(item => isPlainObject(item) ? copyOwn(item) : item) : value;
 }
 
 /**

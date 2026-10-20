@@ -1,0 +1,75 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+
+// Windows: the open windows, as labwc reports them over the foreign-toplevel protocol
+// (Quickshell's ToplevelManager). The dock and the bar ask it to bring up, minimise or close
+// windows, and it owns "show desktop": minimise everything, then bring back exactly those
+// windows on the second click. Everything here follows compositor events; nothing polls.
+Singleton {
+    id: root
+
+    /// Every open window, in the order the compositor announced them (oldest first).
+    readonly property list<Toplevel> toplevels: ToplevelManager.toplevels.values
+    /// The focused window, or null when none is focused.
+    readonly property Toplevel active: ToplevelManager.activeToplevel
+    /// True after showDesktop() minimised windows, until they're restored or another window
+    /// is brought up.
+    readonly property bool desktopShown: root.hidden.length > 0
+
+    /// Windows minimised by showDesktop(), to restore on the next call.
+    property list<Toplevel> hidden: []
+    /// The window that was focused when the desktop was shown; it's brought up last.
+    property Toplevel focusedBeforeDesktop: null
+
+    /// Brings a window to the front and focuses it, un-minimising it if needed.
+    function activate(toplevel: Toplevel) {
+        if (toplevel)
+            toplevel.activate();
+    }
+
+    /// Minimises a window.
+    function minimize(toplevel: Toplevel) {
+        if (toplevel)
+            toplevel.minimized = true;
+    }
+
+    /// Asks a window to close; the app may still ask to save first.
+    function close(toplevel: Toplevel) {
+        if (toplevel)
+            toplevel.close();
+    }
+
+    /// Minimises every window, or restores the ones it minimised if the desktop is shown.
+    function toggleDesktop() {
+        if (root.desktopShown) {
+            const restore = root.hidden.filter(t => t !== null && root.toplevels.includes(t));
+            const focused = root.focusedBeforeDesktop;
+            root.hidden = [];
+            root.focusedBeforeDesktop = null;
+            for (const t of restore)
+                t.minimized = false;
+            if (focused && restore.includes(focused))
+                focused.activate();
+            console.info(Log.windows, "show desktop: restored " + restore.length + " window(s)");
+            return;
+        }
+        const visible = root.toplevels.filter(t => !t.minimized);
+        root.focusedBeforeDesktop = root.active;
+        for (const t of visible)
+            t.minimized = true;
+        root.hidden = visible;
+        console.info(Log.windows, "show desktop: minimised " + visible.length + " window(s)");
+    }
+
+    // Bringing any window up (by click, Alt+Tab or a new window) ends "desktop shown", so the
+    // next click minimises again instead of restoring a stale set.
+    onActiveChanged: {
+        if (root.desktopShown && root.active && !root.active.minimized) {
+            root.hidden = [];
+            root.focusedBeforeDesktop = null;
+        }
+    }
+}

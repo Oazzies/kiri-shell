@@ -1,0 +1,153 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "DockModel.js" as DockModel
+
+// Apps: installed apps (desktop entries), the dock's list of apps, and launching. It matches
+// each open window to its desktop entry and builds the dock list from the pinned apps in the
+// config plus every app with an open window (logic in DockModel.js).
+//
+// Launching: in the real session (GREIGE_APP_LAUNCHER=uwsm, set by the installed labwc
+// environment file) apps start through `uwsm app -t service`, so each runs in its own
+// systemd unit and a shell restart can't take them down (ADR 0006, B-011). A service rather
+// than uwsm's default scope, because with a scope the uwsm process becomes the app and would
+// stay the shell's child. In the nested dev session there is no uwsm session, and apps start
+// detached through Quickshell.
+Singleton {
+    id: root
+
+    /// True when apps are launched through uwsm (the real session).
+    readonly property bool viaUwsm: Quickshell.env("GREIGE_APP_LAUNCHER") === "uwsm"
+    /// The pinned apps that are installed, in order: a list of { app, icon }. A var because
+    /// it's a list of plain objects.
+    property var pinned: []
+    /// The dock's items: a list of { key, app, icon, pinned, windows } (see DockModel.build).
+    readonly property var dockItems: DockModel.build(root.pinned, Windows.toplevels.map(t => ({
+                "key": root.keyFor(t.appId),
+                "ref": t
+            })))
+    /// The dock items' keys, in order: the dock's model.
+    readonly property list<string> dockKeys: root.dockItems.map(item => item.key)
+    /// The dock items by key, so each dock button can look up its live data.
+    readonly property var dockByKey: {
+        const map = {};
+        for (const item of root.dockItems)
+            map[item.key] = item;
+        return map;
+    }
+
+    /// Pinned app IDs already reported as not installed, so each is logged once.
+    property var reportedMissing: ({})
+
+    /// Returns the desktop entry for a window's app ID, or null if none matches.
+    function entryForAppId(appId: string): DesktopEntry {
+        if (!appId)
+            return null;
+        return DesktopEntries.byId(appId) ?? DesktopEntries.heuristicLookup(appId);
+    }
+
+    /// Returns the dock key for a window's app ID: its desktop entry ID if it has one.
+    function keyFor(appId: string): string {
+        return DockModel.windowKey(root.entryForAppId(appId)?.id ?? "", appId);
+    }
+
+    /// Returns the desktop entry with this ID, or null.
+    function entry(app: string): DesktopEntry {
+        return app ? DesktopEntries.byId(app) : null;
+    }
+
+    /// Re-reads which pinned apps are installed. Runs on start-up, when the config changes and
+    /// when the installed apps change.
+    function refreshPinned() {
+        // Quickshell scans desktop entries asynchronously after start-up; until the first scan
+        // lands, every app looks missing, so nothing is reported yet.
+        const scanned = DesktopEntries.applications.values.length > 0;
+        const kept = [];
+        for (const p of Config.dockPinned) {
+            if (DesktopEntries.byId(p.app)) {
+                kept.push(p);
+                continue;
+            }
+            if (scanned && !root.reportedMissing[p.app]) {
+                root.reportedMissing[p.app] = true;
+                console.warn(Log.apps, "pinned app '" + p.app + "' is not installed; hidden from the dock");
+            }
+        }
+        root.pinned = kept;
+    }
+
+    /// Starts the app with desktop entry ID `app`.
+    function launch(app: string) {
+        const e = root.entry(app);
+        if (!e) {
+            console.warn(Log.apps, "cannot launch '" + app + "': no such desktop entry");
+            return;
+        }
+        console.info(Log.apps, "launching " + app + (root.viaUwsm ? " through uwsm" : ""));
+        if (root.viaUwsm)
+            root.runUwsm(app, [app + ".desktop"]);
+        else
+            e.execute();
+    }
+
+    /// Runs one of the app's own actions (such as "New Window") from its desktop entry.
+    function launchAction(app: string, action: DesktopAction) {
+        if (!action)
+            return;
+        console.info(Log.apps, "launching an action of " + app + (root.viaUwsm ? " through uwsm" : ""));
+        if (root.viaUwsm)
+            root.runUwsm(app, action.command);
+        else
+            action.execute();
+    }
+
+    /// Runs `uwsm app -t service -a <app> -- <args>`; it exits once systemd has started the
+    /// unit, so a failure is reported here.
+    function runUwsm(app: string, args: list<string>) {
+        uwsmLaunch.createObject(root, {
+            "app": app,
+            "command": ["uwsm", "app", "-t", "service", "-a", app, "--"].concat(args),
+            "running": true
+        });
+    }
+
+    Component.onCompleted: root.refreshPinned()
+
+    Connections {
+        function onDockPinnedChanged() {
+            root.refreshPinned();
+        }
+
+        target: Config
+    }
+
+    Connections {
+        function onApplicationsChanged() {
+            root.refreshPinned();
+        }
+
+        target: DesktopEntries
+    }
+
+    Component {
+        id: uwsmLaunch
+
+        Process {
+            id: proc
+
+            property string app
+
+            stderr: StdioCollector {
+                id: errors
+            }
+
+            onExited: (exitCode, exitStatus) => {
+                if (exitCode !== 0)
+                    console.warn(Log.apps, "launching " + proc.app + " failed (uwsm exit " + exitCode + "): " + errors.text.trim());
+                proc.destroy();
+            }
+        }
+    }
+}

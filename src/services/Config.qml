@@ -18,6 +18,9 @@ Singleton {
     readonly property bool sunVisible: root.current.desktop.sun.visible
     /// Sun colour as "#RRGGBB" / "#AARRGGBB", or "" to use the theme's sun colour.
     readonly property string sunColor: root.current.desktop.sun.color ?? ""
+    /// The apps pinned to the dock, in order: a list of { app, icon }, where app is a desktop
+    /// entry ID and icon is an IconData name or null. A var because it's a list of plain objects.
+    readonly property var dockPinned: root.current.dock.pinned
     /// The validated config object (see docs/config.md). It's a var because it's a plain JS object from the schema.
     property var current: Schema.defaults()
 
