@@ -118,7 +118,8 @@ share the shell service's unit.
 - The installed `~/.config/labwc/environment` sets `GREIGE_APP_LAUNCHER=uwsm`. The shell
   (`src/services/Apps.qml`) then starts apps with `uwsm app -t service -a <app> -- <id>.desktop`
   (or an action's command), and logs a non-zero exit with uwsm's error output.
-- The installed `rc.xml` puts `uwsm app -t service -- ` before keybind commands (Super+E),
+- The installed `rc.xml` puts `uwsm app -t service -- ` before keybind commands (Super+E,
+  and Super+Return, which `rc.xml.in` restates from labwc's defaults for this),
   through `scripts/gen-labwc --uwsm`.
 - **A transient service, not uwsm's default scope.** With a scope, the `uwsm` process becomes
   the app, so it would stay a child of the shell for the app's whole life. A service is

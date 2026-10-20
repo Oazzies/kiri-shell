@@ -126,6 +126,13 @@
     <keybind key="W-e">
       <action name="Execute" command="@appLaunch@dolphin" />
     </keybind>
+    <!--
+      Super+Return: a terminal, as labwc's default does, but restated here so it gets the same
+      uwsm treatment in the installed session.
+    -->
+    <keybind key="W-Return">
+      <action name="Execute" command="@appLaunch@lab-sensible-terminal" />
+    </keybind>
   </keyboard>
   <!--
     Dragging a window to a screen edge snaps it to that half, to a corner snaps it to that

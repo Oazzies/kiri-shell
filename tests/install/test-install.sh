@@ -93,8 +93,10 @@ grep -q "^QS_CONFIG_PATH=$fake_home/.local/share/greige/shell$" "$fake_home/.con
 	fail "environment doesn't point QS_CONFIG_PATH at the installed shell"
 grep -qx 'GREIGE_APP_LAUNCHER=uwsm' "$fake_home/.config/labwc/environment" ||
 	fail "environment doesn't tell the shell to launch apps through uwsm"
-grep -q 'command="uwsm app -t service -- dolphin"' "$fake_home/.config/labwc/rc.xml" ||
-	fail "installed rc.xml doesn't launch keybind apps through uwsm"
+for app in dolphin lab-sensible-terminal; do
+	grep -q "command=\"uwsm app -t service -- $app\"" "$fake_home/.config/labwc/rc.xml" ||
+		fail "installed rc.xml doesn't launch $app through uwsm"
+done
 [[ -x "$fake_home/.config/labwc/autostart" ]] || fail "autostart isn't executable"
 [[ -d "$fake_home/.config/greige" ]] || fail "install didn't create the config folder"
 [[ ! -e "$fake_home/.local/share/greige/shell/.qmlls.ini" ]] || fail "editor file .qmlls.ini was installed"
