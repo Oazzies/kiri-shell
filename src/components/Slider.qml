@@ -74,6 +74,7 @@ Item {
 
     FocusRing {
         target: knob
+        shown: root.activeFocus
     }
 
     MouseArea {
