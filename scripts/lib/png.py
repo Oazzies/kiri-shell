@@ -1,8 +1,10 @@
 """png.py: reads screenshots for scripts/test-ui, with only Python's standard library.
 
   png.py pixel PNG X Y               prints the colour at (X, Y) as #RRGGBB
-  png.py bbox PNG #RRGGBB X0 Y0      prints "x0 y0 x1 y1" (inclusive) of the pixels of that
-                                     colour at or right/below (X0, Y0), or "none"
+  png.py bbox PNG #RRGGBB X0 Y0 [X1 Y1]
+                                     prints "x0 y0 x1 y1" (inclusive) of the pixels of that
+                                     colour inside the box from (X0, Y0) to (X1, Y1), by
+                                     default to the image's far corner, or "none"
 
 grim writes 8-bit RGB or RGBA PNGs without interlacing, which is all this decodes.
 """
@@ -58,14 +60,15 @@ def main(argv):
         _, _, bpp, rows = load(argv[2])
         x, y = int(argv[3]), int(argv[4])
         print("#%02X%02X%02X" % tuple(rows[y][x * bpp:x * bpp + 3]))
-    elif len(argv) == 6 and argv[1] == "bbox":
+    elif len(argv) in (6, 8) and argv[1] == "bbox":
         width, height, bpp, rows = load(argv[2])
         colour = bytes.fromhex(argv[3].lstrip("#"))
         x0, y0 = int(argv[4]), int(argv[5])
+        x1, y1 = (int(argv[6]), int(argv[7])) if len(argv) == 8 else (width - 1, height - 1)
         xs, ys = [], []
-        for y in range(y0, height):
+        for y in range(y0, min(y1, height - 1) + 1):
             row = rows[y]
-            for x in range(x0, width):
+            for x in range(x0, min(x1, width - 1) + 1):
                 if row[x * bpp:x * bpp + 3] == colour:
                     xs.append(x)
                     ys.append(y)
