@@ -165,15 +165,26 @@ Singleton {
             id: proc
 
             property string app
+            property bool didStart: false
 
             stderr: StdioCollector {
                 id: errors
             }
 
+            onStarted: proc.didStart = true
+            // exitStatus is QProcess's: 0 for a normal exit, 1 for a crash.
             onExited: (exitCode, exitStatus) => {
-                if (exitCode !== 0)
-                    console.warn(Log.apps, "launching " + proc.app + " failed (uwsm exit " + exitCode + "): " + errors.text.trim());
+                if (exitCode !== 0 || exitStatus !== 0)
+                    console.warn(Log.apps, "launching " + proc.app + " failed (uwsm exit " + exitCode + (exitStatus !== 0 ? ", crashed" : "") + "): " + errors.text.trim());
                 proc.destroy();
+            }
+            // When uwsm can't be started at all (not installed, not on PATH), Quickshell
+            // 0.3.2 emits neither started nor exited, only running turning false.
+            onRunningChanged: {
+                if (!proc.running && !proc.didStart) {
+                    console.warn(Log.apps, "launching " + proc.app + " failed: uwsm could not be started");
+                    proc.destroy();
+                }
             }
         }
     }
