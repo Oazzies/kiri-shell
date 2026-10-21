@@ -29,13 +29,16 @@ Rectangle {
     /// True while the pointer is over the button.
     readonly property bool hovered: mouse.containsMouse
 
+    /// The colour the button shows over the bar, mid-fade included: an icon's cut-out uses it.
+    readonly property color surface: Qt.tint(Tokens.panel, root.color)
+
     /// Emitted on a left click, if the button is available and interactive.
     signal clicked
 
     implicitHeight: Tokens.barButtonHeight
     implicitWidth: Math.max(Tokens.barButtonMinWidth, row.implicitWidth + root.paddingLeft + root.paddingRight)
     radius: Tokens.radiusBarButton
-    color: root.hovered && root.available && root.interactive ? Tokens.hover : "transparent"
+    color: root.hovered && root.available && root.interactive ? Tokens.hover : Tokens.hoverClear
     Accessible.role: Accessible.Button
     Accessible.name: root.label
 

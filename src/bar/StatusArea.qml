@@ -82,6 +82,7 @@ Row {
                 height: Tokens.barIconSize
                 name: widget.modelData.icon
                 color: widget.foreground
+                surface: widget.surface
             }
         }
     }
