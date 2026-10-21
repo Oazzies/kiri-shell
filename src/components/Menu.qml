@@ -159,8 +159,11 @@ Item {
                             id: entry
 
                             required property int index
+                            // The items can shrink while the menu is open (a window
+                            // closes) before the Repeater drops this row, so every read
+                            // below tolerates a missing entry.
                             readonly property var entryData: root.items[entry.index]
-                            readonly property bool separator: entry.entryData.separator === true
+                            readonly property bool separator: entry.entryData?.separator === true
                             readonly property bool highlighted: entry.index === root.current
 
                             width: list.width
@@ -181,23 +184,23 @@ Item {
                                 radius: Tokens.radiusMenuItem
                                 color: entry.highlighted ? Tokens.ink : "transparent"
                                 Accessible.role: Accessible.MenuItem
-                                Accessible.name: entry.entryData.text ?? ""
+                                Accessible.name: entry.entryData?.text ?? ""
 
                                 Text {
                                     anchors.left: parent.left
                                     anchors.leftMargin: Tokens.menuItemPaddingX
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: entry.entryData.text ?? ""
+                                    text: entry.entryData?.text ?? ""
                                     font.family: Tokens.fontUi
                                     font.pixelSize: Tokens.fontSizeBody
-                                    color: entry.highlighted ? Tokens.popup : entry.entryData.destructive ? Tokens.dangerText : Tokens.text
+                                    color: entry.highlighted ? Tokens.popup : entry.entryData?.destructive === true ? Tokens.dangerText : Tokens.text
                                 }
 
                                 Text {
                                     anchors.right: parent.right
                                     anchors.rightMargin: Tokens.menuItemPaddingX
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: entry.entryData.shortcut ?? ""
+                                    text: entry.entryData?.shortcut ?? ""
                                     font.family: Tokens.fontUi
                                     font.pixelSize: Tokens.fontSizeCaption
                                     color: entry.highlighted ? Tokens.menuShortcutSelected : Tokens.inkSoft
