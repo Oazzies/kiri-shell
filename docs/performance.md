@@ -77,3 +77,60 @@ above. Phase 1 adds nothing measurable. Comparisons across days must re-measure 
 commit in the same session; a single number from another day isn't enough. PSS is 5 MiB lower,
 just outside the ±2 MiB noise. Nothing in Phase 1 explains a drop, so it's treated as noise
 until a later run repeats it.
+
+## Phase 2 (2026-12-06)
+
+Phase 2 adds the controls, the icon set, the clock, the status area, the apps and windows
+services, and a dock per output. Measured in one session, Phase 1 against Phase 2, because
+start-up moved by up to 50 ms between sessions on this day:
+
+| Metric | Phase 1 (`22a8d28`) | Phase 2, SVG images (`ab57251`) | Phase 2 (`44fb6b1`) |
+|---|---|---|---|
+| Start-up (median of 10) | 171 ms (min 161, max 178) | 294 ms | 296 ms (min 289, max 308) |
+| Idle CPU over 60 s | 0.000 % | 0.000 % | 0.033 % (20 ms of CPU time) |
+| Wake-ups | 0.00 /s | 0.25 /s | 0.55 /s |
+| Threads | 9 | 12 | 11 |
+| VmRSS | 227 MiB | 316 MiB | 281 MiB |
+| Pss | 110 MiB | 177 MiB | **153 MiB** |
+
+**Fixed during the phase: icons as SVG images cost about 25 MiB.** The first icons were an
+`Image` of an inline SVG (`data:` URL). With no file name to go by, Qt probes every installed
+image-format plugin to guess the format. On this machine that loads about 30 codec plugins
+(KDE's kimageformats: AVIF, JPEG XL, OpenEXR, RAW, PDF and more) and their libraries, and
+starts an image-reader thread. It also allocates Qt Quick's texture atlas in the GPU driver.
+`Icon.qml` now draws the same path data with Qt Quick Shapes (the curve renderer), which loads
+no image plugins and needs no textures. Two clock icons cost about 3 MiB as shapes and
+22–25 MiB as images (measured against the same build with no icons). Start-up didn't change
+(294 vs 296 ms). The rendering matches within antialiasing, apart from where the settings
+ring's dash pattern closes (under a pixel).
+
+**Where the rest goes.** PSS at 15 s after start, in variants of `44fb6b1`:
+
+- Without the docks: about 127 MiB. That's about 17 MiB over Phase 1, for the bar's text,
+  icons and widgets, Qt Quick Shapes, and the services.
+- With the apps service but no dock windows: under 1 MiB more. Scanning the installed apps'
+  desktop files is cheap.
+- The two dock windows: about 27 MiB. Nearly all of it is per-window rendering state. Qt's
+  default threaded render loop gives each window its own render thread and GL context (4
+  instead of 2), and NVIDIA's driver reserves memory per context.
+
+  With `QSG_RENDER_LOOP=basic`, all windows render from the main thread with a shared
+  context: 126 MiB and 7 threads for the same shell. That changes how every surface renders,
+  so it's an open decision, not a fix (backlog B-014).
+
+**Start-up**, from a separate run in the same session:
+
+| Build | Start-up | Change |
+|---|---|---|
+| Phase 1 | 194 ms | |
+| Plus the bar's contents | 262 ms | +68 ms |
+| Plus the apps service | 287 ms | +25 ms |
+| Plus the dock windows | 288 ms | +1 ms |
+
+The bar's share is mostly first use: Phase 1's bar drew no text and no shapes, so it never
+loaded fonts or the Shapes module. The apps service's 25 ms is the first scan of the desktop
+files. All of this is once per start, about a tenth of a second.
+
+**Idle stays event-driven.** A 60 s window always contains one minute boundary, so the clock
+updates once in it. That redraws both bars, which accounts for the 20 ms of CPU and the
+wake-ups. No timer or animation runs otherwise.
