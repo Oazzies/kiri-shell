@@ -82,9 +82,19 @@ Singleton {
         // lands, every app looks missing, so nothing is reported yet.
         const scanned = DesktopEntries.applications.values.length > 0;
         const kept = [];
+        const seen = {};
         for (const p of Config.dockPinned) {
-            if (DesktopEntries.byId(p.app)) {
-                kept.push(p);
+            const e = DesktopEntries.byId(p.app);
+            if (e) {
+                // byId also matches another spelling (such as "alacritty" for
+                // "Alacritty"), but windows are matched to the entry's own ID, so the dock
+                // keys on that, once.
+                if (!seen[e.id]) {
+                    seen[e.id] = true;
+                    kept.push(Object.assign({}, p, {
+                        "app": e.id
+                    }));
+                }
                 continue;
             }
             if (scanned && !root.reportedMissing[p.app]) {
