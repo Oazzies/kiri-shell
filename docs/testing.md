@@ -116,3 +116,70 @@ In `scripts/dev`, with two or three windows open:
 
 - [ ] `scripts/install --dry-run` lists only paths under `~/.config` and `~/.local`.
 - [ ] The real-session checklist in `docs/recovery.md`, only with the owner's go.
+
+### Controls (Phase 2)
+
+Run `scripts/dev --gallery` and compare the gallery with `design/Controls.dc.html` and the
+slider in `design/Popups.dc.html`:
+
+- [ ] Buttons: primary (ink fill, panel text), secondary (outlined), plain, danger (`#E2473D`
+      family, white text), disabled (outlined, `borderStrong` text). 36 px high, 16 px
+      padding, 500 weight.
+- [ ] Hovering a button tints it within 120 ms, and the pointer becomes a hand.
+- [ ] Tab moves focus through the controls. The focused one shows a 2 px ring, 1 px out.
+      Enter and Space press a focused button.
+- [ ] The segmented control's cells are equal width. Left and Right move the selection.
+- [ ] The toggle's knob slides in 160 ms. The disabled toggle is at half opacity and doesn't
+      react.
+- [ ] The slider follows a drag and the arrow keys (5 % a step).
+- [ ] The icon button's tooltip appears after about 500 ms of hovering, below it, and fades
+      in. Moving away hides it.
+- [ ] "Open menu" opens the menu under the pointer. Up and Down move the highlight, Enter
+      chooses (the dev terminal logs `gallery: menu chose N`), Escape closes. A click
+      outside closes it too.
+- [ ] Every icon matches `design/Icons.dc.html`: shapes, the dashed settings ring, round
+      caps.
+
+### Top bar (Phase 2: clock and status area)
+
+Run `scripts/dev --outputs 2` and check against `design/Main.dc.html`:
+
+- [ ] The clock is centred, `HH:mm` in 15 px Noto Sans, between two chevrons, and changes on
+      the minute.
+- [ ] Right side, in order: network traffic ("– b/s" twice), clipboard, updates, volume,
+      network, display, the dropdown, a 1 px separator, show desktop. All but show desktop
+      are greyed out (`borderStrong`). Brightness isn't shown.
+- [ ] Hovering a greyed item shows its name with "· coming soon". Clicking it does nothing.
+- [ ] Show desktop minimises every window. Clicking it again brings back the same windows,
+      with the previously focused one on top. Bringing up a window in between (dock,
+      Alt+Tab) ends the "desktop shown" state, so the next click minimises again.
+- [ ] Clicking anywhere on the bar leaves the keyboard with the focused window. Type into it
+      afterwards to check.
+
+### Dock (Phase 2)
+
+Run `scripts/dev --outputs 2`, then check against `design/Main.dc.html`:
+
+- [ ] Each output has a dock on the left, below the bar, 62 px wide with a 1 px border on its
+      right. Maximised windows start right of it.
+- [ ] The pinned apps that are installed show in the design's order, with the design's
+      icons. Night mode is last and greyed out.
+- [ ] Hovering a tile tints it within 120 ms and shows the app's name to the right after
+      about 500 ms. Pressing a tile shrinks the icon slightly.
+- [ ] Clicking an app that isn't running starts it. Its indicator appears: 3 px wide, 6 px
+      while running, 20 px while focused, 6 px left of the tile.
+- [ ] Clicking the focused app minimises it. Clicking again brings it back.
+- [ ] With two windows of one app, each click brings up the next.
+- [ ] An app that isn't pinned (for example Kate, if unpinned in the config) appears after
+      the pinned ones with its own theme icon, and disappears when its last window closes.
+- [ ] Right-clicking an app opens its menu at the pointer: the app's own actions, then
+      "Close window" (or "Close all windows"). Choosing an item works. A click outside
+      closes the menu. The menu takes no keys (B-013).
+- [ ] Clicking a dock item leaves the keyboard with the window that had it, apart from the
+      one the click brings up.
+- [ ] Removing an app from `dock.pinned` in the config takes it off the dock without a
+      restart. A pinned app that isn't installed is skipped with one warning.
+- [ ] A fullscreen window covers the dock and the bar on its output only. Run
+      `scripts/test-ui` for the automated version of this and of the click flow.
+- [ ] Unplugging a monitor (nested: close an output, or `wlr-randr --output X --off`) removes
+      its bar and dock without warnings, and they come back when it's plugged in again.
