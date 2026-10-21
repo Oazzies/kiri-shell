@@ -224,6 +224,16 @@ expect org.kde.kate "Kate, focused before, is focused again" focused_app
 wtype -M alt -k Tab -s 1500 -m alt -k Shift_L
 expect org.kde.kwrite "Alt+Tab switches to KWrite" focused_app
 
+# Show desktop again, now with the older window (KWrite) focused: minimising it first moves
+# focus to Kate before Kate is minimised, which mustn't end the "desktop shown" state.
+ipc showDesktop
+expect true "show desktop with the older window focused minimises KWrite" window_field org.kde.kwrite minimized
+expect true "and Kate" window_field org.kde.kate minimized
+ipc showDesktop
+expect false "a second click brings KWrite back" window_field org.kde.kwrite minimized
+expect false "and Kate" window_field org.kde.kate minimized
+expect org.kde.kwrite "KWrite, focused before, is focused again" focused_app
+
 # Hot-plug.
 if command -v wlr-randr >/dev/null 2>&1; then
 	removed() { grep -c "$1 removed from HEADLESS-2" "$run_dir/qs.log" || true; }

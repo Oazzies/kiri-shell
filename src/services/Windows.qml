@@ -15,9 +15,9 @@ Singleton {
     readonly property list<Toplevel> toplevels: ToplevelManager.toplevels.values
     /// The focused window, or null when none is focused.
     readonly property Toplevel active: ToplevelManager.activeToplevel
-    /// True after showDesktop() minimised windows, until they're restored or another window
-    /// is brought up.
-    readonly property bool desktopShown: root.hidden.length > 0
+    /// True after showDesktop() minimised windows, until they're restored, another window is
+    /// brought up, or every one of them has closed.
+    readonly property bool desktopShown: root.hidden.some(t => t !== null && root.toplevels.includes(t))
 
     /// Windows minimised by showDesktop(), to restore on the next call.
     property list<Toplevel> hidden: []
@@ -61,11 +61,17 @@ Singleton {
             console.info(Log.windows, "show desktop: restored " + restore.length + " window(s)");
             return;
         }
-        const visible = root.toplevels.filter(t => !t.minimized);
-        root.focusedBeforeDesktop = root.active;
+        const focused = root.active;
+        // The focused window goes last. Minimising it earlier makes labwc focus another
+        // window that's still visible, and that activation would end "desktop shown"
+        // (onActiveChanged) before the rest are minimised.
+        const visible = root.toplevels.filter(t => !t.minimized && t !== focused);
+        if (focused && !focused.minimized)
+            visible.push(focused);
+        root.focusedBeforeDesktop = focused;
+        root.hidden = visible;
         for (const t of visible)
             t.minimized = true;
-        root.hidden = visible;
         console.info(Log.windows, "show desktop: minimised " + visible.length + " window(s)");
     }
 
