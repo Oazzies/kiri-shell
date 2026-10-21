@@ -122,10 +122,11 @@ In `scripts/dev`, with two or three windows open:
 Run `scripts/dev --gallery` and compare the gallery with `design/Controls.dc.html` and the
 slider in `design/Popups.dc.html`:
 
-- [ ] Buttons: primary (ink fill, panel text), secondary (outlined), plain, danger (`dangerFill`
+- [ ] Buttons: primary (`ink` fill, `popup` text), secondary (outlined), plain, danger (`dangerFill`
       `#C23A30`, `onDanger` text), disabled (outlined, `borderStrong` text). 36 px high, 16 px
       padding, 500 weight.
-- [ ] Hovering a button tints it within 120 ms, and the pointer becomes a hand.
+- [ ] Hovering a secondary or plain button tints it within 120 ms. Over any enabled button
+      the pointer becomes a hand.
 - [ ] Tab moves focus through the controls. The focused one shows a 2 px ring, 1 px out.
       Enter and Space press a focused button.
 - [ ] The segmented control's cells are equal width. Left and Right move the selection.
