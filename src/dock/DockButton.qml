@@ -57,7 +57,7 @@ Item {
 
         anchors.fill: parent
         radius: Tokens.radiusTile
-        color: root.hovered && root.available ? Tokens.hover : "transparent"
+        color: root.hovered && root.available ? Tokens.hover : Tokens.hoverClear
 
         Behavior on color {
             ColorAnimation {
@@ -86,7 +86,9 @@ Item {
                 // Greyed with a colour, as the bar greys its widgets (see Icon.qml on why not
                 // opacity).
                 color: root.available ? Tokens.ink : Tokens.controlDisabledText
-                surface: tileRect.color.a > 0 ? tileRect.color : Tokens.panel
+                // The tile's colour as it shows over the dock, mid-fade included, so the
+                // cut-out glyph stays opaque.
+                surface: Qt.tint(Tokens.panel, tileRect.color)
             }
 
             Image {
