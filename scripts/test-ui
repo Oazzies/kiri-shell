@@ -6,7 +6,8 @@
 # - the window keybinds: Super+arrows through halves, quarters, maximise and minimise;
 # - a fullscreen window covers the bar and dock, which come back afterwards (fullscreen is
 #   requested over the window-management protocol, as a game's request would arrive);
-# - show desktop minimises every window and brings the same ones back;
+# - show desktop (the bar's button and Super+D, sharing one state) minimises every window and
+#   brings the same ones back;
 # - Alt+Tab switches to the other window;
 # - hot-plug: switching an output off removes its bar and dock, and on brings them back
 #   (needs wlr-randr; skipped with a note if it's missing);
@@ -233,6 +234,15 @@ ipc showDesktop
 expect false "a second click brings KWrite back" window_field org.kde.kwrite minimized
 expect false "and Kate" window_field org.kde.kate minimized
 expect org.kde.kwrite "KWrite, focused before, is focused again" focused_app
+
+# Super+D and the bar's button share one state: the key shows the desktop, the button
+# brings the windows back.
+wtype -M logo -k d -m logo
+expect true "Super+D minimises KWrite" window_field org.kde.kwrite minimized
+expect true "and Kate" window_field org.kde.kate minimized
+ipc showDesktop
+expect false "the bar's button then brings KWrite back" window_field org.kde.kwrite minimized
+expect false "and Kate" window_field org.kde.kate minimized
 
 # Hot-plug.
 if command -v wlr-randr >/dev/null 2>&1; then

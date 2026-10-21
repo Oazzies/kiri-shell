@@ -101,7 +101,8 @@ In `scripts/dev`, with two or three windows open:
 - [ ] Super+Up and Super+Down step a snapped window through bottom quarter, half and top
       quarter, each undoing the other. Past the top, Super+Up maximises. Past the bottom,
       Super+Down minimises. Super+Down on a maximised window restores it.
-- [ ] Super+D shows the desktop. Pressing it again brings the windows back.
+- [ ] Super+D shows the desktop. Pressing it again, or the bar's show-desktop button, brings
+      the windows back (one shared state, since Phase 2).
 - [ ] Super+E opens Dolphin. Super+Return opens a terminal. Alt+F4 closes the window.
 - [ ] Dragging a window to a screen edge shows the snap outline (2 px `Tokens.ink`, no fill)
       and snaps on release. Dragging to the top edge maximises.

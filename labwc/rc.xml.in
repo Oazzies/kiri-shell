@@ -22,8 +22,7 @@
   </core>
   <!--
     Keys behave like Windows. labwc's defaults stay on (<default />): Alt+Tab and
-    Shift+Alt+Tab switch windows, Alt+F4 closes, Super+D shows the desktop, Super+Left/Right
-    snap to a half, Super+Return opens a terminal, Alt+Space opens the window menu, and the
+    Shift+Alt+Tab switch windows, Alt+F4 closes, Super+Left/Right snap to a half, Super+Return opens a terminal, Alt+Space opens the window menu, and the
     media keys work. The binds below replace the defaults that differ from Windows.
   -->
   <keyboard>
@@ -118,6 +117,13 @@
     -->
     <keybind key="Super_L" onRelease="yes">
       <action name="Execute" command="qs ipc call launcher toggle" />
+    </keybind>
+    <!--
+      Super+D: show the desktop through the shell, so the key and the bar's button share one
+      state. labwc's own ToggleShowDesktop would keep a second one.
+    -->
+    <keybind key="W-d">
+      <action name="Execute" command="qs ipc call desktop toggle" />
     </keybind>
     <!--
       Super+E: the file manager. In the installed session the command goes through uwsm, so

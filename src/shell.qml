@@ -19,6 +19,8 @@ ShellRoot {
 
     LauncherIpc {}
 
+    ShowDesktopIpc {}
+
     // Created only on request, so a normal session never loads the gallery's code.
     LazyLoader {
         active: Quickshell.env("GREIGE_DEV_GALLERY") === "1"
