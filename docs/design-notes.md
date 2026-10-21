@@ -50,3 +50,41 @@ Measured in a headless screenshot (kwrite, server-side decorations):
 
 The design's 1 px line under the title bar isn't drawn, because labwc has no theme key for
 it. Bottom corners are square. Both are listed in `discovery.md`.
+
+## Bar, dock and controls details the design doesn't cover (2026-12-06, chosen in Phase 2)
+
+The owner decided how the dock behaves. The rest are defaults picked in Phase 2 and shown
+in the Phase 2 plan.
+
+**Decided by the owner:**
+
+- **The dock is an app bar in one list.** Pinned apps come first, in the design's order,
+  then running apps that aren't pinned, in the order they opened. There's no divider.
+- **The pinned apps** map the design's slots to the owner's apps (`config.md`,
+  `dock.pinned`). Notes is KWrite and Code is Kate.
+- **Clicks work like Windows:**
+  - an app that isn't running starts;
+  - an unfocused window comes to the front;
+  - the focused window minimises;
+  - with several windows, each click brings up the next one;
+  - right-click opens a menu with the app's own actions, then "Close window" or "Close all
+    windows".
+
+**Defaults picked in Phase 2:**
+
+| What | Choice | Why |
+|---|---|---|
+| Tooltip gap | 6 px from the item (`tooltipOffset`) | The design draws tooltips without their anchor |
+| Disabled controls | 50 % opacity (`disabledOpacity`) on toggles and sliders; disabled buttons use the outlined look with `borderStrong` text | Only the disabled button is drawn |
+| Greyed-out bar and dock items | `borderStrong` (`controlDisabledText`) ink, no reaction to clicks, tooltip "· coming soon" | Features arriving in Phase 4 stay where the design puts them |
+| Night mode | Last in the dock, after the app list, greyed out | It's a toggle, not an app. Night light arrives in Phase 4. |
+| Network traffic | "– b/s" up and down | No data source until Phase 4 |
+| Brightness | Hidden | There's no backend for external monitors (Phase 0) |
+| Clock | `HH:mm`, doesn't react to clicks | The calendar arrives in Phase 4 |
+| Apps that aren't pinned | Their own theme icon, in the maker's colours | Recolouring would need a shader, which the rules forbid |
+| A pinned app that isn't installed | Hidden, with one warning in the log | Fail soft |
+| The dock's right-click menu | Pointer only (backlog B-013) | The dock never takes the keyboard |
+
+The icons are drawn with Qt Quick Shapes from the design's SVG markup (`theme/IconData.js`)
+rather than as SVG images, to save memory (`performance.md`, Phase 2). The shapes match the
+SVG rendering within antialiasing.
