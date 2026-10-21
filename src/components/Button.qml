@@ -45,7 +45,7 @@ Rectangle {
         case Button.Secondary:
             return root.hovered ? Tokens.hover : Tokens.popup;
         default:
-            return root.hovered ? Tokens.hover : "transparent";
+            return root.hovered ? Tokens.hover : Tokens.hoverClear;
         }
     }
     activeFocusOnTab: root.enabled

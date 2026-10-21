@@ -68,7 +68,7 @@ Rectangle {
                 width: root.cellWidth
                 height: Tokens.segmentedHeight
                 radius: Tokens.radiusControl
-                color: option.selected ? Tokens.ink : optionMouse.containsMouse ? Tokens.hover : "transparent"
+                color: option.selected ? Tokens.ink : optionMouse.containsMouse ? Tokens.hover : Tokens.hoverClear
                 Accessible.role: Accessible.RadioButton
                 Accessible.name: option.modelData
                 Accessible.checked: option.selected

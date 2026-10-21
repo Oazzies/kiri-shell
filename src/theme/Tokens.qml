@@ -24,6 +24,10 @@ Singleton {
     readonly property color wallpaper: "#C5BEA9"
     /// Hover fill on panel surfaces (bar and dock buttons).
     readonly property color hover: "#CFC8B3"
+    /// The hover colour at zero opacity: what a hover tint fades from and to. Qt blends
+    /// colour and alpha separately, so fading from "transparent" (black at zero opacity)
+    /// would darken the tint halfway.
+    readonly property color hoverClear: Qt.rgba(root.hover.r, root.hover.g, root.hover.b, 0)
     /// Top bar, dock and title bar fill.
     readonly property color panel: "#DCD6C4"
     /// Popups, cards, menus and the launcher.
