@@ -34,6 +34,12 @@ Singleton {
         defaultLogLevel: LoggingCategory.Info
     }
 
+    /// The shared controls in components/.
+    readonly property LoggingCategory components: LoggingCategory {
+        name: "greige.components"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
     /// The dock.
     readonly property LoggingCategory dock: LoggingCategory {
         name: "greige.dock"

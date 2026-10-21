@@ -36,7 +36,7 @@ Item {
     implicitHeight: root.grid.h
     onNameChanged: {
         if (root.name !== "" && !IconData.has(root.name))
-            console.warn(Log.shell, "unknown icon '" + root.name + "', drawing the generic app icon");
+            console.warn(Log.components, "unknown icon '" + root.name + "', drawing the generic app icon");
     }
 
     // The grid-sized canvas, scaled to fit the item and centred, like preserveAspectRatio's
