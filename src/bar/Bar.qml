@@ -18,6 +18,9 @@ PanelWindow {
 
     /// The screen this bar belongs to, supplied by Variants over Quickshell.screens.
     required property ShellScreen modelData
+    /// The screen's name, kept for the removal log line: when a monitor goes away, modelData
+    /// is already null by the time this window is destroyed.
+    property string screenName
 
     screen: root.modelData
     implicitHeight: Tokens.barHeight
@@ -27,8 +30,11 @@ PanelWindow {
     focusable: false
     // Lets labwc window rules (Phase 1) and screenshots identify the bar's surfaces.
     WlrLayershell.namespace: "greige-bar"
-    Component.onCompleted: console.info(Log.bar, "bar created on " + root.modelData.name)
-    Component.onDestruction: console.info(Log.bar, "bar removed from " + root.modelData.name)
+    Component.onCompleted: {
+        root.screenName = root.modelData.name;
+        console.info(Log.bar, "bar created on " + root.screenName);
+    }
+    Component.onDestruction: console.info(Log.bar, "bar removed from " + root.screenName)
 
     anchors {
         top: true
