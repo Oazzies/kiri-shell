@@ -56,6 +56,19 @@ TestCase {
         compare(pulse.width, 2.4);
     }
 
+    function test_unreadableMarkupIsReported() {
+        const parts = IconData.parse('<circle cx="1" cy="1" r="1" fill="@fg@"/><path d="M0 0h1" stroke="@fg@"></path>');
+        compare(parts.length, 2);
+        compare(parts[0].error, undefined);
+        verify(parts[1].error.indexOf("can't read") >= 0, parts[1].error);
+    }
+
+    function test_unknownElementAndColourAreReported() {
+        verify(IconData.parse('<ellipse cx="1" cy="1" rx="1" fill="@fg@"/>')[0].error !== undefined);
+        verify(IconData.parse('<circle cx="1" cy="1" r="1" fill="#000"/>')[0].error !== undefined);
+        verify(IconData.parse('<circle cx="1" cy="1" r="1" opacity="0.5" fill="@fg@"/>')[0].error !== undefined);
+    }
+
     function test_gridsArePositive() {
         for (const name of IconData.names()) {
             const g = IconData.grid(name);

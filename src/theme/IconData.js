@@ -181,13 +181,25 @@ function grid(name) {
  * An element or attribute it doesn't know is returned as { error } so a test catches it.
  */
 function shapes(name) {
-    if (!has(name))
-        return [];
+    return has(name) ? parse(ICONS[name].body) : [];
+}
+
+/**
+ * Converts SVG body markup into parts, as shapes() describes. Only self-closing elements
+ * are read; anything else left over (such as the design's `<path ...></path>` form) becomes
+ * an { error } part rather than being dropped. Exported for the unit tests.
+ */
+function parse(body) {
     const parts = [];
     const elements = /<(\w+)\s([^>]*?)\/>/g;
     let m;
-    while ((m = elements.exec(ICONS[name].body)) !== null)
+    while ((m = elements.exec(body)) !== null)
         parts.push(toPart(m[1], attributes(m[2])));
+    const rest = body.replace(elements, "").trim();
+    if (rest !== "")
+        parts.push({
+            "error": "markup it can't read: " + rest.slice(0, 40)
+        });
     return parts;
 }
 
