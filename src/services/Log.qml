@@ -34,6 +34,12 @@ Singleton {
         defaultLogLevel: LoggingCategory.Info
     }
 
+    /// The desktop: wallpaper, sun and big clock.
+    readonly property LoggingCategory desktop: LoggingCategory {
+        name: "greige.desktop"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
     /// The shared controls in components/.
     readonly property LoggingCategory components: LoggingCategory {
         name: "greige.components"
