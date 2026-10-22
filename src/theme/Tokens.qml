@@ -260,6 +260,27 @@ Singleton {
     /// Corner radius of the indicator.
     readonly property int dockIndicatorRadius: 2
 
+    // Desktop (design/Main.dc.html wallpaper, sun and big clock). These are positions in the
+    // design's 1920×1080 frame; desktop/DesktopLayout.js scales the frame to each screen.
+
+    /// Width of the frame the desktop is drawn in.
+    readonly property int desktopFrameWidth: 1920
+    /// Height of the frame the desktop is drawn in.
+    readonly property int desktopFrameHeight: 1080
+    /// Left edge of the sun in the frame.
+    readonly property int sunX: 610
+    /// Top edge of the sun in the frame.
+    readonly property int sunY: 160
+    /// Diameter of the sun.
+    readonly property int sunSize: 710
+    /// Top of the big clock's text block in the frame.
+    readonly property int desktopClockTop: 78
+    /// How far right of the frame's middle the clock and sun are centred (the design's
+    /// padding-left: 10px on a centred column).
+    readonly property int desktopCentreOffset: 5
+    /// Gap between the big clock and the date line.
+    readonly property int desktopDateGap: 6
+
     // Icons (design/Icons.dc.html).
 
     /// Grid of app, place and file icons; their drawings use this viewBox.
