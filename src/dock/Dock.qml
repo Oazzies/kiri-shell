@@ -21,6 +21,9 @@ PanelWindow {
 
     /// The screen this dock belongs to, supplied by Variants over Quickshell.screens.
     required property ShellScreen modelData
+    /// The screen's name, kept for the removal log line: when a monitor goes away, modelData
+    /// is already null by the time this window is destroyed.
+    property string screenName
 
     screen: root.modelData
     implicitWidth: Tokens.dockWidth
@@ -29,8 +32,11 @@ PanelWindow {
     aboveWindows: true
     WlrLayershell.namespace: "greige-dock"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    Component.onCompleted: console.info(Log.dock, "dock created on " + root.modelData.name)
-    Component.onDestruction: console.info(Log.dock, "dock removed from " + root.modelData.name)
+    Component.onCompleted: {
+        root.screenName = root.modelData.name;
+        console.info(Log.dock, "dock created on " + root.screenName);
+    }
+    Component.onDestruction: console.info(Log.dock, "dock removed from " + root.screenName)
 
     anchors {
         top: true
