@@ -90,14 +90,15 @@ focused_app() {
 ws=[w["appId"] for w in json.load(sys.stdin) if w["activated"]]
 print(ws[0] if ws else "none")'
 }
-# Waits up to $1 seconds for command "$2..." to print $EXPECTED. Returns 1 on timeout.
+# Waits up to $1 seconds for command "$2..." to print $EXPECTED. Returns 1 on timeout. The
+# deadline is the clock's, so a slow command (a screenshot check) is tried fewer times rather
+# than for longer.
 wait_for() {
-	local timeout_s="$1" waited=0
+	local deadline=$((SECONDS + $1))
 	shift
-	while ((waited < timeout_s * 10)); do
+	while ((SECONDS < deadline)); do
 		[[ "$("$@" 2>/dev/null)" == "$EXPECTED" ]] && return 0
 		sleep 0.1
-		waited=$((waited + 1))
 	done
 	return 1
 }
