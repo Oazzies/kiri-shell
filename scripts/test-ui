@@ -1,16 +1,22 @@
 #!/usr/bin/env bash
 # test-ui: drives the shell in a headless labwc with two virtual outputs and checks how the
-# bar and dock behave, not only that they start (that's scripts/smoke):
-# - one dock per output;
+# bar, dock and desktop behave, not only that they start (that's scripts/smoke):
+# - one dock and one desktop per output;
+# - the desktop draws the wallpaper, the sun and the big clock where the design's layout rule
+#   puts them, and follows the sun settings in the config file live;
 # - the dock's click flow on KWrite: start, minimise, bring back;
 # - the window keybinds: Super+arrows through halves, quarters, maximise and minimise;
-# - a fullscreen window covers the bar and dock, which come back afterwards (fullscreen is
-#   requested over the window-management protocol, as a game's request would arrive);
+# - a fullscreen window covers the bar, dock and desktop, which come back afterwards
+#   (fullscreen is requested over the window-management protocol, as a game's request would
+#   arrive), and the desktop on that output knows, so its clock stops rolling;
 # - show desktop (the bar's button and Super+D, sharing one state) minimises every window and
 #   brings the same ones back;
 # - Alt+Tab switches to the other window;
-# - hot-plug: switching an output off removes its bar and dock, and on brings them back
-#   (needs wlr-randr; skipped with a note if it's missing);
+# - hot-plug: switching an output off removes its bar, dock and desktop, and on brings them
+#   back;
+# - the desktop at the design's own size (1920x1080), at 2560x1440, and at 3840x2160 shown at
+#   scale 1.45: the sun's box matches the design's numbers scaled, within antialiasing;
+# - (the last two need wlr-randr; they're skipped with a note if it's missing);
 # - the shell log stays free of warnings.
 # Clicks go through the dev-only `test` IPC hooks (src/dev/TestIpc.qml), which call the same
 # service functions a click does, because a headless session has no pointer. Keys go through
@@ -66,7 +72,18 @@ INDICATOR="$(token text)"
 INDICATOR_RUNNING="$(token dockIndicatorRunning)"
 INDICATOR_ACTIVE="$(token dockIndicatorActive)"
 INDICATOR_OFFSET="$(token dockIndicatorOffset)"
+WALLPAPER="$(token wallpaper)"
+SUN="$(token sunRed)"
+CLOCK="$(token clockBlack)"
 readonly BAR_HEIGHT DOCK_WIDTH PANEL FRAME_BORDER INDICATOR INDICATOR_RUNNING INDICATOR_ACTIVE INDICATOR_OFFSET
+readonly WALLPAPER SUN CLOCK
+# Half the largest channel difference between the sun and the wallpaper: a pixel within this
+# of the sun colour is on the sun's side of its edge, which resampling at a fractional scale
+# softens over a few pixels.
+SUN_EDGE="$(python3 -I -c 'import sys; a, b = (bytes.fromhex(c[1:]) for c in sys.argv[1:]); print(max(abs(x - y) for x, y in zip(a, b)) // 2)' "$SUN" "$WALLPAPER")"
+readonly SUN_EDGE
+# A sun colour the design offers, other than the default.
+readonly OTHER_SUN="#7B8A6E"
 # wlroots' headless outputs are 1280x720.
 readonly OUT_W=1280 OUT_H=720
 
@@ -152,6 +169,59 @@ shell_state() {
 		echo mixed
 	fi
 }
+# Prints where src/desktop/DesktopLayout.js puts the sun and clock on an output of logical
+# size $1 x $2 shown at scale $3, in screenshot pixels: "sunX0 sunY0 sunX1 sunY1 centreX
+# clockTop clockBottom". Worked out here again from the tokens, so it checks the JS rather
+# than repeats it.
+desktop_layout() {
+	python3 -I -c 'import sys
+w, h, scale, fw, fh, sx, sy, ss, top, off, size = map(float, sys.argv[1:])
+k = min(w / fw, h / fh)
+ox, oy = (w - fw * k) / 2, (h - fh * k) / 2
+box = [ox + sx * k, oy + sy * k, ox + (sx + ss) * k, oy + (sy + ss) * k]
+cx, ct = ox + (fw / 2 + off) * k, oy + top * k
+print(" ".join(str(round(v * scale)) for v in box + [cx, ct, ct + size * k]))' \
+		"$1" "$2" "$3" "$(token desktopFrameWidth)" "$(token desktopFrameHeight)" "$(token sunX)" \
+		"$(token sunY)" "$(token sunSize)" "$(token desktopClockTop)" "$(token desktopCentreOffset)" \
+		"$(token fontSizeDesktopClock)"
+}
+# Checks the desktop on output $1, of logical size $2 x $3 at scale $4, against the layout:
+# the sun's sides and bottom within 1 px, measured where each edge is halfway between the
+# wallpaper and sun colours (its top may sit under the clock's digits), the
+# clock's ink inside its line-height block and centred on the sun within 3 px per unit of
+# scale, and wallpaper in the bottom-right corner. Prints "ok" or what's wrong.
+desktop_matches() {
+	local sx0 sy0 sx1 sy1 cx ct cb sun ink corner
+	read -r sx0 sy0 sx1 sy1 cx ct cb <<<"$(desktop_layout "$2" "$3" "$4")"
+	# PPM, which png.py reads without decoding: a 4K PNG takes it minutes.
+	grim -t ppm -o "$1" "$shots/desktop-$1.ppm"
+	sun="$(png bbox "$shots/desktop-$1.ppm" "$SUN" $((sx0 - 8)) $((sy0 - 8)) $((sx1 + 8)) $((sy1 + 8)) "$SUN_EDGE")"
+	ink="$(png bbox "$shots/desktop-$1.ppm" "$CLOCK" $((sx0 - 8)) "$ct" $((sx1 + 8)) $((cb - 1)))"
+	corner="$(png pixel "$shots/desktop-$1.ppm" $((sx1 + 8)) $((sy1 + 4)))"
+	python3 -I -c 'import sys
+want = list(map(int, sys.argv[1:8])); scale = float(sys.argv[8])
+sun, ink, corner, wallpaper = sys.argv[9:13]
+if sun == "none": sys.exit(print("no sun"))
+if ink == "none": sys.exit(print("no clock ink"))
+sx0, _, sx1, sy1 = map(int, sun.split()); ix0, iy0, ix1, iy1 = map(int, ink.split())
+problems = []
+if max(abs(sx0 - want[0]), abs(sx1 + 1 - want[2]), abs(sy1 + 1 - want[3])) > 1:
+    problems.append(f"sun {sun}, want {want[0]} {want[1]} {want[2] - 1} {want[3] - 1}")
+if abs((ix0 + ix1 + 1) / 2 - want[4]) > 3 * scale:
+    problems.append(f"clock ink {ink} not centred on {want[4]}")
+if iy0 <= want[5] or iy1 >= want[6] - 1:
+    problems.append(f"clock ink {ink} touches its block {want[5]}..{want[6]}")
+if corner != wallpaper:
+    problems.append(f"corner {corner}, want wallpaper {wallpaper}")
+print("; ".join(problems) or "ok")' "$sx0" "$sy0" "$sx1" "$sy1" "$cx" "$ct" "$cb" "$4" "$sun" "$ink" "$corner" "$WALLPAPER"
+}
+# Prints the colour at the middle of the sun's lower half on HEADLESS-1, below the clock.
+sun_colour() {
+	local sx0 sy0 sx1 sy1
+	read -r sx0 sy0 sx1 sy1 _ <<<"$(desktop_layout "$OUT_W" "$OUT_H" 1)"
+	shot HEADLESS-1 sun
+	png pixel "$shots/sun.png" $(((sx0 + sx1) / 2)) $(((sy0 + 3 * sy1) / 4))
+}
 
 env_before="$(snapshot_user_env)"
 generate_labwc
@@ -167,13 +237,31 @@ export WAYLAND_DISPLAY
 WAYLAND_DISPLAY="$(<"$run_dir/wayland-display")"
 sleep 1
 
-# Docks.
+# Docks and desktops.
 docks="$(grep -c 'greige.dock: dock created on' "$run_dir/qs.log" || true)"
 if [[ "$docks" == 2 ]]; then
 	pass "one dock per output"
 else
 	fail "expected 2 docks, log shows $docks"
 fi
+desktops="$(grep -c 'greige.desktop: desktop created on' "$run_dir/qs.log" || true)"
+if [[ "$desktops" == 2 ]]; then
+	pass "one desktop per output"
+else
+	fail "expected 2 desktops, log shows $desktops"
+fi
+
+# The desktop, and its live sun settings. The session's config file doesn't exist until
+# these checks write it; removing it again brings back the defaults.
+expect ok "the desktop on HEADLESS-1 matches the layout" desktop_matches HEADLESS-1 "$OUT_W" "$OUT_H" 1
+expect ok "and on HEADLESS-2" desktop_matches HEADLESS-2 "$OUT_W" "$OUT_H" 1
+config="$run_dir/no-config.json"
+printf '{ "version": 1, "desktop": { "sun": { "color": "%s" } } }\n' "$OTHER_SUN" >"$config"
+expect "$OTHER_SUN" "a sun colour in the config shows live" sun_colour
+printf '{ "version": 1, "desktop": { "sun": { "visible": false } } }\n' >"$config"
+expect "$WALLPAPER" "hiding the sun in the config shows the wallpaper there" sun_colour
+rm -f "$config"
+expect "$SUN" "removing the config brings back the default sun" sun_colour
 
 # The dock's click flow: start the app, minimise it, bring it back.
 ipc click org.kde.kwrite
@@ -235,9 +323,12 @@ ipc setFullscreen org.kde.kwrite true
 expect true "KWrite goes fullscreen" window_field org.kde.kwrite fullscreen
 expect covered "a fullscreen window covers the bar and dock" shell_state "$output"
 expect shown "the other output keeps its bar and dock" shell_state "$other"
+expect true "the desktop under it knows, so its clock doesn't roll" ipc hasFullscreen "$output"
+expect false "the other output's desktop doesn't" ipc hasFullscreen "$other"
 ipc setFullscreen org.kde.kwrite false
 expect false "and leaves it" window_field org.kde.kwrite fullscreen
 expect shown "they come back when it leaves fullscreen" shell_state "$output"
+expect false "and the desktop's clock rolls again" ipc hasFullscreen "$output"
 
 # Show desktop, with a second app.
 ipc click org.kde.kate
@@ -280,11 +371,25 @@ if command -v wlr-randr >/dev/null 2>&1; then
 	wlr-randr --output HEADLESS-2 --off
 	expect 1 "switching HEADLESS-2 off removes its bar" removed "greige.bar: bar"
 	expect 1 "and its dock" removed "greige.dock: dock"
+	expect 1 "and its desktop" removed "greige.desktop: desktop"
 	wlr-randr --output HEADLESS-2 --on
 	expect 2 "switching it on again recreates its bar" created "greige.bar: bar"
 	expect 2 "and its dock" created "greige.dock: dock"
+	expect 2 "and its desktop" created "greige.desktop: desktop"
+
+	# Other output sizes and scales, with the windows minimised so the desktop shows.
+	# HEADLESS-2 is off, so nothing moves to it.
+	wlr-randr --output HEADLESS-2 --off
+	ipc showDesktop
+	expect true "show desktop clears the screen for the size checks" window_field org.kde.kwrite minimized
+	for mode in 1920x1080@1 2560x1440@1 3840x2160@1.45; do
+		size="${mode%@*}" scale="${mode#*@}"
+		wlr-randr --output HEADLESS-1 --custom-mode "$size" --scale "$scale"
+		read -r lw lh <<<"$(python3 -I -c 'import sys; w, h = map(int, sys.argv[1].split("x")); s = float(sys.argv[2]); print(round(w / s), round(h / s))' "$size" "$scale")"
+		expect ok "the desktop at $size, scale $scale, matches the layout" desktop_matches HEADLESS-1 "$lw" "$lh" "$scale"
+	done
 else
-	warn "SKIPPED: hot-plug check, wlr-randr is not installed"
+	warn "SKIPPED: hot-plug and output size checks, wlr-randr is not installed"
 fi
 
 mapfile -t problems < <(shell_log_problems "$run_dir/qs.log")

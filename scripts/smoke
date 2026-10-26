@@ -112,6 +112,13 @@ else
 	fail "expected $outputs dock(s), log shows ${docks:-0}"
 fi
 
+desktops="$(grep -c 'greige.desktop: desktop created on' "$run_dir/qs.log" 2>/dev/null || true)"
+if [[ "$desktops" == "$outputs" ]]; then
+	info "$desktops desktop(s) for $outputs output(s)"
+else
+	fail "expected $outputs desktop(s), log shows ${desktops:-0}"
+fi
+
 if [[ -n "$screenshot" ]]; then
 	if WAYLAND_DISPLAY="$(<"$run_dir/wayland-display")" grim -o HEADLESS-1 "$screenshot"; then
 		info "screenshot saved to $screenshot"

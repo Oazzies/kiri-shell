@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Quickshell.Io
 import qs.services
 
@@ -35,6 +36,12 @@ IpcHandler {
         const t = Windows.toplevels.find(w => w.appId === appId);
         if (t)
             t.fullscreen = on;
+    }
+
+    /// Returns whether the desktop on the screen named `name` sees a fullscreen window there,
+    /// which stops its clock from rolling.
+    function hasFullscreen(name: string): bool {
+        return Windows.hasFullscreen(Quickshell.screens.find(s => s.name === name) ?? null);
     }
 
     /// Returns the open windows as JSON: [{ appId, minimized, maximized, fullscreen, activated }].
