@@ -78,5 +78,6 @@ PanelWindow {
         clockSize: root.layout?.clockSize ?? 0
         dateSize: root.layout?.dateSize ?? 0
         dateGap: root.layout?.dateGap ?? 0
+        animate: !Windows.hasFullscreen(root.modelData)
     }
 }
