@@ -35,14 +35,14 @@ Singleton {
         toplevel.activate();
     }
 
-    /// Returns true while a fullscreen window is on `screen`, such as a game. Used in bindings,
-    /// which update as windows enter and leave fullscreen.
+    /// Returns true while a fullscreen window shows on `screen`, such as a game: minimised
+    /// ones don't count. Used in bindings, which update as windows enter and leave fullscreen.
     function hasFullscreen(screen: ShellScreen): bool {
         if (!screen)
             return false;
         // Matched by name: a toplevel's screen list and Quickshell.screens aren't documented
         // to share objects.
-        return root.toplevels.some(t => t.fullscreen && Array.from(t.screens).some(s => s?.name === screen.name));
+        return root.toplevels.some(t => t.fullscreen && !t.minimized && Array.from(t.screens).some(s => s?.name === screen.name));
     }
 
     /// Minimises a window.
