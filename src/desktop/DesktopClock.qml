@@ -46,6 +46,7 @@ Item {
     }
 
     onCentreXChanged: root.relayout()
+    Component.onCompleted: Fonts.checkDisplay()
     onClockSizeChanged: root.relayout()
 
     Connections {
@@ -92,8 +93,6 @@ Item {
     }
 
     Text {
-        id: date
-
         x: root.centreX - width / 2
         y: clockBlock.y + clockBlock.height + root.dateGap
         text: Time.dateLine
@@ -103,9 +102,5 @@ Item {
         font.pixelSize: Math.max(1, root.dateSize)
         font.letterSpacing: root.dateSize * Tokens.trackingDateLine
         font.capitalization: Font.AllUppercase
-        Component.onCompleted: {
-            if (date.fontInfo.family !== Tokens.fontDisplay)
-                console.warn(Log.desktop, "font " + Tokens.fontDisplay + " isn't installed; the clock and date use " + date.fontInfo.family);
-        }
     }
 }
