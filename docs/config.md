@@ -50,7 +50,7 @@ User settings live in `$XDG_CONFIG_HOME/greige/config.json`, which by default is
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `version` | whole number ≥ 1 | `1` | The schema version of the file. A missing version is read as the current one, with a warning. |
-| `desktop.sun.visible` | `true` / `false` | `true` | Draws the sun on the wallpaper (used from Phase 3). |
+| `desktop.sun.visible` | `true` / `false` | `true` | Draws the sun on the wallpaper. |
 | `desktop.sun.color` | `"#RRGGBB"`, `"#AARRGGBB"` or `null` | `null` | The sun's colour. `null` means the theme's sun red. The design offers `#E2473D`, `#C9783E`, `#3B3934` and `#7B8A6E`. |
 | `dock.pinned` | list of `{ "app", "icon" }` | the 11 apps above | The apps pinned to the dock, top to bottom. Apps with open windows that aren't pinned follow them. |
 
