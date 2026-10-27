@@ -134,3 +134,40 @@ files. All of this is once per start, about a tenth of a second.
 **Idle stays event-driven.** A 60 s window always contains one minute boundary, so the clock
 updates once in it. That redraws both bars, which accounts for the 20 ms of CPU and the
 wake-ups. No timer or animation runs otherwise.
+
+## Phase 3 (2026-12-06)
+
+Phase 3 adds a desktop window per output: the wallpaper, the sun, and the big clock with its
+date line, whose changed digits roll for 400 ms on the minute. Measured in one session, the
+last Phase 2 commit against Phase 3:
+
+| Metric | Phase 2 (`6a8fc68`) | Phase 3 (`a62ebb1`) |
+|---|---|---|
+| Start-up (median of 10) | 163 ms (min 156, max 181) | 182 ms (min 166, max 325) |
+| Idle CPU over 60 s | 0.000 % | 0.100 % (60 ms of CPU time) |
+| Wake-ups | 0.40 /s | 15.13 /s |
+| Threads | 11 | 13 |
+| VmRSS | 280 MiB | 342 MiB |
+| Pss | 165 MiB | **206 MiB** |
+
+Start-up varies a lot between sessions: Phase 2 measured 296 ms earlier the same day and
+163 ms here. Only numbers from one session compare.
+
+**Idle CPU and wake-ups all come from the minute's roll.** Sampled every second over 70 s:
+zero context switches between minutes, then about 1,470 in the second after the minute
+changes, while both desktops animate their digits for 400 ms. Phase 2's bar clock accounts
+for about 24 of those. The roll is the design's ("Clock minute"), runs once a minute, and is
+skipped under a fullscreen window. On a high-refresh monitor it draws more frames, so it
+will cost proportionally more there. That's unmeasured.
+
+**Memory.** PSS 3 s after start, in variants of `a62ebb1`, two runs each:
+
+- Without the desktop windows: 168 MiB.
+- Desktop windows with only the wallpaper and sun: 193 MiB, so about 25 MiB for two windows.
+  As with the docks, that's per-window render state: a render thread and GL context each
+  (backlog B-014).
+- With the clock and date: 199 MiB, so about 5 MiB for Montserrat and the curve-rendered
+  text.
+
+At the end of the 60 s measure window, after a roll, PSS is about 7 MiB higher again (206).
+The animation and glyph caches are the likely reason. That's a guess, not measured.
