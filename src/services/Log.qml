@@ -58,6 +58,12 @@ Singleton {
         defaultLogLevel: LoggingCategory.Info
     }
 
+    /// The fonts service: whether the design's fonts are installed.
+    readonly property LoggingCategory fonts: LoggingCategory {
+        name: "greige.services.fonts"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
     /// The windows service: open windows, focus, show desktop.
     readonly property LoggingCategory windows: LoggingCategory {
         name: "greige.services.windows"
