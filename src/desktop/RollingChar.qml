@@ -26,7 +26,11 @@ Item {
             root.progress = 1;
             return;
         }
-        if (character !== incoming.text) {
+        const rolls = character !== incoming.text;
+        // An unchanged character that stays put has nothing to animate.
+        if (!rolls && targetX === root.x)
+            return;
+        if (rolls) {
             outgoing.text = incoming.text;
             incoming.text = character;
             root.progress = 0;

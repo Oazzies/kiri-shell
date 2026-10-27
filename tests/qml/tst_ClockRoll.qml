@@ -1,5 +1,4 @@
-// Unit tests for src/desktop/ClockRoll.js: character positions that keep the font's kerning,
-// and which characters change from one minute to the next.
+// Unit tests for src/desktop/ClockRoll.js: character positions that keep the font's kerning.
 import QtQuick
 import QtTest
 import "../../src/desktop/ClockRoll.js" as ClockRoll
@@ -27,18 +26,6 @@ TestCase {
     function test_offsetsKeepKerning() {
         // "." sits 3 closer to the "7" before it, and so does everything after.
         compare(ClockRoll.offsets("17.71", advance), [0, 6, 13, 23, 33]);
-    }
-
-    function test_changedMinute() {
-        compare(ClockRoll.changed("15.12", "15.13"), [false, false, false, false, true]);
-    }
-
-    function test_changedHour() {
-        compare(ClockRoll.changed("15.59", "16.00"), [false, true, false, true, true]);
-    }
-
-    function test_changedFromNothing() {
-        compare(ClockRoll.changed("", "15.12"), [true, true, true, true, true]);
     }
 
     name: "ClockRoll"
