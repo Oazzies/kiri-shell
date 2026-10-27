@@ -42,10 +42,16 @@ TestCase {
         compare(TimeFormat.localeName("", "nl_NL@euro", ""), "nl_NL");
     }
 
-    function test_localeNameCMeansDefault() {
-        compare(TimeFormat.localeName("C", "nl_NL.UTF-8", ""), "");
-        compare(TimeFormat.localeName("", "POSIX", ""), "");
-        compare(TimeFormat.localeName("C.UTF-8", "", ""), "");
+    function test_localeNameKeepsTheCLocale() {
+        // LC_TIME=C wins over LANG, as in POSIX, rather than falling back to LANG's language.
+        compare(TimeFormat.localeName("", "C", "nl_NL.UTF-8"), "C");
+        compare(TimeFormat.localeName("C", "nl_NL.UTF-8", ""), "C");
+        compare(TimeFormat.localeName("", "POSIX", ""), "C");
+        compare(TimeFormat.localeName("C.UTF-8", "", ""), "C");
+    }
+
+    function test_dateLineInTheCLocale() {
+        compare(TimeFormat.dateLine(drawn, Qt.locale("C")), "Sunday · 06 December");
     }
 
     name: "TimeFormat"

@@ -13,14 +13,15 @@ function desktopTime(date) {
 /**
  * Returns the locale name dates should use, from the environment the way POSIX resolves the
  * date category: LC_ALL, then LC_TIME, then LANG, the first that's set. The encoding and
- * modifier are dropped ("nl_NL.UTF-8" gives "nl_NL"). Returns "" for none, "C" or "POSIX",
- * meaning Qt's default. Qt.locale() alone follows LANG and ignores LC_TIME (checked with
- * Quickshell 0.3.2 on Qt 6.12), so the shell asks for this one by name.
+ * modifier are dropped ("nl_NL.UTF-8" gives "nl_NL"). "C" and "POSIX" give "C", Qt's
+ * name for that locale (English names). Returns "" when nothing is set, meaning Qt's
+ * default. Qt.locale() alone follows LANG and ignores LC_TIME (checked with Quickshell
+ * 0.3.2 on Qt 6.12), so the shell asks for this one by name.
  */
 function localeName(lcAll, lcTime, lang) {
     const value = [lcAll, lcTime, lang].find(v => typeof v === "string" && v !== "") || "";
     const name = value.split(".")[0].split("@")[0];
-    return name === "C" || name === "POSIX" ? "" : name;
+    return name === "POSIX" ? "C" : name;
 }
 
 /**
