@@ -18,7 +18,7 @@ layers:
 3. **Smoke test**: `scripts/smoke` starts a headless labwc with 2 virtual outputs on a
    private D-Bus bus, launches the shell with no user config, and checks that:
    - the shell is alive;
-   - there's one bar and one dock per output;
+   - there's one bar, one dock and one desktop per output;
    - `qs ipc call launcher toggle`, the Super key's command, reaches the shell;
    - a Super tap, sent with `wtype`, reaches it exactly once through labwc's keybind, and
      Super+Left doesn't;
@@ -31,23 +31,33 @@ layers:
 
    **UI test**: `scripts/test-ui` goes further than start-up. In a headless session with 2
    outputs, it drives the shell and checks what happens:
+   - the desktop draws the sun and the clock where the layout rule puts them (worked out
+     again in the test from the tokens), and follows `desktop.sun.color` and
+     `desktop.sun.visible` in the config file live;
    - the dock's click flow on KWrite (the Notes slot): start, minimise, bring back;
    - the window keybinds: Super+arrows through halves and quarters, maximise, un-maximise
      back to the quarter, minimise, and the dock bringing a minimised window back;
    - a fullscreen window covers the bar and dock on its output and not on the other, and
-     both come back afterwards;
+     both come back afterwards. The desktop on that output sees the fullscreen window (its
+     clock stops rolling) and the other doesn't;
    - show desktop minimises KWrite and Kate and brings back the same windows, with Kate
      focused again;
    - Alt+Tab switches windows;
-   - hot-plug: `wlr-randr` switching an output off removes its bar and dock, and switching
-     it on recreates them. It's skipped, with a note, if `wlr-randr` isn't installed;
+   - hot-plug: `wlr-randr` switching an output off removes its bar, dock and desktop, and
+     switching it on recreates them;
+   - the desktop's layout at 1920×1080, 2560×1440 and 3840×2160 at scale 1.45: the sun's
+     edges within 1 px of the design's numbers scaled (measured halfway between the sun and
+     wallpaper colours, since a fractional scale softens edges), and the clock centred on
+     the sun inside its line-height block;
+   - the last two are skipped, with a note, if `wlr-randr` isn't installed;
    - the log stays free of warnings.
 
    A headless session has no pointer, so clicks go through dev-only IPC hooks
    (`src/dev/TestIpc.qml`, loaded only with `GREIGE_DEV_TEST=1`). They call the same service
    functions a click calls, so only the pointer delivery itself is left to the manual
    checks. Keys are real key events from `wtype`. Window frames and the bar and dock are
-   found in `grim` screenshots by colour (`scripts/lib/png.py`). The apps run with their
+   found in `grim` screenshots by colour (`scripts/lib/png.py`). Large screenshots are taken
+   as PPM, which `png.py` reads without decoding. The apps run with their
    own config folders under `.dev/test-ui-home/`, never the user's.
 4. **Manual checks** in the nested session (`scripts/dev`), using the checklists below. For
    visual changes, add a `grim` screenshot next to the design frame.
@@ -185,3 +195,23 @@ Run `scripts/dev --outputs 2`, then check against `design/Main.dc.html`:
       `scripts/test-ui` for the automated version of this and of the click flow.
 - [ ] Unplugging a monitor (nested: close an output, or `wlr-randr --output X --off`) removes
       its bar and dock without warnings, and they come back when it's plugged in again.
+
+### Desktop (Phase 3)
+
+Run `scripts/dev --outputs 2` and check against `design/Main.dc.html`:
+
+- [ ] Each output shows the wallpaper (`#C5BEA9`) with the sun, and the big clock and date
+      line above the sun's middle, under the bar and dock. Both outputs show it.
+- [ ] The clock shows `HH.mm` in Montserrat ExtraBold. The date line is uppercase, in the
+      date locale's language (Dutch here), widely spaced, under the clock.
+- [ ] At a minute change, only the digits that change roll up: the old one leaves upwards
+      while the new one comes up from below, for about 400 ms. The line stays centred.
+- [ ] Right-clicking the desktop opens labwc's menu. Clicking the desktop takes no focus:
+      the keyboard stays with the window that had it.
+- [ ] A fullscreen window covers the desktop. The clock doesn't roll under it
+      (`scripts/test-ui` checks the state the roll follows).
+- [ ] Changing `desktop.sun.color` or `desktop.sun.visible` in the config changes the sun
+      without a restart.
+- [ ] Unplugging a monitor removes its desktop without warnings, and plugging it in brings
+      it back. `scripts/test-ui` also checks the layout at 1920×1080, 2560×1440 and
+      3840×2160 at scale 1.45.
