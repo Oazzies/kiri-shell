@@ -88,3 +88,33 @@ in the Phase 2 plan.
 The icons are drawn with Qt Quick Shapes from the design's SVG markup (`theme/IconData.js`)
 rather than as SVG images, to save memory (`performance.md`, Phase 2). The shapes match the
 SVG rendering within antialiasing.
+
+## Desktop details (2026-12-06, chosen in Phase 3)
+
+**Decided by the owner:**
+
+- **Placement scales with the screen.** The design's 1920×1080 frame is scaled to fit each
+  screen, keeping its proportions, and centred (`desktop/DesktopLayout.js`). On a 16:9
+  screen that's the design exactly, enlarged: at 2560×1440 the sun is 947 px and the clock
+  299 px. A screen of another shape gets the same composition at the largest size that fits,
+  with wallpaper around it.
+- **Every monitor** shows its own sun, clock and date.
+- **The date line follows the date locale.** It's in the language of `LC_TIME` (Dutch on
+  the owner's machine: "ZONDAG · 06 DECEMBER"). Qt's default locale follows `LANG` and
+  ignores `LC_TIME`, so `services/Time.qml` picks the locale name itself, in the order
+  `LC_ALL`, `LC_TIME`, `LANG`.
+
+**Defaults picked in Phase 3:**
+
+| What | Choice | Why |
+|---|---|---|
+| Clock format | `HH.mm`, with a dot | As the design draws it ("15.12"). The bar's clock keeps `HH:mm`. |
+| Centre line | 5 px right of the frame's middle, for both the sun and the clock | The design's `padding-left: 10px` on the clock row |
+| Clicks on the desktop | Pass through to labwc | labwc opens its root menu on a desktop click. A desktop that took clicks would hide it. |
+| The roll | Only the characters that change roll; the line slides to its new width at the same time | Montserrat's digits differ in width |
+| Roll under fullscreen | Skipped: the characters change at once | Nobody sees it, and a game shouldn't share the GPU with it |
+| Kerning | Each character sits where it would in the whole kerned string | Montserrat kerns pairs such as "7." by up to 15 px. Placing characters by their own widths moved the line visibly. |
+
+The clock matches the design within antialiasing: compared with Firefox's rendering of
+`design/Main.dc.html` at 1920×1080, the ink boxes of the clock, date and sun are within
+1 px, and about 1 % of the clock's pixels differ (glyph edges).
