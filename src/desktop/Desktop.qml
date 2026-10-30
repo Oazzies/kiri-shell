@@ -23,6 +23,9 @@ PanelWindow {
     /// The screen's name, kept for the removal log line: when a monitor goes away, modelData
     /// is already null by the time this window is destroyed.
     property string screenName
+    /// Whether the clock's digits roll on the minute: not while a fullscreen window, such as
+    /// a game, covers this screen, where a roll would be GPU work nobody sees.
+    readonly property bool rolls: !Windows.hasFullscreen(root.modelData)
     /// Where the sun and clock go on this screen, or null before the window has a size.
     readonly property var layout: DesktopLayout.layout(root.width, root.height, {
         "frameWidth": Tokens.desktopFrameWidth,
@@ -48,6 +51,9 @@ PanelWindow {
         root.screenName = root.modelData.name;
         console.info(Log.desktop, "desktop created on " + root.screenName);
     }
+    // Debug level: a fullscreen game toggles it often, and scripts/test-ui turns it on to see
+    // the pause.
+    onRollsChanged: console.debug(Log.desktop, (root.rolls ? "clock roll resumed on " : "clock roll paused on ") + root.screenName)
     Component.onDestruction: console.info(Log.desktop, "desktop removed from " + root.screenName)
 
     anchors {
@@ -78,6 +84,6 @@ PanelWindow {
         clockSize: root.layout?.clockSize ?? 0
         dateSize: root.layout?.dateSize ?? 0
         dateGap: root.layout?.dateGap ?? 0
-        animate: !Windows.hasFullscreen(root.modelData)
+        animate: root.rolls
     }
 }
