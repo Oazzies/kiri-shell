@@ -8,7 +8,7 @@
 # - the window keybinds: Super+arrows through halves, quarters, maximise and minimise;
 # - a fullscreen window covers the bar, dock and desktop, which come back afterwards
 #   (fullscreen is requested over the window-management protocol, as a game's request would
-#   arrive), and the desktop on that output knows, so its clock stops rolling;
+#   arrive), and the desktop on that output pauses its clock's roll (its debug log line);
 # - show desktop (the bar's button and Super+D, sharing one state) minimises every window and
 #   brings the same ones back;
 # - Alt+Tab switches to the other window;
@@ -234,6 +234,8 @@ mkdir -p "$shots" "$app_home"
 # cache and state here instead of the user's home.
 export XDG_CONFIG_HOME="$app_home/config" XDG_CACHE_HOME="$app_home/cache" XDG_STATE_HOME="$app_home/state"
 export GREIGE_DEV_TEST=1
+# The desktop logs its clock roll pausing and resuming at debug level.
+export QT_LOGGING_RULES="greige.desktop.debug=true"
 start_headless_session 2 "$run_dir"
 wait_for_shell_ready "$run_dir" 2 20 || die "shell did not start; see ${run_dir#"$REPO_ROOT"/}/qs.log"
 export WAYLAND_DISPLAY
@@ -332,12 +334,14 @@ ipc setFullscreen org.kde.kwrite true
 expect true "KWrite goes fullscreen" window_field org.kde.kwrite fullscreen
 expect covered "a fullscreen window covers the bar and dock" shell_state "$output"
 expect shown "the other output keeps its bar and dock" shell_state "$other"
-expect true "the desktop under it knows, so its clock doesn't roll" ipc hasFullscreen "$output"
-expect false "the other output's desktop doesn't" ipc hasFullscreen "$other"
+# Counts the desktop's log lines saying its clock roll $1 ("paused" or "resumed") on output $2.
+rolls() { grep -c "greige.desktop: clock roll $1 on $2" "$run_dir/qs.log" || true; }
+expect 1 "the desktop under it pauses its clock's roll" rolls paused "$output"
+expect 0 "the other output's desktop doesn't" rolls paused "$other"
 ipc setFullscreen org.kde.kwrite false
 expect false "and leaves it" window_field org.kde.kwrite fullscreen
 expect shown "they come back when it leaves fullscreen" shell_state "$output"
-expect false "and the desktop's clock rolls again" ipc hasFullscreen "$output"
+expect 1 "and the desktop's clock rolls again" rolls resumed "$output"
 
 # Show desktop, with a second app.
 ipc click org.kde.kate
