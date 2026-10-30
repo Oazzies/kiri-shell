@@ -281,6 +281,13 @@ Singleton {
     /// Gap between the big clock and the date line.
     readonly property int desktopDateGap: 6
 
+    // Popups (design/Popups.dc.html; placement from the notification in design/Launcher.dc.html,
+    // which sits 38 px from the top under the 26 px bar and 16 px from the right edge).
+    /// Gap between the bar and a popup or notification under it.
+    readonly property int popupOffset: 12
+    /// Least distance between a popup and the screen's side edges.
+    readonly property int popupEdgeMargin: 16
+
     // Icons (design/Icons.dc.html).
 
     /// Grid of app, place and file icons; their drawings use this viewBox.
@@ -334,6 +341,8 @@ Singleton {
     readonly property int tooltipDelay: 500
     /// Popups drop this far from their bar on entry.
     readonly property int motionPopupDrop: 8
+    /// Popups rise this far as they close (the "Popup from top bar" example's exit).
+    readonly property int motionPopupLift: 4
     /// Notifications slide in this far from the right.
     readonly property int motionNotificationSlide: 24
     /// Smallest scale used by entry animations.
