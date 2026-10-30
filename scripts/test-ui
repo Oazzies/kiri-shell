@@ -394,7 +394,9 @@ if command -v wlr-randr >/dev/null 2>&1; then
 	for mode in 1920x1080@1 2560x1440@1 3840x2160@1.45; do
 		size="${mode%@*}" scale="${mode#*@}"
 		wlr-randr --output HEADLESS-1 --custom-mode "$size" --scale "$scale"
-		read -r lw lh <<<"$(python3 -I -c 'import sys; w, h = map(int, sys.argv[1].split("x")); s = float(sys.argv[2]); print(round(w / s), round(h / s))' "$size" "$scale")"
+		# The logical size as wlroots works it out, truncated: 3840x2160 at 1.45 is 2648x1489
+		# (a 4K screenshot then comes out 2159 px tall).
+		read -r lw lh <<<"$(python3 -I -c 'import sys; w, h = map(int, sys.argv[1].split("x")); s = float(sys.argv[2]); print(int(w / s), int(h / s))' "$size" "$scale")"
 		expect ok "the desktop at $size, scale $scale, matches the layout" desktop_matches HEADLESS-1 "$lw" "$lh" "$scale"
 	done
 else
