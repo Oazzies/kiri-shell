@@ -48,11 +48,11 @@ TestCase {
     }
 
     function test_ownerScaled4k() {
-        // 3840×2160 at scale 1.45, as the compositor reports it: 2649×1490 logical (rounded).
-        const l = DesktopLayout.layout(2649, 1490, design);
-        near(l.scale, Math.min(2649 / 1920, 1490 / 1080), "scale");
-        verify(Math.abs(l.sunSize - 980) < 1, "sun about 980 px: " + l.sunSize);
-        verify(Math.abs(l.centreX - (2649 / 2 + 5 * l.scale)) < 1e-6, "centre");
+        // 3840×2160 at scale 1.45, as wlroots reports it: 2648×1489 logical (truncated).
+        const l = DesktopLayout.layout(2648, 1489, design);
+        near(l.scale, Math.min(2648 / 1920, 1489 / 1080), "scale");
+        verify(Math.abs(l.sunSize - 979) < 1, "sun about 979 px: " + l.sunSize);
+        verify(Math.abs(l.centreX - (2648 / 2 + 5 * l.scale)) < 1e-6, "centre");
     }
 
     function test_testSession720p() {
