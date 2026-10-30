@@ -188,8 +188,11 @@ print(" ".join(str(round(v * scale)) for v in box + [cx, ct, ct + size * k]))' \
 # Checks the desktop on output $1, of logical size $2 x $3 at scale $4, against the layout:
 # the sun's sides and bottom within 1 px, measured where each edge is halfway between the
 # wallpaper and sun colours (its top may sit under the clock's digits), the
-# clock's ink inside its line-height block and centred on the sun within 3 px per unit of
-# scale, and wallpaper in the bottom-right corner. Prints "ok" or what's wrong.
+# clock's ink inside its line-height block and centred on the sun within 5 % of the font
+# size, and wallpaper in the bottom-right corner. Prints "ok" or what's wrong. The clock
+# centres its glyphs' advances, as CSS does, and the ink is off that centre by half the
+# difference between the first glyph's left bearing and the last one's right bearing: up to
+# 0.04 em in Montserrat ExtraBold ("0" and "1"), depending on the time.
 desktop_matches() {
 	local sx0 sy0 sx1 sy1 cx ct cb sun ink corner
 	read -r sx0 sy0 sx1 sy1 cx ct cb <<<"$(desktop_layout "$2" "$3" "$4")"
@@ -199,21 +202,21 @@ desktop_matches() {
 	ink="$(png bbox "$shots/desktop-$1.ppm" "$CLOCK" $((sx0 - 8)) "$ct" $((sx1 + 8)) $((cb - 1)))"
 	corner="$(png pixel "$shots/desktop-$1.ppm" $((sx1 + 8)) $((sy1 + 4)))"
 	python3 -I -c 'import sys
-want = list(map(int, sys.argv[1:8])); scale = float(sys.argv[8])
-sun, ink, corner, wallpaper = sys.argv[9:13]
+want = list(map(int, sys.argv[1:8]))
+sun, ink, corner, wallpaper = sys.argv[8:12]
 if sun == "none": sys.exit(print("no sun"))
 if ink == "none": sys.exit(print("no clock ink"))
 sx0, _, sx1, sy1 = map(int, sun.split()); ix0, iy0, ix1, iy1 = map(int, ink.split())
 problems = []
 if max(abs(sx0 - want[0]), abs(sx1 + 1 - want[2]), abs(sy1 + 1 - want[3])) > 1:
     problems.append(f"sun {sun}, want {want[0]} {want[1]} {want[2] - 1} {want[3] - 1}")
-if abs((ix0 + ix1 + 1) / 2 - want[4]) > 3 * scale:
+if abs((ix0 + ix1 + 1) / 2 - want[4]) > 0.05 * (want[6] - want[5]):
     problems.append(f"clock ink {ink} not centred on {want[4]}")
 if iy0 <= want[5] or iy1 >= want[6] - 1:
     problems.append(f"clock ink {ink} touches its block {want[5]}..{want[6]}")
 if corner != wallpaper:
     problems.append(f"corner {corner}, want wallpaper {wallpaper}")
-print("; ".join(problems) or "ok")' "$sx0" "$sy0" "$sx1" "$sy1" "$cx" "$ct" "$cb" "$4" "$sun" "$ink" "$corner" "$WALLPAPER"
+print("; ".join(problems) or "ok")' "$sx0" "$sy0" "$sx1" "$sy1" "$cx" "$ct" "$cb" "$sun" "$ink" "$corner" "$WALLPAPER"
 }
 # Prints the colour at the middle of the sun's lower half on HEADLESS-1, below the clock.
 sun_colour() {
