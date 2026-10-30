@@ -113,6 +113,7 @@ SVG rendering within antialiasing.
 | Clicks on the desktop | Pass through to labwc | labwc opens its root menu on a desktop click. A desktop that took clicks would hide it. |
 | The roll | Only the characters that change roll; the line slides to its new width at the same time | Montserrat's digits differ in width |
 | Roll under fullscreen | Skipped: the characters change at once | Nobody sees it, and a game shouldn't share the GPU with it |
+| A missing display font | Qt draws the nearest font; the log gets one warning per session naming the missing faces (`services/Fonts.qml`) | Fail soft |
 | Kerning | Each character sits where it would in the whole kerned string | Montserrat kerns pairs such as "7." by up to 15 px. Placing characters by their own widths moved the line visibly. |
 
 The clock matches the design within antialiasing: compared with Firefox's rendering of
