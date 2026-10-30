@@ -38,8 +38,9 @@ layers:
    - the window keybinds: Super+arrows through halves and quarters, maximise, un-maximise
      back to the quarter, minimise, and the dock bringing a minimised window back;
    - a fullscreen window covers the bar and dock on its output and not on the other, and
-     both come back afterwards. The desktop on that output sees the fullscreen window (its
-     clock stops rolling) and the other doesn't;
+     both come back afterwards. The desktop on that output pauses its clock's roll and the
+     other doesn't, seen in the desktop's own debug log lines (the test turns on
+     `greige.desktop.debug`), and it resumes afterwards;
    - show desktop minimises KWrite and Kate and brings back the same windows, with Kate
      focused again;
    - Alt+Tab switches windows;
@@ -48,7 +49,8 @@ layers:
    - the desktop's layout at 1920×1080, 2560×1440 and 3840×2160 at scale 1.45: the sun's
      edges within 1 px of the design's numbers scaled (measured halfway between the sun and
      wallpaper colours, since a fractional scale softens edges), and the clock centred on
-     the sun inside its line-height block;
+     the sun inside its line-height block. The centre allows 5 % of the font size, because
+     the ink is off the advance centre by up to 0.04 em, depending on the digits;
    - the last two are skipped, with a note, if `wlr-randr` isn't installed;
    - the log stays free of warnings.
 
@@ -209,9 +211,12 @@ Run `scripts/dev --outputs 2` and check against `design/Main.dc.html`:
 - [ ] Right-clicking the desktop opens labwc's menu. Clicking the desktop takes no focus:
       the keyboard stays with the window that had it.
 - [ ] A fullscreen window covers the desktop. The clock doesn't roll under it
-      (`scripts/test-ui` checks the state the roll follows).
+      (`scripts/test-ui` checks the desktop's pause and resume log lines).
 - [ ] Changing `desktop.sun.color` or `desktop.sun.visible` in the config changes the sun
       without a restart.
+- [ ] Without Montserrat ExtraBold or Bold (test by setting `fontDisplay` to a missing family
+      in a scratch copy), the log has one `greige.services.fonts` warning naming the
+      missing faces, however many screens there are.
 - [ ] Unplugging a monitor removes its desktop without warnings, and plugging it in brings
       it back. `scripts/test-ui` also checks the layout at 1920×1080, 2560×1440 and
       3840×2160 at scale 1.45.
