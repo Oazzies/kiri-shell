@@ -52,8 +52,12 @@ PanelWindow {
         console.info(Log.desktop, "desktop created on " + root.screenName);
     }
     // Debug level: a fullscreen game toggles it often, and scripts/test-ui turns it on to see
-    // the pause.
-    onRollsChanged: console.debug(Log.desktop, (root.rolls ? "clock roll resumed on " : "clock roll paused on ") + root.screenName)
+    // the pause. The property's first value arrives before Component.onCompleted names the
+    // screen, and isn't a change worth logging.
+    onRollsChanged: {
+        if (root.screenName !== "")
+            console.debug(Log.desktop, (root.rolls ? "clock roll resumed on " : "clock roll paused on ") + root.screenName);
+    }
     Component.onDestruction: console.info(Log.desktop, "desktop removed from " + root.screenName)
 
     anchors {
