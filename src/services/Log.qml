@@ -40,6 +40,12 @@ Singleton {
         defaultLogLevel: LoggingCategory.Info
     }
 
+    /// The popups: which one is open, and on which screen.
+    readonly property LoggingCategory popups: LoggingCategory {
+        name: "greige.popups"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
     /// The shared controls in components/.
     readonly property LoggingCategory components: LoggingCategory {
         name: "greige.components"

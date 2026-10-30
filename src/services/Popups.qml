@@ -1,0 +1,96 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+
+// Popups: which bar popup is open, on which screen, and under which point of the bar. Only
+// one is open at a time. Bar buttons ask for one with toggle(); the popup surfaces
+// (components/PopupSurface.qml) show what this says. While a popup is open it holds the
+// keyboard, so every way of closing it comes through here: Escape, a click outside, another
+// popup, labwc's Super+Escape (`qs ipc call popups close`), a fullscreen window appearing on
+// its screen, or its screen going away.
+Singleton {
+    id: root
+
+    /// The open popup's name, such as "calendar", or "" when none is open.
+    readonly property string current: root.openName
+    /// A popup playing its closing animation, or "". Its surface stays loaded until then.
+    readonly property string leaving: root.leavingName
+    /// The screen the open popup is on, or null.
+    readonly property ShellScreen screen: root.openScreen
+    /// Where on that screen the popup centres, in logical pixels from its left edge: the
+    /// middle of the bar button that opened it.
+    readonly property real anchorX: root.openAnchorX
+
+    // Kept separately so the public properties above stay read-only.
+    property string openName: ""
+    property string leavingName: ""
+    property ShellScreen openScreen: null
+    property real openAnchorX: 0
+
+    // A fullscreen window, such as a game, closes the popup on its screen: nothing the shell
+    // draws may cover one, and the popup holds the keyboard the game needs.
+    readonly property bool fullscreenUnder: root.openScreen !== null && Windows.hasFullscreen(root.openScreen)
+    // The popup's screen still exists; a monitor unplugged while its popup is open closes it.
+    readonly property bool screenPresent: root.openScreen !== null && Quickshell.screens.some(s => s.name === root.openScreen.name)
+
+    /// Returns true while `name`'s surface should exist: open, or playing its closing animation.
+    function loaded(name: string): bool {
+        return root.openName === name || root.leavingName === name;
+    }
+
+    /// Opens popup `name` on `screen`, centred under `anchorX`, or closes it if it's already
+    /// open there. Another open popup closes first.
+    function toggle(name: string, screen: ShellScreen, anchorX: real): void {
+        if (root.openName === name && root.openScreen?.name === screen?.name) {
+            root.close();
+            return;
+        }
+        root.open(name, screen, anchorX);
+    }
+
+    /// Opens popup `name` on `screen`, centred under `anchorX`. Another open popup closes first.
+    function open(name: string, screen: ShellScreen, anchorX: real): void {
+        if (!screen) {
+            console.warn(Log.popups, "can't open " + name + " without a screen");
+            return;
+        }
+        if (root.openName !== "" && root.openName !== name)
+            root.leavingName = root.openName;
+        else if (root.leavingName === name)
+            root.leavingName = "";
+        root.openScreen = screen;
+        root.openAnchorX = anchorX;
+        root.openName = name;
+        console.info(Log.popups, name + " opened on " + screen.name);
+    }
+
+    /// Closes the open popup, if any. It plays its closing animation, then unloads.
+    function close(): void {
+        if (root.openName === "")
+            return;
+        console.info(Log.popups, root.openName + " closed");
+        root.leavingName = root.openName;
+        root.openName = "";
+    }
+
+    /// Called by a popup surface when its closing animation has finished.
+    function finishedLeaving(name: string): void {
+        if (root.leavingName === name)
+            root.leavingName = "";
+    }
+
+    onFullscreenUnderChanged: {
+        if (root.fullscreenUnder)
+            root.close();
+    }
+    onScreenPresentChanged: {
+        if (!root.screenPresent && root.openName !== "") {
+            console.info(Log.popups, root.openName + " closed: its screen was removed");
+            // No surface is left to finish an animation on a removed screen.
+            root.openName = "";
+            root.leavingName = "";
+            root.openScreen = null;
+        }
+    }
+}
