@@ -259,9 +259,15 @@ fi
 expect ok "the desktop on HEADLESS-1 matches the layout" desktop_matches HEADLESS-1 "$OUT_W" "$OUT_H" 1
 expect ok "and on HEADLESS-2" desktop_matches HEADLESS-2 "$OUT_W" "$OUT_H" 1
 config="$run_dir/no-config.json"
-printf '{ "version": 1, "desktop": { "sun": { "color": "%s" } } }\n' "$OTHER_SUN" >"$config"
+# Writes $1 as the config in one step: the shell watches the file, and a write in place could
+# be read while it's still empty, which the shell rightly warns about.
+write_config() {
+	printf '%s\n' "$1" >"$config.tmp"
+	mv -f "$config.tmp" "$config"
+}
+write_config "{ \"version\": 1, \"desktop\": { \"sun\": { \"color\": \"$OTHER_SUN\" } } }"
 expect "$OTHER_SUN" "a sun colour in the config shows live" sun_colour
-printf '{ "version": 1, "desktop": { "sun": { "visible": false } } }\n' >"$config"
+write_config '{ "version": 1, "desktop": { "sun": { "visible": false } } }'
 expect "$WALLPAPER" "hiding the sun in the config shows the wallpaper there" sun_colour
 rm -f "$config"
 expect "$SUN" "removing the config brings back the default sun" sun_colour
