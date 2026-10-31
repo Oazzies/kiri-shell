@@ -3,7 +3,8 @@ import qs.theme
 
 // IconButton: the square outlined button from design/Controls.dc.html, holding one icon of
 // Greige's set. Used where a toolbar or popup needs an action without a label; its name for
-// screen readers and its tooltip come from `label`.
+// screen readers and its tooltip come from `label`. The plain look has no border and only
+// shows its background on hover, as the calendar's month buttons in design/Popups.dc.html.
 Rectangle {
     id: root
 
@@ -13,6 +14,10 @@ Rectangle {
     property string label
     /// True while the pointer is over the button.
     readonly property bool hovered: mouse.containsMouse
+    /// True for the plain look: no border, a background only on hover.
+    property bool plain: false
+    /// Size of the icon inside.
+    property int iconSize: Tokens.controlIconSize
 
     /// Emitted when the button is clicked, or activated with Enter or Space.
     signal clicked
@@ -20,9 +25,13 @@ Rectangle {
     implicitWidth: Tokens.controlHeight
     implicitHeight: Tokens.controlHeight
     radius: Tokens.radiusControl
-    border.width: Tokens.borderWidth
+    border.width: root.plain ? 0 : Tokens.borderWidth
     border.color: Tokens.border
-    color: root.hovered && root.enabled ? Tokens.hover : Tokens.popup
+    color: {
+        if (root.plain)
+            return root.hovered && root.enabled ? Tokens.hoverOnPopup : Tokens.hoverClear;
+        return root.hovered && root.enabled ? Tokens.hover : Tokens.popup;
+    }
     activeFocusOnTab: root.enabled
     Accessible.role: Accessible.Button
     Accessible.name: root.label
@@ -39,11 +48,12 @@ Rectangle {
 
     Icon {
         anchors.centerIn: parent
-        width: Tokens.controlIconSize
-        height: Tokens.controlIconSize
+        width: root.iconSize
+        height: root.iconSize
         name: root.icon
         color: root.enabled ? Tokens.ink : Tokens.controlDisabledText
-        surface: root.color
+        // The colour behind the icon as it shows over a popup, mid-fade included.
+        surface: Qt.tint(Tokens.popup, root.color)
     }
 
     FocusRing {
