@@ -332,6 +332,36 @@ Singleton {
     readonly property int notificationListGap: 10
     /// Space left and right of the history's header.
     readonly property int notificationHeaderPaddingX: 4
+    /// Space above and below the "Clear all" label.
+    readonly property int notificationClearPaddingY: 6
+    /// Space left and right of the "Clear all" label.
+    readonly property int notificationClearPaddingX: 10
+
+    // Calendar popup (design/Popups.dc.html).
+    /// Width of the calendar card.
+    readonly property int calendarWidth: 340
+    /// Space inside the calendar card.
+    readonly property int calendarPadding: 20
+    /// Gap between the notification history and the calendar card.
+    readonly property int calendarColumnGap: 48
+    /// Space above the date line, under the clock.
+    readonly property int calendarDateTop: 6
+    /// Space under the date line, above the month.
+    readonly property int calendarDateBottom: 18
+    /// Space under the month heading, above the weekday heads.
+    readonly property int calendarMonthBottom: 6
+    /// The previous and next month buttons.
+    readonly property int calendarNavSize: 32
+    /// The chevron inside a month button.
+    readonly property int calendarNavIconSize: 14
+    /// Gap between the two month buttons.
+    readonly property int calendarNavGap: 2
+    /// Height of the weekday heads row.
+    readonly property int calendarHeadHeight: 28
+    /// A day's circle; today's is filled.
+    readonly property int calendarDaySize: 36
+    /// Gap between the rows of days.
+    readonly property int calendarRowGap: 2
 
     // Icons (design/Icons.dc.html).
 
