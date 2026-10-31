@@ -288,6 +288,14 @@ Singleton {
     /// Least distance between a popup and the screen's side edges.
     readonly property int popupEdgeMargin: 16
 
+    // Notifications: behaviour the design implies but doesn't number.
+    /// How long a toast stays when its sender leaves it to the server.
+    readonly property int notificationToastDuration: 5000
+    /// The most toasts on screen at once; older ones wait in the history.
+    readonly property int notificationToastLimit: 3
+    /// The most notifications the history keeps; older ones expire.
+    readonly property int notificationHistoryLimit: 50
+
     // Icons (design/Icons.dc.html).
 
     /// Grid of app, place and file icons; their drawings use this viewBox.
