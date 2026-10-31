@@ -28,6 +28,9 @@ PanelWindow {
     /// Where the content centres, kept from when the popup opened: while it closes, the
     /// service may already describe the next popup.
     property real placedX: Popups.anchorX
+    /// The point along the content's width that hangs under the anchor: its middle, unless a
+    /// popup keeps one part under its button while another grows beside it.
+    property real anchorPoint: body.width / 2
     /// How far the content sits above its resting place, for the entry and exit motion.
     property real slide: -Tokens.motionPopupDrop
 
@@ -79,7 +82,7 @@ PanelWindow {
     Item {
         id: body
 
-        x: Math.max(Tokens.popupEdgeMargin, Math.min(root.placedX - body.width / 2, root.width - body.width - Tokens.popupEdgeMargin))
+        x: Math.max(Tokens.popupEdgeMargin, Math.min(root.placedX - root.anchorPoint, root.width - body.width - Tokens.popupEdgeMargin))
         y: Tokens.popupOffset + root.slide
         width: body.childrenRect.width
         height: body.childrenRect.height
