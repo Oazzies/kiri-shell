@@ -40,6 +40,13 @@ Singleton {
         defaultLogLevel: LoggingCategory.Info
     }
 
+    /// The notification server. Only counts and app names are logged, never what a
+    /// notification says.
+    readonly property LoggingCategory notifications: LoggingCategory {
+        name: "greige.services.notifications"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
     /// The popups: which one is open, and on which screen.
     readonly property LoggingCategory popups: LoggingCategory {
         name: "greige.popups"
