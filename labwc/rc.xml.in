@@ -119,6 +119,14 @@
       <action name="Execute" command="qs ipc call launcher toggle" />
     </keybind>
     <!--
+      Super+Escape: close the shell's open popup. A popup holds the keyboard while it's open,
+      and compositor keybinds still work then, so this is the way out if one ever failed to
+      close on Escape or a click outside (tested by scripts/test-ui).
+    -->
+    <keybind key="W-Escape">
+      <action name="Execute" command="qs ipc call popups close" />
+    </keybind>
+    <!--
       Super+D: show the desktop through the shell, so the key and the bar's button share one
       state. labwc's own ToggleShowDesktop would keep a second one.
     -->
