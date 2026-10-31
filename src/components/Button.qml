@@ -25,6 +25,8 @@ Rectangle {
     readonly property bool hovered: mouse.containsMouse
     /// Space left and right of the label. Notification cards use a narrower one.
     property int paddingX: Tokens.buttonPaddingX
+    /// The label's natural height, for buttons sized by padding rather than the control height.
+    readonly property real labelHeight: label.implicitHeight
 
     readonly property bool outlined: !root.enabled || root.kind === Button.Secondary
 
