@@ -81,15 +81,15 @@ function capHistory(entries, limit) {
 }
 
 /**
- * Groups history `entries` (newest first, each with an `appName`) by app: a list of
- * { appName, entries }, the app with the newest notification first, each group's entries
- * newest first. Entries without an app name group under "".
+ * Groups history `entries` (newest first) by app: a list of { appName, entries }, the app
+ * with the newest notification first, each group's entries newest first. `appNameOf` returns
+ * an entry's app name; entries without one group under "".
  */
-function group(entries) {
+function group(entries, appNameOf) {
     const groups = [];
     const byApp = {};
     for (const e of entries) {
-        const app = e.appName ?? "";
+        const app = appNameOf(e) ?? "";
         if (!Object.prototype.hasOwnProperty.call(byApp, app)) {
             byApp[app] = {
                 "appName": app,

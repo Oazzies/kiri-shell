@@ -84,7 +84,7 @@ TestCase {
             {
                 "id": 2
             }
-        ]);
+        ], e => e.appName);
         compare(groups.map(g => g.appName), ["Firefox", "Steam", ""]);
         compare(groups[0].entries.map(e => e.id), [5, 3]);
         compare(groups[2].entries.map(e => e.id), [2]);
