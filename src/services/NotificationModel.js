@@ -101,3 +101,22 @@ function group(entries) {
     }
     return groups;
 }
+
+/**
+ * Returns the name of Greige's icon for a notification's sender when it's one of the pinned
+ * apps, or "". `pinned` is the dock's list of { app, icon }. The sender is matched by its
+ * desktop entry and its app name, ignoring case and a reverse-DNS prefix, so the app name
+ * "KWrite" matches the pinned "org.kde.kwrite".
+ */
+function slotIcon(pinned, desktopEntry, appName) {
+    const lower = v => String(v ?? "").toLowerCase();
+    const last = v => lower(v).split(".").pop();
+    const wanted = [desktopEntry, appName].map(lower).filter(v => v !== "");
+    for (const p of pinned) {
+        if (!p.icon)
+            continue;
+        if (wanted.some(w => w === lower(p.app) || last(w) === last(p.app)))
+            return p.icon;
+    }
+    return "";
+}

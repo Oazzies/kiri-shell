@@ -90,5 +90,36 @@ TestCase {
         compare(groups[2].entries.map(e => e.id), [2]);
     }
 
+    readonly property var pinned: [
+        {
+            "app": "org.kde.kwrite",
+            "icon": "notes"
+        },
+        {
+            "app": "firefox",
+            "icon": "browser"
+        },
+        {
+            "app": "steam",
+            "icon": null
+        }
+    ]
+
+    function test_slotIconByDesktopEntry() {
+        compare(NotificationModel.slotIcon(pinned, "org.kde.kwrite", ""), "notes");
+        compare(NotificationModel.slotIcon(pinned, "firefox", "Mozilla Firefox"), "browser");
+    }
+
+    function test_slotIconByAppName() {
+        compare(NotificationModel.slotIcon(pinned, "", "KWrite"), "notes");
+        compare(NotificationModel.slotIcon(pinned, undefined, "Firefox"), "browser");
+    }
+
+    function test_slotIconNone() {
+        compare(NotificationModel.slotIcon(pinned, "", "Discord"), "", "not pinned");
+        compare(NotificationModel.slotIcon(pinned, "steam", "Steam"), "", "pinned without a Greige icon");
+        compare(NotificationModel.slotIcon(pinned, "", ""), "", "nothing to match");
+    }
+
     name: "NotificationModel"
 }

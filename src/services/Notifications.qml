@@ -40,6 +40,61 @@ Singleton {
         return NotificationModel.toastDuration(n.expireTimeout, n.urgency === NotificationUrgency.Critical, Tokens.notificationToastDuration);
     }
 
+    /// Returns how to draw `entry`'s icon: { image } with a URL for the sender's picture or
+    /// theme icon, or { icon } with the name of one of Greige's icons. A pinned app gets its
+    /// Greige icon, as in the dock.
+    function iconFor(entry: var): var {
+        const n = entry.notification;
+        if (n.image !== "")
+            return {
+                "image": n.image
+            };
+        const slot = NotificationModel.slotIcon(Apps.pinned, n.desktopEntry, n.appName);
+        if (slot !== "")
+            return {
+                "icon": slot
+            };
+        const name = n.appIcon;
+        if (name.startsWith("/"))
+            return {
+                "image": "file://" + name
+            };
+        if (name.includes("://"))
+            return {
+                "image": name
+            };
+        if (name !== "" && Quickshell.hasThemeIcon(name))
+            return {
+                "image": Quickshell.iconPath(name)
+            };
+        return {
+            "icon": "app"
+        };
+    }
+
+    /// Returns `entry`'s progress from 0 to 1, from the notification's "value" hint (a
+    /// download, for example), or -1 without one.
+    function progressOf(entry: var): real {
+        const value = entry.notification.hints?.value;
+        return typeof value === "number" ? Math.max(0, Math.min(100, value)) / 100 : -1;
+    }
+
+    /// Returns how long ago `entry` arrived, as its card shows it ("2 min"). Updates with
+    /// the minute when used in a binding.
+    function ago(entry: var): string {
+        return NotificationModel.relativeTime(entry.time, Time.now, Time.dateLocale);
+    }
+
+    /// Returns the action a click on `entry`'s card runs (the "default" action), or null.
+    function defaultAction(entry: var): NotificationAction {
+        return entry.notification.actions.find(a => a.identifier === "default") ?? null;
+    }
+
+    /// Returns `entry`'s actions that get a button: every action but the default one.
+    function buttonActions(entry: var): list<NotificationAction> {
+        return entry.notification.actions.filter(a => a.identifier !== "default");
+    }
+
     /// Takes the toast of `entry` off the screen; the notification stays in the history,
     /// unless its sender marked it transient.
     function endToast(entry: var): void {
