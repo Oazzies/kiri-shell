@@ -147,6 +147,18 @@ const ICONS = {
         "w": 12,
         "h": 12,
         "body": '<path d="M1.5 4h9L6 9z" fill="@fg@"/>'
+    },
+
+    // Calendar month buttons (16 grid), design/Popups.dc.html.
+    "chevronLeft": {
+        "w": 16,
+        "h": 16,
+        "body": '<path d="M10.5 2.5L5 8l5.5 5.5z" fill="@fg@"/>'
+    },
+    "chevronRight": {
+        "w": 16,
+        "h": 16,
+        "body": '<path d="M5.5 2.5L11 8l-5.5 5.5z" fill="@fg@"/>'
     }
 };
 
