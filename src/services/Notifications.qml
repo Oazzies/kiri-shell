@@ -33,10 +33,15 @@ Singleton {
     // Notifications that arrived during the automatic quiet time, oldest first.
     property var held: []
 
+    // A notification is destroyed once closed, and bindings on a card can run once more
+    // before the card goes, so the functions below read it through `?.`.
+
     /// Returns how long the toast of `entry` stays, in milliseconds, or 0 for "until
     /// dismissed".
     function toastDuration(entry: var): int {
         const n = entry.notification;
+        if (!n)
+            return 0;
         return NotificationModel.toastDuration(n.expireTimeout, n.urgency === NotificationUrgency.Critical, Tokens.notificationToastDuration);
     }
 
@@ -45,6 +50,10 @@ Singleton {
     /// Greige icon, as in the dock.
     function iconFor(entry: var): var {
         const n = entry.notification;
+        if (!n)
+            return {
+                "icon": "app"
+            };
         if (n.image !== "")
             return {
                 "image": n.image
@@ -75,7 +84,7 @@ Singleton {
     /// Returns `entry`'s progress from 0 to 1, from the notification's "value" hint (a
     /// download, for example), or -1 without one.
     function progressOf(entry: var): real {
-        const value = entry.notification.hints?.value;
+        const value = entry.notification?.hints?.value;
         return typeof value === "number" ? Math.max(0, Math.min(100, value)) / 100 : -1;
     }
 
@@ -87,33 +96,33 @@ Singleton {
 
     /// Returns the action a click on `entry`'s card runs (the "default" action), or null.
     function defaultAction(entry: var): NotificationAction {
-        return entry.notification.actions.find(a => a.identifier === "default") ?? null;
+        return entry.notification?.actions.find(a => a.identifier === "default") ?? null;
     }
 
     /// Returns `entry`'s actions that get a button: every action but the default one.
     function buttonActions(entry: var): list<NotificationAction> {
-        return entry.notification.actions.filter(a => a.identifier !== "default");
+        return entry.notification?.actions.filter(a => a.identifier !== "default") ?? [];
     }
 
     /// Takes the toast of `entry` off the screen; the notification stays in the history,
     /// unless its sender marked it transient.
     function endToast(entry: var): void {
         root.toastEntries = root.toastEntries.filter(e => e.id !== entry.id);
-        if (entry.notification.transient)
+        if (entry.notification?.transient)
             entry.notification.expire();
     }
 
-    /// Runs `entry`'s action `action` (one of its notification's actions) and closes the
-    /// notification, as the notification protocol expects of a clicked action.
+    /// Runs `entry`'s action `action` (one of its notification's actions). Quickshell then
+    /// dismisses the notification unless its sender marked it resident (v0.3.2 docs,
+    /// NotificationAction.invoke).
     function invoke(entry: var, action: NotificationAction): void {
+        console.debug(Log.notifications, "action run for " + entry.notification?.appName);
         action.invoke();
-        if (!entry.notification.resident)
-            entry.notification.dismiss();
     }
 
     /// Dismisses `entry`: off the screen and out of the history.
     function dismiss(entry: var): void {
-        entry.notification.dismiss();
+        entry.notification?.dismiss();
     }
 
     /// Dismisses every notification in the history.

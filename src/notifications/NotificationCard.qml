@@ -101,7 +101,7 @@ Rectangle {
                     id: title
 
                     width: parent.width - (time.visible ? time.implicitWidth + Tokens.buttonGap : 0)
-                    text: root.entry.notification.summary
+                    text: root.entry.notification?.summary ?? ""
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
                     color: Tokens.text
@@ -128,7 +128,7 @@ Rectangle {
 
                 width: lines.width
                 visible: body.text !== ""
-                text: root.entry.notification.body
+                text: root.entry.notification?.body ?? ""
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 maximumLineCount: root.toast ? 1 : Tokens.notificationBodyLines
@@ -167,7 +167,7 @@ Rectangle {
                         required property int index
 
                         kind: index === 0 ? Button.Primary : Button.Secondary
-                        text: modelData.text
+                        text: modelData?.text ?? ""
                         implicitHeight: Tokens.notificationButtonHeight
                         paddingX: Tokens.notificationButtonPaddingX
                         onClicked: {
