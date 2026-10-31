@@ -44,6 +44,7 @@ PanelWindow {
 
     ClockButton {
         anchors.centerIn: parent
+        screen: root.modelData
     }
 
     StatusArea {
