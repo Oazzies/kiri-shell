@@ -23,6 +23,8 @@ Rectangle {
     property int kind: Button.Secondary
     /// True while the pointer is over the button.
     readonly property bool hovered: mouse.containsMouse
+    /// Space left and right of the label. Notification cards use a narrower one.
+    property int paddingX: Tokens.buttonPaddingX
 
     readonly property bool outlined: !root.enabled || root.kind === Button.Secondary
 
@@ -30,7 +32,7 @@ Rectangle {
     signal clicked
 
     implicitHeight: Tokens.controlHeight
-    implicitWidth: label.implicitWidth + 2 * Tokens.buttonPaddingX
+    implicitWidth: label.implicitWidth + 2 * root.paddingX
     radius: Tokens.radiusControl
     border.width: root.outlined ? Tokens.borderWidth : 0
     border.color: Tokens.border
