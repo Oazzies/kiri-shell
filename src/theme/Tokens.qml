@@ -296,6 +296,43 @@ Singleton {
     /// The most notifications the history keeps; older ones expire.
     readonly property int notificationHistoryLimit: 50
 
+    // Notification cards (design/Popups.dc.html) and toasts (the notification in
+    // design/Launcher.dc.html).
+    /// Width of the notification history column.
+    readonly property int notificationWidth: 400
+    /// Width of a toast.
+    readonly property int toastWidth: 380
+    /// Space inside a card.
+    readonly property int notificationPadding: 14
+    /// App icon on a history card.
+    readonly property int notificationIconSize: 40
+    /// App icon on a toast.
+    readonly property int toastIconSize: 36
+    /// Gap between a history card's icon and its text.
+    readonly property int notificationIconGap: 14
+    /// Gap between a toast's icon and its text.
+    readonly property int toastIconGap: 12
+    /// Gap between the lines of a history card's text.
+    readonly property int notificationTextGap: 4
+    /// Gap between the lines of a toast's text.
+    readonly property int toastTextGap: 2
+    /// Line height of a card's body text, as a multiple of its size.
+    readonly property real notificationBodyLineHeight: 1.45
+    /// The most lines of body text a card shows.
+    readonly property int notificationBodyLines: 4
+    /// Extra space above a card's action buttons.
+    readonly property int notificationActionsTop: 8
+    /// Height of a card's action buttons.
+    readonly property int notificationButtonHeight: 34
+    /// Space left and right of a card button's label.
+    readonly property int notificationButtonPaddingX: 14
+    /// Height of a card's progress bar.
+    readonly property int notificationProgressHeight: 4
+    /// Gap between cards in a list, and between the history's header and its first card.
+    readonly property int notificationListGap: 10
+    /// Space left and right of the history's header.
+    readonly property int notificationHeaderPaddingX: 4
+
     // Icons (design/Icons.dc.html).
 
     /// Grid of app, place and file icons; their drawings use this viewBox.
