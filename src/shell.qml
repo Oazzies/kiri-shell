@@ -8,13 +8,15 @@ import qs.desktop
 import qs.dev
 import qs.dock
 import qs.launcher
+import qs.notifications
 import qs.popups
 import qs.services
 
 // shell.qml: Greige's entry point (`qs -p src`). It creates a desktop, a top bar and a dock
 // per screen, and windows follow monitors as they're added and removed. It also starts the
 // config service and the IPC entry points for the launcher and popups, and puts a click
-// catcher on the other screens while a popup is open. In development, GREIGE_DEV_GALLERY=1
+// catcher on the other screens while a popup is open, and the notification toasts (which
+// start the notification server). In development, GREIGE_DEV_GALLERY=1
 // also opens the controls gallery, and GREIGE_DEV_TEST=1 the IPC hooks scripts/test-ui
 // drives the shell with.
 ShellRoot {
@@ -29,6 +31,9 @@ ShellRoot {
     ShowDesktopIpc {}
 
     PopupsIpc {}
+
+    // Using the notification service starts Greige's notification server.
+    Toasts {}
 
     // Created only on request, so a normal session never loads the gallery's code.
     LazyLoader {
