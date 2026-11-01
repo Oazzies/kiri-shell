@@ -75,14 +75,16 @@ IpcHandler {
             Notifications.invoke(entry, Notifications.buttonActions(entry)[0]);
     }
 
-    /// Returns the open windows as JSON: [{ appId, minimized, maximized, fullscreen, activated }].
+    /// Returns the open windows as JSON: [{ appId, minimized, maximized, fullscreen, activated,
+    /// screen }], screen being the name of the first output the window is on.
     function windows(): string {
         return JSON.stringify(Windows.toplevels.map(t => ({
                     "appId": t.appId,
                     "minimized": t.minimized,
                     "maximized": t.maximized,
                     "fullscreen": t.fullscreen,
-                    "activated": t.activated
+                    "activated": t.activated,
+                    "screen": t.screens[0]?.name ?? ""
                 })));
     }
 }
