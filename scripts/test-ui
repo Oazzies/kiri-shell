@@ -12,8 +12,15 @@
 # - show desktop (the bar's button and Super+D, sharing one state) minimises every window and
 #   brings the same ones back;
 # - Alt+Tab switches to the other window;
-# - hot-plug: switching an output off removes its bar, dock and desktop, and on brings them
-#   back;
+# - notifications from notify-send reach the shell's server (on the session's private bus):
+#   a toast at the top right where the design puts it, which leaves after its time; a card
+#   button runs the sender's action; a fullscreen window holds new ones until it leaves;
+# - the clock's calendar popup: it opens on the clock's output, holds the keyboard (keys sent
+#   while it's open don't reach KWrite), and closes on Escape, on Super+Escape (labwc's
+#   keybind, the way out if a popup ever kept the keyboard), on a second click, and when a
+#   window goes fullscreen; the keyboard is KWrite's again afterwards;
+# - hot-plug: switching an output off removes its bar, dock and desktop, and closes a popup
+#   open on it, and on brings them back;
 # - the desktop at the design's own size (1920x1080), at 2560x1440, and at 3840x2160 shown at
 #   scale 1.45: the sun's box matches the design's numbers scaled, within antialiasing;
 # - (the last two need wlr-randr; they're skipped with a note if it's missing);
@@ -47,7 +54,7 @@ case "${1:-}" in
 	;;
 esac
 
-require_cmd labwc qs dbus-run-session systemctl wtype grim python3 kwrite kate
+require_cmd labwc qs dbus-run-session systemctl wtype grim python3 kwrite kate notify-send
 check_quickshell_version
 
 run_dir="$DEV_DIR/test-ui"
@@ -377,11 +384,106 @@ ipc showDesktop
 expect false "the bar's button then brings KWrite back" window_field org.kde.kwrite minimized
 expect false "and Kate" window_field org.kde.kate minimized
 
+# Notifications, sent on the session's own bus (dbus-run-session's, read from the shell's
+# environment) so they never reach the user's real notification server.
+DBUS_SESSION_BUS_ADDRESS="$(tr '\0' '\n' <"/proc/$(<"$run_dir/qs.pid")/environ" | sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p')"
+[[ -n "$DBUS_SESSION_BUS_ADDRESS" ]] || die "can't find the session's D-Bus address"
+export DBUS_SESSION_BUS_ADDRESS
+BORDER="$(token border)"
+TOAST_W="$(token toastWidth)"
+EDGE="$(token popupEdgeMargin)"
+OFFSET="$(token popupOffset)"
+# Prints field $1 of the notifications' state (history, toasts, held).
+notes() {
+	ipc notifications | python3 -I -c 'import json,sys; print(json.load(sys.stdin)[sys.argv[1]])' "$1"
+}
+# Prints the open popup's name and output, or "none".
+popup() {
+	ipc popups | python3 -I -c 'import json,sys; p=json.load(sys.stdin); print(p["open"] + " " + p["screen"] if p["open"] else "none")'
+}
+# Prints the toast's box on output $1 as "left top right", from its 1 px border, in the
+# top-right area under the bar, or "none".
+toast_box() {
+	shot "$1" "toast-$1"
+	png bbox "$shots/toast-$1.png" "$BORDER" $((OUT_W - EDGE - TOAST_W - 8)) "$BAR_HEIGHT" $((OUT_W - 1)) $((OUT_H / 2)) |
+		awk '{ print ($1 == "none") ? "none" : $1 " " $2 " " $3 }'
+}
+# Counts KWrite's windows.
+kwrites() { ipc windows | python3 -I -c 'import json,sys; print(sum(w["appId"] == "org.kde.kwrite" for w in json.load(sys.stdin)))'; }
+
+# A toast, on the output with the focused window (KWrite's), with the windows out of the way.
+ipc showDesktop
+expect true "show desktop clears the screen for the toast check" window_field org.kde.kwrite minimized
+notify-send -a greige-test "Test toast" "A body"
+expect 1 "notify-send reaches the shell's notification server" notes history
+expect 1 "and shows a toast" notes toasts
+toast_output=HEADLESS-1
+[[ "$(toast_box HEADLESS-1)" == none ]] && toast_output=HEADLESS-2
+expect "$((OUT_W - EDGE - TOAST_W)) $((BAR_HEIGHT + OFFSET)) $((OUT_W - EDGE - 1))" "the toast sits at the top right under the bar" toast_box "$toast_output"
+if EXPECTED=0 wait_for 12 notes toasts; then
+	pass "the toast leaves after its time"
+else
+	fail "the toast is still up after 12 s"
+fi
+expect 1 "and the notification stays in the history" notes history
+ipc showDesktop
+expect false "the windows come back" window_field org.kde.kwrite minimized
+
+# A card button runs the sender's action; notify-send prints the action's name and exits.
+notify-send -a greige-test -A ok=OK "Test action" "A body" >"$run_dir/action.txt" &
+action_pid=$!
+expect 2 "a notification with a button arrives" notes history
+ipc clickNotificationButton
+expect ok "its button runs the sender's action" cat "$run_dir/action.txt"
+expect 1 "and closes it" notes history
+kill "$action_pid" 2>/dev/null || true
+
+# The calendar, from the clock on KWrite's output.
+ipc clickClock "$output"
+expect "calendar $output" "a click on the clock opens the calendar on its output" popup
+expect 1 "one KWrite window to begin with" kwrites
+# Sends Ctrl+$1. The first key after the keyboard moves to another surface can be lost in
+# wtype's keymap switch, so a harmless one goes first, in the same wtype call.
+ctrl_key() { wtype -k Shift_L -s 300 -M ctrl -k "$1" -m ctrl; }
+ctrl_key q
+sleep 1
+expect 1 "Ctrl+Q while the calendar is open doesn't reach KWrite" kwrites
+wtype -k Shift_L -s 300 -k Escape
+expect none "Escape closes the calendar" popup
+ctrl_key q
+expect 0 "the keyboard is KWrite's again: Ctrl+Q quits it" kwrites
+ipc click org.kde.kwrite
+expect true "the dock starts KWrite again" dock_field org.kde.kwrite focused
+output="$(ipc windows | python3 -I -c 'import json,sys; print([w["screen"] for w in json.load(sys.stdin) if w["appId"] == "org.kde.kwrite"][0])')"
+info "KWrite is now on $output"
+ipc clickClock "$output"
+expect "calendar $output" "the calendar opens again" popup
+wtype -M logo -k Escape -m logo
+expect none "Super+Escape closes it" popup
+ipc clickClock "$output"
+ipc clickClock "$output"
+expect none "a second click on the clock closes it" popup
+
+# Fullscreen closes the calendar, and holds notifications until it ends.
+ipc clickClock "$output"
+expect "calendar $output" "the calendar opens once more" popup
+ipc setFullscreen org.kde.kwrite true
+expect none "a window going fullscreen closes the calendar" popup
+notify-send -a greige-test "Test held" "A body"
+expect 1 "a notification during fullscreen is held" notes held
+expect 0 "with no toast over the window" notes toasts
+ipc setFullscreen org.kde.kwrite false
+expect 1 "when fullscreen ends it shows" notes toasts
+expect 0 "and nothing is held" notes held
+
 # Hot-plug.
 if command -v wlr-randr >/dev/null 2>&1; then
 	removed() { grep -c "$1 removed from HEADLESS-2" "$run_dir/qs.log" || true; }
 	created() { grep -c "$1 created on HEADLESS-2" "$run_dir/qs.log" || true; }
+	ipc clickClock HEADLESS-2
+	expect "calendar HEADLESS-2" "the calendar opens on HEADLESS-2" popup
 	wlr-randr --output HEADLESS-2 --off
+	expect none "switching HEADLESS-2 off closes the calendar on it" popup
 	expect 1 "switching HEADLESS-2 off removes its bar" removed "greige.bar: bar"
 	expect 1 "and its dock" removed "greige.dock: dock"
 	expect 1 "and its desktop" removed "greige.desktop: desktop"
