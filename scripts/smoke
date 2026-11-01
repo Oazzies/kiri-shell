@@ -3,6 +3,7 @@
 # and runs the shell from src/. It then checks:
 # - the shell is alive;
 # - it created one bar and one dock per output;
+# - it owns the notification service name on the session's own bus;
 # - its log has no warnings or errors (apart from scripts/lib/known-warnings);
 # - it shuts down cleanly;
 # - the host's systemd user environment is untouched.
@@ -48,7 +49,7 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 
-require_cmd labwc qs dbus-run-session systemctl wtype
+require_cmd labwc qs dbus-run-session dbus-send systemctl wtype
 [[ -z "$screenshot" ]] || require_cmd grim
 check_quickshell_version
 
@@ -117,6 +118,19 @@ if [[ "$desktops" == "$outputs" ]]; then
 	info "$desktops desktop(s) for $outputs output(s)"
 else
 	fail "expected $outputs desktop(s), log shows ${desktops:-0}"
+fi
+
+# The notification server: the bus says which process owns the name. The session's bus is
+# dbus-run-session's, read from the shell's environment, never the user's.
+qs_pid="$(<"$run_dir/qs.pid")"
+bus="$(tr '\0' '\n' <"/proc/$qs_pid/environ" | sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p')"
+owner="$(DBUS_SESSION_BUS_ADDRESS="$bus" dbus-send --session --print-reply --dest=org.freedesktop.DBus \
+	/org/freedesktop/DBus org.freedesktop.DBus.GetConnectionUnixProcessID \
+	string:org.freedesktop.Notifications 2>/dev/null | awk '/uint32/ { print $2 }' || true)"
+if [[ -n "$bus" && "$owner" == "$qs_pid" ]]; then
+	info "the shell owns org.freedesktop.Notifications"
+else
+	fail "org.freedesktop.Notifications is owned by '${owner:-nobody}', not the shell ($qs_pid)"
 fi
 
 if [[ -n "$screenshot" ]]; then
