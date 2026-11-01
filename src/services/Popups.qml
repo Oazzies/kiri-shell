@@ -17,7 +17,7 @@ Singleton {
     /// A popup playing its closing animation, or "". Its surface stays loaded until then.
     readonly property string leaving: root.leavingName
     /// The screen the open popup is on, or null.
-    readonly property ShellScreen screen: root.openScreen
+    readonly property ShellScreen screen: Quickshell.screens.find(s => s.name === root.openScreenName) ?? null
     /// Where on that screen the popup centres, in logical pixels from its left edge: the
     /// middle of the bar button that opened it.
     readonly property real anchorX: root.openAnchorX
@@ -25,14 +25,17 @@ Singleton {
     // Kept separately so the public properties above stay read-only.
     property string openName: ""
     property string leavingName: ""
-    property ShellScreen openScreen: null
+    // By name rather than the ShellScreen itself: a removed monitor's object is destroyed
+    // while the screen list changes, and a binding holding it would see both at once (a
+    // binding loop, seen in scripts/test-ui's hot-plug check).
+    property string openScreenName: ""
     property real openAnchorX: 0
 
     // A fullscreen window, such as a game, closes the popup on its screen: nothing the shell
     // draws may cover one, and the popup holds the keyboard the game needs.
-    readonly property bool fullscreenUnder: root.openScreen !== null && Windows.hasFullscreen(root.openScreen)
+    readonly property bool fullscreenUnder: root.screen !== null && Windows.hasFullscreen(root.screen)
     // The popup's screen still exists; a monitor unplugged while its popup is open closes it.
-    readonly property bool screenPresent: root.openScreen !== null && Quickshell.screens.some(s => s.name === root.openScreen.name)
+    readonly property bool screenPresent: root.screen !== null
 
     /// Returns true while `name`'s surface should exist: open, or playing its closing animation.
     function loaded(name: string): bool {
@@ -42,7 +45,7 @@ Singleton {
     /// Opens popup `name` on `screen`, centred under `anchorX`, or closes it if it's already
     /// open there. Another open popup closes first.
     function toggle(name: string, screen: ShellScreen, anchorX: real): void {
-        if (root.openName === name && root.openScreen?.name === screen?.name) {
+        if (root.openName === name && root.openScreenName === screen?.name) {
             root.close();
             return;
         }
@@ -59,7 +62,7 @@ Singleton {
             root.leavingName = root.openName;
         else if (root.leavingName === name)
             root.leavingName = "";
-        root.openScreen = screen;
+        root.openScreenName = screen.name;
         root.openAnchorX = anchorX;
         root.openName = name;
         console.info(Log.popups, name + " opened on " + screen.name);
@@ -87,10 +90,11 @@ Singleton {
     onScreenPresentChanged: {
         if (!root.screenPresent && root.openName !== "") {
             console.info(Log.popups, root.openName + " closed: its screen was removed");
-            // No surface is left to finish an animation on a removed screen.
+            // No surface is left to finish an animation on a removed screen. The screen's name
+            // stays: clearing it here, inside the change it drives, is a binding loop, and
+            // with nothing open it's never used.
             root.openName = "";
             root.leavingName = "";
-            root.openScreen = null;
         }
     }
 }
