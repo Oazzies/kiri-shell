@@ -1,4 +1,5 @@
 pragma Singleton
+pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
@@ -110,6 +111,7 @@ Singleton {
         const e = root.entry(app);
         if (!e) {
             console.warn(Log.apps, "cannot launch '" + app + "': no such desktop entry");
+            root.reportFailure(app, qsTr("It isn't installed, or its desktop entry is gone."));
             return;
         }
         console.info(Log.apps, "launching " + app + (root.viaUwsm ? " through uwsm" : ""));
@@ -128,6 +130,13 @@ Singleton {
             root.runUwsm(app, action.command);
         else
             action.execute();
+    }
+
+    /// Tells the user that `app` didn't start, with `reason`, in a toast.
+    function reportFailure(app: string, reason: string) {
+        const name = root.entry(app)?.name || app;
+        const icon = root.pinned.find(p => p.app === app)?.icon ?? "app";
+        Notifications.post(qsTr("%1 didn't start").arg(name), reason, icon);
     }
 
     /// Runs `uwsm app -t service -a <app> -- <args>`; it exits once systemd has started the
@@ -174,8 +183,10 @@ Singleton {
             onStarted: proc.didStart = true
             // exitStatus is QProcess's: 0 for a normal exit, 1 for a crash.
             onExited: (exitCode, exitStatus) => {
-                if (exitCode !== 0 || exitStatus !== 0)
+                if (exitCode !== 0 || exitStatus !== 0) {
                     console.warn(Log.apps, "launching " + proc.app + " failed (uwsm exit " + exitCode + (exitStatus !== 0 ? ", crashed" : "") + "): " + errors.text.trim());
+                    root.reportFailure(proc.app, qsTr("The session couldn't start it. The journal has the details."));
+                }
                 proc.destroy();
             }
             // When uwsm can't be started at all (not installed, not on PATH), Quickshell
@@ -183,6 +194,7 @@ Singleton {
             onRunningChanged: {
                 if (!proc.running && !proc.didStart) {
                     console.warn(Log.apps, "launching " + proc.app + " failed: uwsm could not be started");
+                    root.reportFailure(proc.app, qsTr("The session's app launcher (uwsm) isn't available."));
                     proc.destroy();
                 }
             }
