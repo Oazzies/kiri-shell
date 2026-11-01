@@ -19,6 +19,8 @@ layers:
    private D-Bus bus, launches the shell with no user config, and checks that:
    - the shell is alive;
    - there's one bar, one dock and one desktop per output;
+   - the shell owns `org.freedesktop.Notifications` on the session's bus (the bus reports
+     the owning process);
    - `qs ipc call launcher toggle`, the Super key's command, reaches the shell;
    - a Super tap, sent with `wtype`, reaches it exactly once through labwc's keybind, and
      Super+Left doesn't;
@@ -44,8 +46,18 @@ layers:
    - show desktop minimises KWrite and Kate and brings back the same windows, with Kate
      focused again;
    - Alt+Tab switches windows;
-   - hot-plug: `wlr-randr` switching an output off removes its bar, dock and desktop, and
-     switching it on recreates them;
+   - notifications: `notify-send`, on the session's private bus, reaches the shell's server
+     and shows a toast whose border sits where the design puts it (16 px from the right,
+     12 px under the bar). The toast leaves after its time and the notification stays in
+     the history. A card's button runs the sender's action (notify-send prints it) and
+     closes the notification. A fullscreen window holds a new notification with no toast,
+     and it shows when fullscreen ends;
+   - the calendar: the clock hook opens it on KWrite's output. Ctrl+Q sent while it's open
+     doesn't reach KWrite, which proves the popup holds the keyboard. Escape closes it, and
+     Ctrl+Q then quits KWrite, which proves the keyboard went back. Super+Escape (labwc's
+     keybind), a second clock click and a window going fullscreen each close it;
+   - hot-plug: `wlr-randr` switching an output off removes its bar, dock and desktop and
+     closes the calendar open on it, and switching it on recreates them;
    - the desktop's layout at 1920×1080, 2560×1440 and 3840×2160 at scale 1.45: the sun's
      edges within 1 px of the design's numbers scaled (measured halfway between the sun and
      wallpaper colours, since a fractional scale softens edges), and the clock centred on
@@ -57,7 +69,9 @@ layers:
    A headless session has no pointer, so clicks go through dev-only IPC hooks
    (`src/dev/TestIpc.qml`, loaded only with `GREIGE_DEV_TEST=1`). They call the same service
    functions a click calls, so only the pointer delivery itself is left to the manual
-   checks. Keys are real key events from `wtype`. Window frames and the bar and dock are
+   checks. Keys are real key events from `wtype`. The first key `wtype` sends after the
+   keyboard moves to another surface can be lost, so the test sends a throwaway Shift first,
+   in the same `wtype` call. Window frames and the bar and dock are
    found in `grim` screenshots by colour (`scripts/lib/png.py`). Large screenshots are taken
    as PPM, which `png.py` reads without decoding. The apps run with their
    own config folders under `.dev/test-ui-home/`, never the user's.
@@ -220,3 +234,34 @@ Run `scripts/dev --outputs 2` and check against `design/Main.dc.html`:
 - [ ] Unplugging a monitor removes its desktop without warnings, and plugging it in brings
       it back. `scripts/test-ui` also checks the layout at 1920×1080, 2560×1440 and
       3840×2160 at scale 1.45.
+
+### Popups, calendar and notifications (Phase 4a)
+
+Run `scripts/dev --outputs 2`, open KWrite on a file, and check against
+`design/Popups.dc.html` and the toast in `design/Launcher.dc.html`. Send notifications from
+a terminal inside the nested session (`notify-send`, with `-A`, `-u critical`,
+`-h int:value:60`).
+
+- [ ] Clicking the bar clock opens the calendar under it: the time large, the date line in
+      the date locale's language, the month with today in red, muted days either side.
+      The chevrons and PageUp/PageDown page months.
+- [ ] With notifications in the history, the column shows left of the calendar, newest app
+      first, "+N more" for an app with several. With none, only the calendar shows.
+- [ ] While the calendar is open, typing doesn't reach KWrite. After it closes, typing goes
+      to KWrite again without clicking it.
+- [ ] It closes on Escape, Super+Escape, a second click on the clock, a click anywhere
+      outside it (below the bar on its own screen, and anywhere on the other screen), and
+      none of those clicks reaches the window underneath.
+- [ ] It drops in and fades (about 200 ms), and rises and fades out when it closes.
+- [ ] A notification shows as a toast at the top right of the screen with the focused
+      window, slides in from the right, and leaves after about 5 s. Resting the pointer on
+      it keeps it.
+- [ ] Buttons run the sender's action (`notify-send -A` prints it) and close the
+      notification. A right click dismisses a card.
+- [ ] A critical notification (`-u critical`) stays until dismissed.
+- [ ] "Clear all" empties the history.
+- [ ] A fullscreen window: no toast appears over it; the notification shows when the window
+      leaves fullscreen. The calendar closes when a window goes fullscreen.
+- [ ] Starting a pinned app that isn't installed (edit `dock.pinned` to a missing ID in a
+      scratch config) shows the "didn't start" toast.
+- [ ] Unplugging a monitor with the calendar open on it closes the calendar without warnings.
