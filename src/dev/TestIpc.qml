@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Quickshell.Io
 import qs.services
 
@@ -35,6 +36,38 @@ IpcHandler {
         const t = Windows.toplevels.find(w => w.appId === appId);
         if (t)
             t.fullscreen = on;
+    }
+
+    /// Does what a click on the bar clock of screen `name` does: opens or closes the calendar.
+    function clickClock(name: string): void {
+        const screen = Quickshell.screens.find(s => s.name === name);
+        if (screen)
+            Popups.toggle("calendar", screen, screen.width / 2);
+    }
+
+    /// Returns the popups' state as JSON: { open, screen }.
+    function popups(): string {
+        return JSON.stringify({
+            "open": Popups.current,
+            "screen": Popups.screen?.name ?? ""
+        });
+    }
+
+    /// Returns the notifications' state as JSON: { history, toasts, held, doNotDisturb }.
+    function notifications(): string {
+        return JSON.stringify({
+            "history": Notifications.history.length,
+            "toasts": Notifications.toasts.length,
+            "held": Notifications.held.length,
+            "doNotDisturb": Notifications.doNotDisturb
+        });
+    }
+
+    /// Clicks the first button of the newest notification that has buttons.
+    function clickNotificationButton(): void {
+        const entry = Notifications.history.find(e => Notifications.buttonActions(e).length > 0);
+        if (entry)
+            Notifications.invoke(entry, Notifications.buttonActions(entry)[0]);
     }
 
     /// Returns the open windows as JSON: [{ appId, minimized, maximized, fullscreen, activated }].
