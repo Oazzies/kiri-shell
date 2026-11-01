@@ -119,3 +119,51 @@ SVG rendering within antialiasing.
 The clock matches the design within antialiasing: compared with Firefox's rendering of
 `design/Main.dc.html` at 1920×1080, the ink boxes of the clock, date and sun are within
 1 px, and about 1 % of the clock's pixels differ (glyph edges).
+
+## Popups and notifications (2026-12-06, chosen in Phase 4a)
+
+**Decided by the owner:**
+
+- **The clock opens the calendar with the notification history beside it**, as
+  `design/Popups.dc.html` lays out the two sections. The status icons will open quick
+  settings (Phase 4b).
+
+**How popups work** (`services/Popups.qml`, `components/PopupSurface.qml`):
+
+- A popup is its own layer-shell window (a surface the compositor stacks above normal
+  windows, on its "Top" layer), covering its screen below the bar. Its content hangs 12 px
+  under the bar, centred on the button that opened it and kept 16 px from the screen's
+  edges. One popup is open at a time.
+- While open it holds the keyboard (layer-shell "exclusive" focus), so Escape works whatever
+  had focus. It lets go as soon as it starts closing, and the keyboard goes back to the
+  window that had it.
+- It closes on Escape, a click outside it (on any screen; the click doesn't reach the window
+  underneath), a second click on its button, another popup opening, a window going
+  fullscreen on its screen, or its monitor being unplugged.
+- **Super+Escape** is a labwc keybind that closes any popup through `qs ipc`. labwc handles
+  its own keybinds before a surface holding the keyboard sees them, so it's the way out if a
+  bug ever left a popup holding the keyboard.
+
+**Defaults picked in Phase 4a:**
+
+| What | Choice | Why |
+|---|---|---|
+| Calendar placement | The calendar card stays centred under the clock; the history column grows to its left | The design puts the history left of the calendar. The calendar doesn't jump when the first notification arrives. |
+| Gap between history and calendar | 48 px | The gap between the sections in the design's frame |
+| History while empty | Hidden; only the calendar shows | The design draws no empty state |
+| The "Notifications" heading | On the popup's transparent background, as drawn | **Open question:** over a dark window the heading and "Clear all" are hard to read. A popup-coloured strip behind them would fix it, but changes the look. |
+| Several notifications from one app | The newest card, then a "+N more" button that opens the rest ("Show less" closes them) | The plan's grouping; the design doesn't draw it |
+| Clicks on a card | Left: the notification's default action, if it has one. Right or middle: dismiss. | The design has no close button on cards |
+| Toasts | At most 3 at once, top right of the screen with the focused window. 5 s unless the sender asks otherwise; the pointer resting on a toast restarts its time. | The design draws one toast; the rest is the notification spec's usual behaviour |
+| Critical notifications | Stay until dismissed | Notification spec |
+| Do Not Disturb (manual) | Only critical notifications show; the rest go straight to the history. Switched from quick settings (Phase 4b). | Plan |
+| A fullscreen window | Every new notification is held, critical ones too, and the newest 3 show when it ends; the rest are in the history | Nothing may cover a game |
+| History size | 50; older ones expire | Plan |
+| Notification text | Plain text only, never markup or links. A card shows 4 lines of body, a toast 1 | Safer, and the cards stay compact |
+| A notification's icon | Its own picture, else the Greige icon of its app if pinned to the dock, else its app icon from the icon theme, else the generic app icon | Greige's icons where there are any |
+| Today in the calendar | `#C23A30` (`dangerFill`), as the popups file draws it | The roadmap mentions the sun's red; the design file wins |
+| Paging months | The two chevron buttons, or PageUp/PageDown | Keyboard users get it for free |
+| App launch failure (B-016) | A toast from "Greige": "*App* didn't start", with the reason | The design's toast |
+
+What can't be built as drawn: nothing in 4a. The design's toast has a media button
+("Pause"); notifications with actions show buttons as on the history cards instead.
