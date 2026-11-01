@@ -101,7 +101,7 @@ Rectangle {
                     id: title
 
                     width: parent.width - (time.visible ? time.implicitWidth + Tokens.buttonGap : 0)
-                    text: root.entry.notification?.summary ?? ""
+                    text: Notifications.summaryOf(root.entry)
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
                     color: Tokens.text
@@ -128,7 +128,7 @@ Rectangle {
 
                 width: lines.width
                 visible: body.text !== ""
-                text: root.entry.notification?.body ?? ""
+                text: Notifications.bodyOf(root.entry)
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 maximumLineCount: root.toast ? 1 : Tokens.notificationBodyLines

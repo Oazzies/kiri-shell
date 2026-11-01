@@ -21,7 +21,7 @@ Column {
     signal activated
 
     // The history by app, each group's apps' names the list's model.
-    readonly property var groups: NotificationModel.group(Notifications.history, e => e.notification.appName)
+    readonly property var groups: NotificationModel.group(Notifications.history, e => Notifications.appNameOf(e))
     readonly property var groupNames: root.groups.map(g => g.appName)
     readonly property var groupsByApp: {
         const map = {};

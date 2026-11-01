@@ -11,13 +11,16 @@ import qs.theme
 // toasts on screen, and Do Not Disturb: the user's switch, and an automatic one while a
 // fullscreen window shows, which holds new notifications and shows them when it ends. If
 // another server already owns the name, Quickshell logs one warning and takes over when that
-// one leaves. What a notification says is never logged (CLAUDE.local.md); only counts and app
+// one leaves. The shell posts its own messages here too (an app that didn't start), shown and
+// kept like any other. What a notification says is never logged (CLAUDE.local.md); only counts and app
 // names, at debug level. The rules live in NotificationModel.js.
 Singleton {
     id: root
 
-    /// The history, newest first: a list of { id, notification, time }, where notification
-    /// is Quickshell's Notification and time the Date it arrived.
+    /// The history, newest first: a list of { id, notification, time, shell }. notification
+    /// is Quickshell's Notification, or null for the shell's own messages, which carry
+    /// { summary, body, icon } in shell instead. time is the Date it arrived. The functions
+    /// below read either kind.
     readonly property var history: root.entries
     /// The notifications showing as toasts, oldest first, entries as in `history`.
     readonly property var toasts: root.toastEntries
@@ -32,13 +35,48 @@ Singleton {
     property var toastEntries: []
     // Notifications that arrived during the automatic quiet time, oldest first.
     property var held: []
+    // The shell's own messages count down from -1, clear of the server's IDs, which start
+    // at 1.
+    property int nextShellId: -1
 
     // A notification is destroyed once closed, and bindings on a card can run once more
     // before the card goes, so the functions below read it through `?.`.
 
+    /// Posts a message from the shell itself, such as an app that didn't start: shown as a
+    /// toast and kept in the history like a notification. `icon` names one of Greige's icons.
+    function post(summary: string, body: string, icon: string): void {
+        root.add({
+            "id": root.nextShellId--,
+            "notification": null,
+            "time": new Date(),
+            "shell": {
+                "summary": summary,
+                "body": body,
+                "icon": icon
+            }
+        }, false);
+    }
+
+    /// Returns `entry`'s title.
+    function summaryOf(entry: var): string {
+        return entry.shell?.summary ?? entry.notification?.summary ?? "";
+    }
+
+    /// Returns `entry`'s text, as plain text.
+    function bodyOf(entry: var): string {
+        return entry.shell?.body ?? entry.notification?.body ?? "";
+    }
+
+    /// Returns the name of the app `entry` came from; the shell's own messages say "Greige".
+    function appNameOf(entry: var): string {
+        return entry.shell ? "Greige" : entry.notification?.appName ?? "";
+    }
+
     /// Returns how long the toast of `entry` stays, in milliseconds, or 0 for "until
     /// dismissed".
     function toastDuration(entry: var): int {
+        if (entry.shell)
+            return Tokens.notificationToastDuration;
         const n = entry.notification;
         if (!n)
             return 0;
@@ -52,7 +90,7 @@ Singleton {
         const n = entry.notification;
         if (!n)
             return {
-                "icon": "app"
+                "icon": entry.shell?.icon || "app"
             };
         if (n.image !== "")
             return {
@@ -122,29 +160,42 @@ Singleton {
 
     /// Dismisses `entry`: off the screen and out of the history.
     function dismiss(entry: var): void {
-        entry.notification?.dismiss();
+        if (entry.notification)
+            entry.notification.dismiss();
+        else
+            root.forget(entry.id);
     }
 
     /// Dismisses every notification in the history.
     function clearAll(): void {
         for (const e of root.entries.slice())
-            e.notification.dismiss();
+            root.dismiss(e);
     }
 
-    // Adds a new notification to the history and shows, holds or files it.
+    // Adds a notification from the server.
     function receive(n: Notification): void {
-        const entry = {
+        n.closed.connect(() => root.forget(n.id));
+        root.add({
             "id": n.id,
             "notification": n,
-            "time": new Date()
-        };
-        n.closed.connect(() => root.forget(n.id));
-        const capped = NotificationModel.capHistory([entry].concat(root.entries.filter(e => e.id !== n.id)), Tokens.notificationHistoryLimit);
+            "time": new Date(),
+            "shell": null
+        }, n.urgency === NotificationUrgency.Critical);
+    }
+
+    // Adds `entry` to the history (replacing an earlier entry with its ID) and shows, holds
+    // or files it.
+    function add(entry: var, critical: bool): void {
+        const capped = NotificationModel.capHistory([entry].concat(root.entries.filter(e => e.id !== entry.id)), Tokens.notificationHistoryLimit);
         root.entries = capped.kept;
-        for (const old of capped.dropped)
-            old.notification.expire();
-        const what = NotificationModel.arrival(n.urgency === NotificationUrgency.Critical, root.doNotDisturb, root.autoQuiet);
-        console.debug(Log.notifications, "from " + n.appName + ": " + what + ", " + root.entries.length + " in history");
+        for (const old of capped.dropped) {
+            if (old.notification)
+                old.notification.expire();
+            else
+                root.forget(old.id);
+        }
+        const what = NotificationModel.arrival(critical, root.doNotDisturb, root.autoQuiet);
+        console.debug(Log.notifications, "from " + root.appNameOf(entry) + ": " + what + ", " + root.entries.length + " in history");
         if (what === "show")
             root.showToast(entry);
         else if (what === "hold")
@@ -180,7 +231,8 @@ Singleton {
                 {
                     "id": n.id,
                     "notification": n,
-                    "time": new Date()
+                    "time": new Date(),
+                    "shell": null
                 }
             ].concat(root.entries);
         }
