@@ -25,6 +25,11 @@ IpcHandler {
         Apps.clickDockItem(key);
     }
 
+    /// Starts the app with desktop entry ID `app`, as the dock does.
+    function launch(app: string): void {
+        Apps.launch(app);
+    }
+
     /// Does what a click on the bar's show-desktop button does.
     function showDesktop(): void {
         Windows.toggleDesktop();
