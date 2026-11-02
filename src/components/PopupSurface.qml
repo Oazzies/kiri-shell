@@ -22,7 +22,7 @@ PanelWindow {
     /// The popup's name in the popups service, such as "calendar".
     required property string name
     /// The popup's content. It sizes itself; the surface places it.
-    default property alias content: body.data
+    default property alias content: holder.data
     /// Whether the popup is open, as opposed to closing.
     readonly property bool shown: Popups.current === root.name
     /// Where the content centres, kept from when the popup opened: while it closes, the
@@ -84,8 +84,10 @@ PanelWindow {
 
         x: Math.max(Tokens.popupEdgeMargin, Math.min(root.placedX - root.anchorPoint, root.width - body.width - Tokens.popupEdgeMargin))
         y: Tokens.popupOffset + root.slide
-        width: body.childrenRect.width
-        height: body.childrenRect.height
+        // From the content alone: the blocking area below is sized from the body, so a size
+        // that counted it could grow but never shrink back.
+        width: holder.childrenRect.width
+        height: holder.childrenRect.height
         opacity: 0
         focus: true
         Keys.onEscapePressed: Popups.close()
@@ -93,9 +95,12 @@ PanelWindow {
         // Inside the content, a click that no control takes does nothing, rather than reach
         // the closing area behind it. Declared first, so the content stacks above it.
         MouseArea {
-            width: body.width
-            height: body.height
+            anchors.fill: parent
             acceptedButtons: Qt.AllButtons
+        }
+
+        Item {
+            id: holder
         }
     }
 
