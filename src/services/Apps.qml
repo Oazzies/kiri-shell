@@ -133,7 +133,7 @@ Singleton {
     }
 
     /// Tells the user that `app` didn't start, with `reason`, in a toast.
-    function reportFailure(app: string, reason: string) {
+    function reportFailure(app: string, reason: string): void {
         const name = root.entry(app)?.name || app;
         const icon = root.pinned.find(p => p.app === app)?.icon ?? "app";
         Notifications.post(qsTr("%1 didn't start").arg(name), reason, icon);
