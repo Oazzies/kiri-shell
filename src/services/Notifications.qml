@@ -214,6 +214,11 @@ Singleton {
             root.held = root.held.concat([entry]);
     }
 
+    // Returns true if `entry` is a critical notification.
+    function isCritical(entry: var): bool {
+        return entry.notification?.urgency === NotificationUrgency.Critical;
+    }
+
     // Shows `entry` as a toast, replacing an earlier toast of the same notification, and
     // keeping no more than the toast limit on screen.
     function showToast(entry: var): void {
@@ -231,10 +236,16 @@ Singleton {
     onAutoQuietChanged: {
         if (root.autoQuiet || root.held.length === 0)
             return;
-        console.debug(Log.notifications, "fullscreen ended, showing " + Math.min(root.held.length, Tokens.notificationToastLimit) + " of " + root.held.length + " held");
-        for (const e of NotificationModel.release(root.held, Tokens.notificationToastLimit))
-            root.showToast(e);
+        // What Do Not Disturb would show now, newest within the toast limit; the rest stay
+        // in the history.
+        const held = root.held;
         root.held = [];
+        const showing = NotificationModel.release(held.filter(e => NotificationModel.arrival(root.isCritical(e), root.doNotDisturb, false) === "show"), Tokens.notificationToastLimit);
+        console.debug(Log.notifications, "fullscreen ended, showing " + showing.length + " of " + held.length + " held");
+        for (const e of held) {
+            if (showing.includes(e))
+                root.showToast(e);
+        }
     }
 
     NotificationServer {
