@@ -31,9 +31,12 @@ Singleton {
     property string openScreenName: ""
     property real openAnchorX: 0
 
-    // A fullscreen window, such as a game, closes the popup on its screen: nothing the shell
-    // draws may cover one, and the popup holds the keyboard the game needs.
-    readonly property bool fullscreenUnder: root.screen !== null && Windows.hasFullscreen(root.screen)
+    // Fullscreen windows, such as games, that aren't minimised. One more, on any screen,
+    // closes the popup: nothing the shell draws may cover one, and the popup holds the
+    // keyboard the game needs.
+    readonly property int fullscreenCount: Windows.toplevels.filter(t => t.fullscreen && !t.minimized).length
+    // The count last seen, to tell a window entering fullscreen from one leaving it.
+    property int seenFullscreenCount: 0
     // The popup's screen still exists; a monitor unplugged while its popup is open closes it.
     readonly property bool screenPresent: root.screen !== null
 
@@ -56,6 +59,10 @@ Singleton {
     function open(name: string, screen: ShellScreen, anchorX: real): void {
         if (!screen) {
             console.warn(Log.popups, "can't open " + name + " without a screen");
+            return;
+        }
+        if (Windows.hasFullscreen(screen)) {
+            console.info(Log.popups, name + " not opened: a fullscreen window is on " + screen.name);
             return;
         }
         if (root.openName !== "" && root.openName !== name)
@@ -83,9 +90,10 @@ Singleton {
             root.leavingName = "";
     }
 
-    onFullscreenUnderChanged: {
-        if (root.fullscreenUnder)
+    onFullscreenCountChanged: {
+        if (root.fullscreenCount > root.seenFullscreenCount)
             root.close();
+        root.seenFullscreenCount = root.fullscreenCount;
     }
     onScreenPresentChanged: {
         if (!root.screenPresent && root.openName !== "") {
