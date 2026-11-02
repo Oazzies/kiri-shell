@@ -54,7 +54,7 @@ Singleton {
                 "body": body,
                 "icon": icon
             }
-        }, false);
+        }, false, false);
     }
 
     /// Returns `entry`'s title.
@@ -172,20 +172,31 @@ Singleton {
             root.dismiss(e);
     }
 
-    // Adds a notification from the server.
+    // Adds a notification from the server. After a shell reload the server announces the
+    // notifications it kept (keepOnReload) again, marked lastGeneration: they go back into
+    // the history without a toast. Their arrival times are lost, so they count as now.
     function receive(n: Notification): void {
         n.closed.connect(() => root.forget(n.id));
+        // A sender replacing its notification (replaces_id) updates this object in place,
+        // without a new announcement: show it again, as new.
+        n.summaryChanged.connect(() => root.addFrom(n, false));
+        n.bodyChanged.connect(() => root.addFrom(n, false));
+        root.addFrom(n, n.lastGeneration);
+    }
+
+    // Adds server notification `n`; `quietly` files it in the history without a toast.
+    function addFrom(n: Notification, quietly: bool): void {
         root.add({
             "id": n.id,
             "notification": n,
             "time": new Date(),
             "shell": null
-        }, n.urgency === NotificationUrgency.Critical);
+        }, n.urgency === NotificationUrgency.Critical, quietly);
     }
 
     // Adds `entry` to the history (replacing an earlier entry with its ID) and shows, holds
-    // or files it.
-    function add(entry: var, critical: bool): void {
+    // or files it; `quietly` files it.
+    function add(entry: var, critical: bool, quietly: bool): void {
         const capped = NotificationModel.capHistory([entry].concat(root.entries.filter(e => e.id !== entry.id)), Tokens.notificationHistoryLimit);
         root.entries = capped.kept;
         for (const old of capped.dropped) {
@@ -194,7 +205,8 @@ Singleton {
             else
                 root.forget(old.id);
         }
-        const what = NotificationModel.arrival(critical, root.doNotDisturb, root.autoQuiet);
+        root.held = root.held.filter(e => e.id !== entry.id);
+        const what = quietly ? "history" : NotificationModel.arrival(critical, root.doNotDisturb, root.autoQuiet);
         console.debug(Log.notifications, "from " + root.appNameOf(entry) + ": " + what + ", " + root.entries.length + " in history");
         if (what === "show")
             root.showToast(entry);
@@ -216,29 +228,6 @@ Singleton {
         root.held = root.held.filter(e => e.id !== id);
     }
 
-    // After a shell reload the server still tracks the notifications it had (keepOnReload),
-    // but doesn't announce them again: rebuild the history from them. Their arrival times
-    // are lost, so they count as arriving now.
-    Component.onCompleted: {
-        // qmllint disable missing-property
-        // trackedNotifications is Quickshell's ObjectModel, whose `values` list is in the
-        // installed quickshell-core.qmltypes; the linter doesn't follow the type across modules.
-        const tracked = server.trackedNotifications.values;
-        // qmllint enable missing-property
-        for (const n of tracked) {
-            n.closed.connect(() => root.forget(n.id));
-            root.entries = [
-                {
-                    "id": n.id,
-                    "notification": n,
-                    "time": new Date(),
-                    "shell": null
-                }
-            ].concat(root.entries);
-        }
-        if (root.entries.length > 0)
-            console.info(Log.notifications, "kept " + root.entries.length + " notification(s) across a reload");
-    }
     onAutoQuietChanged: {
         if (root.autoQuiet || root.held.length === 0)
             return;
