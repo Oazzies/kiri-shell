@@ -72,6 +72,16 @@ PanelWindow {
     margins.top: Tokens.barHeight
     // qmllint enable missing-property
 
+    // The same popup opened from another bar button, or another screen's clock, moves there.
+    Connections {
+        function onAnchorXChanged() {
+            if (root.shown)
+                root.placedX = Popups.anchorX;
+        }
+
+        target: Popups
+    }
+
     // Outside the content: close, and keep the click from the window below.
     MouseArea {
         anchors.fill: parent
