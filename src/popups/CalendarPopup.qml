@@ -54,6 +54,9 @@ PopupSurface {
             border.width: Tokens.borderWidth
             border.color: Tokens.border
             radius: Tokens.radiusPopup
+            // Holds the popup's focus, so PageUp and PageDown reach it; Escape goes on to the
+            // surface.
+            focus: true
             Keys.onPressed: event => {
                 if (event.key === Qt.Key_PageUp || event.key === Qt.Key_PageDown) {
                     root.page(event.key === Qt.Key_PageUp ? -1 : 1);

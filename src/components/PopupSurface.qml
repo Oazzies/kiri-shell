@@ -79,7 +79,9 @@ PanelWindow {
         onPressed: Popups.close()
     }
 
-    Item {
+    // A focus scope, so a popup can give one of its items focus (for its own keys) and keys
+    // it doesn't take still come here.
+    FocusScope {
         id: body
 
         x: Math.max(Tokens.popupEdgeMargin, Math.min(root.placedX - root.anchorPoint, root.width - body.width - Tokens.popupEdgeMargin))
