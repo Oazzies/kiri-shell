@@ -144,6 +144,9 @@ Scope {
                         entry: slot.modelData
                         toast: true
                         onPlainClicked: Notifications.endToast(slot.modelData)
+                        // A resident notification survives its action; its toast has done
+                        // its job.
+                        onActivated: Notifications.endToast(slot.modelData)
                     }
 
                     HoverHandler {
