@@ -214,6 +214,14 @@ Singleton {
             root.showToast(entry);
         else if (what === "hold")
             root.held = root.held.concat([entry]);
+        else
+            root.unshown(entry);
+    }
+
+    // Called for `entry` when it won't show as a toast: a transient notification isn't kept.
+    function unshown(entry: var): void {
+        if (entry.notification?.transient)
+            entry.notification.expire();
     }
 
     // Returns true if `entry` is a critical notification.
@@ -224,8 +232,11 @@ Singleton {
     // Shows `entry` as a toast, replacing an earlier toast of the same notification, and
     // keeping no more than the toast limit on screen.
     function showToast(entry: var): void {
-        const others = root.toastEntries.filter(e => e.id !== entry.id);
-        root.toastEntries = NotificationModel.release(others.concat([entry]), Tokens.notificationToastLimit);
+        const all = root.toastEntries.filter(e => e.id !== entry.id).concat([entry]);
+        const kept = NotificationModel.release(all, Tokens.notificationToastLimit);
+        root.toastEntries = kept;
+        for (const e of all.slice(0, all.length - kept.length))
+            root.unshown(e);
     }
 
     // Removes a closed notification from everywhere.
@@ -247,6 +258,8 @@ Singleton {
         for (const e of held) {
             if (showing.includes(e))
                 root.showToast(e);
+            else
+                root.unshown(e);
         }
     }
 
