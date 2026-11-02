@@ -262,6 +262,8 @@ a terminal inside the nested session (`notify-send`, with `-A`, `-u critical`,
 - [ ] "Clear all" empties the history.
 - [ ] A fullscreen window: no toast appears over it; the notification shows when the window
       leaves fullscreen. The calendar closes when a window goes fullscreen.
-- [ ] Starting a pinned app that isn't installed (edit `dock.pinned` to a missing ID in a
-      scratch config) shows the "didn't start" toast.
+- [ ] A failed app start shows the "didn't start" toast. The dock only lists installed
+      apps, so trigger it through the test hook: start the session with
+      `GREIGE_DEV_TEST=1 scripts/dev`, then run
+      `QS_CONFIG_PATH=src qs ipc call test launch no-such-app` from the repo.
 - [ ] Unplugging a monitor with the calendar open on it closes the calendar without warnings.
