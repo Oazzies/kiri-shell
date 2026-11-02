@@ -68,7 +68,7 @@ Scope {
             // `margins` is Quickshell's value type (Quickshell/margins), confirmed in the
             // installed quickshell-core.qmltypes; the linter can't see its members through
             // PanelWindow.
-            margins.top: Tokens.barHeight + Tokens.popupOffset
+            margins.top: Tokens.barHeight + Tokens.toastOffset
             margins.right: Tokens.popupEdgeMargin
             // qmllint enable missing-property
 

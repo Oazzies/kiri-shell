@@ -281,10 +281,13 @@ Singleton {
     /// Gap between the big clock and the date line.
     readonly property int desktopDateGap: 6
 
-    // Popups (design/Popups.dc.html; placement from the notification in design/Launcher.dc.html,
-    // which sits 38 px from the top under the 26 px bar and 16 px from the right edge).
-    /// Gap between the bar and a popup or notification under it.
-    readonly property int popupOffset: 12
+    // Popups (design/Popups.dc.html, whose popups sit 40 px from the top under the 26 px bar)
+    // and toasts (the notification in design/Launcher.dc.html, 38 px from the top and 16 px
+    // from the right edge).
+    /// Gap between the bar and a popup under it.
+    readonly property int popupOffset: 14
+    /// Gap between the bar and a toast under it.
+    readonly property int toastOffset: 12
     /// Least distance between a popup and the screen's side edges.
     readonly property int popupEdgeMargin: 16
 
