@@ -30,13 +30,17 @@ Singleton {
     /// are held, then shown when it ends.
     readonly property bool autoQuiet: Quickshell.screens.some(s => Windows.hasFullscreen(s))
 
-    // Kept separately so the public lists above stay read-only to the UI.
+    // The service's own state. QML has no private properties, so these are writable from
+    // outside; only this file writes them. The lists are vars: lists of plain objects.
+    /// Internal: the history behind `history`.
     property var entries: []
+    /// Internal: the toasts behind `toasts`.
     property var toastEntries: []
-    // Notifications that arrived during the automatic quiet time, oldest first.
+    /// Notifications that arrived during the automatic quiet time, oldest first. Written only
+    /// here; scripts/test-ui reads it.
     property var held: []
-    // The shell's own messages count down from -1, clear of the server's IDs, which start
-    // at 1.
+    /// Internal: the next ID for the shell's own messages. They count down from -1, clear of
+    /// the server's IDs, which start at 1.
     property int nextShellId: -1
 
     // A notification is destroyed once closed, and bindings on a card can run once more

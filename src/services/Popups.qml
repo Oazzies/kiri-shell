@@ -22,20 +22,26 @@ Singleton {
     /// middle of the bar button that opened it.
     readonly property real anchorX: root.openAnchorX
 
-    // Kept separately so the public properties above stay read-only.
+    // The service's own state, kept separately so the public properties above stay
+    // read-only. QML has no private properties; only this file writes these.
+    /// Internal: the state behind `current`.
     property string openName: ""
+    /// Internal: the state behind `leaving`.
     property string leavingName: ""
     // By name rather than the ShellScreen itself: a removed monitor's object is destroyed
     // while the screen list changes, and a binding holding it would see both at once (a
     // binding loop, seen in scripts/test-ui's hot-plug check).
+    /// Internal: the name of the screen behind `screen`.
     property string openScreenName: ""
+    /// Internal: the state behind `anchorX`.
     property real openAnchorX: 0
 
     // Fullscreen windows, such as games, that aren't minimised. One more, on any screen,
     // closes the popup: nothing the shell draws may cover one, and the popup holds the
     // keyboard the game needs.
     readonly property int fullscreenCount: Windows.toplevels.filter(t => t.fullscreen && !t.minimized).length
-    // The count last seen, to tell a window entering fullscreen from one leaving it.
+    /// Internal: the fullscreen count last seen, to tell a window entering fullscreen from one
+    /// leaving it.
     property int seenFullscreenCount: 0
     // The popup's screen still exists; a monitor unplugged while its popup is open closes it.
     readonly property bool screenPresent: root.screen !== null
