@@ -171,3 +171,31 @@ will cost proportionally more there. That's unmeasured.
 
 At the end of the 60 s measure window, after a roll, PSS is about 7 MiB higher again (206).
 The animation and glyph caches are the likely reason. That's a guess, not measured.
+
+## Phase 4a (2026-12-06)
+
+Phase 4a adds the notification server, toasts, and the calendar popup with the notification
+history. Toasts, popups and click catchers are windows only while they show, so an idle
+shell has no new window. Measured in one session, the last Phase 3 commit against Phase 4a
+(`adc4852`, before the review fixes):
+
+| Metric | Phase 3 (`af2957b`) | Phase 4a (`adc4852`) |
+|---|---|---|
+| Start-up (median of 10) | 186 ms (min 173, max 189) | 195 ms (min 184, max 231) |
+| Idle CPU over 60 s | 0.083 % (50 ms of CPU time) | 0.067 % (40 ms of CPU time) |
+| Wake-ups | 19.18 /s | 26.12 /s |
+| Threads | 13 | 13 |
+| VmRSS | 329 MiB | 348 MiB |
+| Pss | 202 MiB | **212 MiB** |
+
+**Idle work is still only the minute's roll.** Sampled every second over 70 s on Phase 4a:
+zero context switches between minutes, and about 1,790 in the second after the minute
+changes. The Phase 3 commit measured 19.18 /s here against 15.13 /s for nearly the same code
+in the Phase 3 session, so the wake-up difference is within the spread between sessions
+(a guess: it wasn't repeated enough to tell).
+
+**Memory:** +10 MiB PSS, from the notification server and the new code loaded at start
+(the notification, popup and calendar types). Not broken down further.
+
+**While a popup or toast shows**, its window costs a render thread and GL context
+(B-014) until it closes and unloads. Not measured.
