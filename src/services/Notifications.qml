@@ -43,7 +43,9 @@ Singleton {
     // before the card goes, so the functions below read it through `?.`.
 
     /// Posts a message from the shell itself, such as an app that didn't start: shown as a
-    /// toast and kept in the history like a notification. `icon` names one of Greige's icons.
+    /// toast and kept in the history like a notification. It answers something the user just
+    /// did, so it shows through Do Not Disturb, as a critical notification does (a fullscreen
+    /// window still holds it). `icon` names one of Greige's icons.
     function post(summary: string, body: string, icon: string): void {
         root.add({
             "id": root.nextShellId--,
@@ -54,7 +56,7 @@ Singleton {
                 "body": body,
                 "icon": icon
             }
-        }, false, false);
+        }, true, false);
     }
 
     /// Returns `entry`'s title.
@@ -240,7 +242,7 @@ Singleton {
         // in the history.
         const held = root.held;
         root.held = [];
-        const showing = NotificationModel.release(held.filter(e => NotificationModel.arrival(root.isCritical(e), root.doNotDisturb, false) === "show"), Tokens.notificationToastLimit);
+        const showing = NotificationModel.release(held.filter(e => NotificationModel.arrival(root.isCritical(e) || e.shell !== null, root.doNotDisturb, false) === "show"), Tokens.notificationToastLimit);
         console.debug(Log.notifications, "fullscreen ended, showing " + showing.length + " of " + held.length + " held");
         for (const e of held) {
             if (showing.includes(e))
