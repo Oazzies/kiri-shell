@@ -28,7 +28,8 @@ TestCase {
         // 23:50 the day before is "yesterday", although under a day ago.
         const late = new Date(2026, 11, 5, 23, 50);
         compare(NotificationModel.relativeTime(late, now, Qt.locale("en_US")), "yesterday");
-        // A minute after midnight, 23:50 is still "yesterday", not "15 min".
+        // Under an hour ago counts in minutes, even across midnight: at 00:01, 23:50 is
+        // "11 min", not "yesterday".
         const justAfterMidnight = new Date(2026, 11, 6, 0, 1);
         compare(NotificationModel.relativeTime(late, justAfterMidnight, Qt.locale("en_US")), "11 min");
     }
