@@ -40,6 +40,12 @@ Singleton {
         defaultLogLevel: LoggingCategory.Info
     }
 
+    /// The shell's state file (Do Not Disturb, night light).
+    readonly property LoggingCategory state: LoggingCategory {
+        name: "greige.services.state"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
     /// The notification server. Only counts and app names are logged, never what a
     /// notification says.
     readonly property LoggingCategory notifications: LoggingCategory {
