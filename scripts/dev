@@ -64,6 +64,9 @@ generate_labwc
 # Test apps started inside the nested session keep their data here too, away from the
 # owner's real ~/.local/share.
 export XDG_DATA_HOME="$LABWC_GEN_DIR/data"
+# The shell's state file (Do Not Disturb, night light) for development, kept between dev
+# runs but away from the real session's.
+export GREIGE_STATE_FILE="$DEV_DIR/state.json"
 # Tells `qs ipc` (run by labwc keybinds, such as the Super key) which shell instance to call.
 export QS_CONFIG_PATH="$REPO_ROOT/src"
 env_before="$(snapshot_user_env)"
