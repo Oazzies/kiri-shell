@@ -42,6 +42,11 @@ Singleton {
     /// Internal: the next ID for the shell's own messages. They count down from -1, clear of
     /// the server's IDs, which start at 1.
     property int nextShellId: -1
+    /// Internal: transient notifications to expire once the current handler has returned.
+    /// Expiring one inside the server's `notification` signal destroys it without the
+    /// `closed` signal this service relies on (seen in Quickshell 0.3.2), leaving a dead
+    /// entry in the history.
+    property var expiring: []
 
     // A notification is destroyed once closed, and bindings on a card can run once more
     // before the card goes, so the functions below read it through `?.`.
@@ -166,7 +171,9 @@ Singleton {
 
     /// Dismisses `entry`: off the screen and out of the history.
     function dismiss(entry: var): void {
-        if (entry.notification)
+        // A notification object that's already gone (its `closed` never arrived) is dropped
+        // from the lists directly, so one bad entry can't stop "Clear all".
+        if (typeof entry.notification?.dismiss === "function")
             entry.notification.dismiss();
         else
             root.forget(entry.id);
@@ -224,8 +231,20 @@ Singleton {
 
     // Called for `entry` when it won't show as a toast: a transient notification isn't kept.
     function unshown(entry: var): void {
-        if (entry.notification?.transient)
-            entry.notification.expire();
+        if (!entry.notification?.transient)
+            return;
+        root.expiring = root.expiring.concat([entry.notification]);
+        Qt.callLater(root.expirePending);
+    }
+
+    // Expires the notifications `unshown` queued, those still open.
+    function expirePending(): void {
+        const pending = root.expiring;
+        root.expiring = [];
+        for (const n of pending) {
+            if (typeof n?.expire === "function")
+                n.expire();
+        }
     }
 
     // Returns true if `entry` is a critical notification.
