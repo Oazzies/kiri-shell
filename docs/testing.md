@@ -47,12 +47,16 @@ layers:
      focused again;
    - Alt+Tab switches windows;
    - notifications: `notify-send`, on the session's private bus, reaches the shell's server
-     and shows a toast whose border sits where the design puts it (16 px from the right,
-     12 px under the bar). The toast leaves after its time and the notification stays in
-     the history. A card's button runs the sender's action (notify-send prints it) and
-     closes the notification. A fullscreen window holds a new notification with no toast,
-     and it shows when fullscreen ends;
-   - the calendar: the clock hook opens it on KWrite's output. Ctrl+Q sent while it's open
+     and shows a toast on the focused window's output, its border where the design puts it
+     (16 px from the right, 12 px under the bar). The toast leaves after its time and the
+     notification stays in the history. At most 3 toasts show at once. A replaced
+     notification (`notify-send -r`) toasts again without a second history entry. A card's
+     button runs the sender's action (notify-send prints it) and closes the notification.
+     Do Not Disturb lets only a critical notification toast. A fullscreen window holds a new
+     notification with no toast, and it shows when fullscreen ends, unless Do Not Disturb
+     is on;
+   - the calendar: with the history empty, its card's border sits centred under the clock,
+     14 px under the bar. The clock hook opens it on KWrite's output. Ctrl+Q sent while it's open
      doesn't reach KWrite, which proves the popup holds the keyboard. Escape closes it, and
      Ctrl+Q then quits KWrite, which proves the keyboard went back. Super+Escape (labwc's
      keybind), a second clock click and a window going fullscreen each close it;
