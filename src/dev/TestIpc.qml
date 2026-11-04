@@ -70,7 +70,7 @@ IpcHandler {
 
     /// Turns the user's Do Not Disturb on or off, as quick settings will.
     function setDoNotDisturb(on: bool): void {
-        Notifications.doNotDisturb = on;
+        Notifications.setDoNotDisturb(on);
     }
 
     /// Dismisses the newest notification, as a right click on its card does.

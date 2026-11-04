@@ -24,8 +24,9 @@ Singleton {
     readonly property var history: root.entries
     /// The notifications showing as toasts, oldest first, entries as in `history`.
     readonly property var toasts: root.toastEntries
-    /// The user's Do Not Disturb: only critical notifications show as toasts.
-    property bool doNotDisturb: false
+    /// The user's Do Not Disturb: only critical notifications show as toasts. Remembered in
+    /// the state file; change it with setDoNotDisturb().
+    readonly property bool doNotDisturb: ShellState.doNotDisturb
     /// True while a fullscreen window shows on any screen, such as a game: new notifications
     /// are held, then shown when it ends.
     readonly property bool autoQuiet: Quickshell.screens.some(s => Windows.hasFullscreen(s))
@@ -50,6 +51,11 @@ Singleton {
 
     // A notification is destroyed once closed, and bindings on a card can run once more
     // before the card goes, so the functions below read it through `?.`.
+
+    /// Turns the user's Do Not Disturb on or off.
+    function setDoNotDisturb(on: bool): void {
+        ShellState.setDoNotDisturb(on);
+    }
 
     /// Posts a message from the shell itself, such as an app that didn't start: shown as a
     /// toast and kept in the history like a notification. It answers something the user just
