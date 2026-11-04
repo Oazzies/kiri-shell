@@ -68,6 +68,22 @@ IpcHandler {
         });
     }
 
+    /// Turns the user's Do Not Disturb on or off, as quick settings will.
+    function setDoNotDisturb(on: bool): void {
+        Notifications.doNotDisturb = on;
+    }
+
+    /// Dismisses the newest notification, as a right click on its card does.
+    function dismissNewest(): void {
+        if (Notifications.history.length > 0)
+            Notifications.dismiss(Notifications.history[0]);
+    }
+
+    /// Empties the history, as "Clear all" does.
+    function clearNotifications(): void {
+        Notifications.clearAll();
+    }
+
     /// Clicks the first button of the newest notification that has buttons.
     function clickNotificationButton(): void {
         const entry = Notifications.history.find(e => Notifications.buttonActions(e).length > 0);
