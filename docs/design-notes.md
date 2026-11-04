@@ -131,15 +131,16 @@ The clock matches the design within antialiasing: compared with Firefox's render
 **How popups work** (`services/Popups.qml`, `components/PopupSurface.qml`):
 
 - A popup is its own layer-shell window (a surface the compositor stacks above normal
-  windows, on its "Top" layer), covering its screen below the bar. Its content hangs 12 px
-  under the bar, centred on the button that opened it and kept 16 px from the screen's
+  windows, on its "Top" layer), covering its screen below the bar. Its content hangs 14 px
+  under the bar (the popups file's spacing; toasts keep the 12 px of `Launcher.dc.html`), centred on the button that opened it and kept 16 px from the screen's
   edges. One popup is open at a time.
 - While open it holds the keyboard (layer-shell "exclusive" focus), so Escape works whatever
   had focus. It lets go as soon as it starts closing, and the keyboard goes back to the
   window that had it.
 - It closes on Escape, a click outside it (on any screen; the click doesn't reach the window
-  underneath), a second click on its button, another popup opening, a window going
-  fullscreen on its screen, or its monitor being unplugged.
+  underneath), a second click on its button, another popup opening, any window going
+  fullscreen on any screen (a game there needs the keyboard the popup holds), or its
+  monitor being unplugged. It doesn't open on a screen with a fullscreen window.
 - **Super+Escape** is a labwc keybind that closes any popup through `qs ipc`. labwc handles
   its own keybinds before a surface holding the keyboard sees them, so it's the way out if a
   bug ever left a popup holding the keyboard.
@@ -157,7 +158,11 @@ The clock matches the design within antialiasing: compared with Firefox's render
 | Toasts | At most 3 at once, top right of the screen with the focused window. 5 s unless the sender asks otherwise; the pointer resting on a toast restarts its time. | The design draws one toast; the rest is the notification spec's usual behaviour |
 | Critical notifications | Stay until dismissed | Notification spec |
 | Do Not Disturb (manual) | Only critical notifications show; the rest go straight to the history. Switched from quick settings (Phase 4b). | Plan |
-| A fullscreen window | Every new notification is held, critical ones too, and the newest 3 show when it ends; the rest are in the history | Nothing may cover a game |
+| A fullscreen window | Every new notification is held, critical ones too. When it ends, the newest 3 of those Do Not Disturb would show appear; the rest are in the history | Nothing may cover a game |
+| A sender replacing its notification | It moves to the top of the history and toasts again | A media player's "Now playing" updates, as in the design's toast |
+| Transient notifications | Leave no history entry: they expire when their toast ends, or at once if they don't toast | Notification spec |
+| The shell's own messages (a failed app start) | Show through Do Not Disturb, like critical ones, but are held under fullscreen | They answer something the user just did |
+| Shell reload (development) | The history comes back without toasts | Quickshell announces kept notifications again after a reload |
 | History size | 50; older ones expire | Plan |
 | Notification text | Plain text only, never markup or links. A card shows 4 lines of body, a toast 1 | Safer, and the cards stay compact |
 | A notification's icon | Its own picture, else the Greige icon of its app if pinned to the dock, else its app icon from the icon theme, else the generic app icon | Greige's icons where there are any |
