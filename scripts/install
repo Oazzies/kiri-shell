@@ -70,6 +70,9 @@ QS_CONFIG_PATH=$SHELL_DIR
 # Tells the shell to start apps through \`uwsm app\`, so each gets its own systemd unit and
 # outlives a shell restart (src/services/Apps.qml).
 GREIGE_APP_LAUNCHER=uwsm
+# Tells the shell it runs the real session, started by uwsm: Log out runs \`uwsm stop\` and
+# Power off is offered. Development sessions don't set it (src/services/Session.qml).
+GREIGE_SESSION=uwsm
 EOF
 
 # Files: "source|target|mode". Every target must be in INSTALL_FILES (scripts/lib/install.sh).
