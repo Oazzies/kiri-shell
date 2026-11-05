@@ -8,7 +8,7 @@ import qs.theme
 
 // Dock: the app bar down the left edge of one screen, as `nav` in design/Main.dc.html: the
 // pinned apps, then every other app with an open window, centred top to bottom, then the
-// night-mode toggle. Every screen's dock shows the same apps. Like the bar, it sits above
+// night light switch. Every screen's dock shows the same apps. Like the bar, it sits above
 // normal windows (layer-shell Top), which labwc hides under fullscreen windows, and it
 // reserves its width so windows don't go under it. It never takes the keyboard, so its
 // menus are driven by the pointer (backlog B-013).
@@ -99,11 +99,14 @@ PanelWindow {
             width: column.width
             height: Tokens.dockButtonSize
 
+            // The night light's switch, marked like a focused app while it's on. After a
+            // failure it shows off, says why, and a click tries again.
             DockButton {
                 anchors.horizontalCenter: parent.horizontalCenter
                 icon: "night"
-                label: qsTr("Night mode")
-                available: false
+                label: NightLight.problem !== "" ? qsTr("Night light: %1").arg(NightLight.problem) : qsTr("Night light")
+                indicator: NightLight.active ? DockButton.Focused : DockButton.Idle
+                onClicked: NightLight.toggle()
             }
         }
     }
