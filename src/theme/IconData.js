@@ -104,6 +104,23 @@ const ICONS = {
         "h": 16,
         "body": '<path d="M2 6h3l4-3.5v11L5 10H2z" fill="@fg@"/><path d="M11 6l4 4M15 6l-4 4" fill="none" stroke="@fg@" stroke-width="1.4" stroke-linecap="round"/>'
     },
+    // Quick settings (design/Popups.dc.html): the Bluetooth tile, and the footer's log out
+    // and power off buttons.
+    "bluetooth": {
+        "w": 24,
+        "h": 24,
+        "body": '<path d="M7 7l10 10-5 5V2l5 5L7 17" fill="none" stroke="@fg@" stroke-width="2.2" stroke-linejoin="round"/>'
+    },
+    "logout": {
+        "w": 16,
+        "h": 16,
+        "body": '<path d="M2 2h6v12H2z" fill="@fg@"/><path d="M10 5l3 3-3 3M6 8h7" fill="none" stroke="@fg@" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
+    },
+    "power": {
+        "w": 16,
+        "h": 16,
+        "body": '<path d="M8 1.5v6" fill="none" stroke="@fg@" stroke-width="2" stroke-linecap="round"/><path d="M4.2 4.2a5.4 5.4 0 1 0 7.6 0" fill="none" stroke="@fg@" stroke-width="2" stroke-linecap="round"/>'
+    },
     "brightness": {
         "w": 16,
         "h": 16,

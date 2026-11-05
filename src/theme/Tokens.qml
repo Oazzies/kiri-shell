@@ -299,6 +299,44 @@ Singleton {
     /// The most notifications the history keeps; older ones expire.
     readonly property int notificationHistoryLimit: 50
 
+    // Quick settings (design/Popups.dc.html "Quick settings").
+    /// Panel width.
+    readonly property int quickSettingsWidth: 380
+    /// Padding inside the panel.
+    readonly property int quickSettingsPadding: 16
+    /// Gap between the panel's sections: tiles, sliders, power profile, footer.
+    readonly property int quickSettingsGap: 18
+    /// Tile height.
+    readonly property int tileHeight: 60
+    /// Gap between tiles, across and down.
+    readonly property int tileGap: 8
+    /// Space inside a tile's left and right edges.
+    readonly property int tilePaddingX: 14
+    /// Gap between a tile's icon and its text.
+    readonly property int tileContentGap: 12
+    /// A tile's icon.
+    readonly property int tileIconSize: 20
+    /// Gap between slider rows, and between a row's label, slider and value.
+    readonly property int quickSettingsSliderGap: 12
+    /// A slider row's label column.
+    readonly property int quickSettingsSliderLabelWidth: 84
+    /// A slider row's value column, right-aligned.
+    readonly property int quickSettingsSliderValueWidth: 36
+    /// The power profile options' height. The quick settings drawing makes them 36, where
+    /// design/Controls.dc.html's segmented control is 32.
+    readonly property int quickSettingsSegmentHeight: 36
+    /// Space between the footer's top line and its contents.
+    readonly property int quickSettingsFooterPaddingTop: 10
+    /// The footer's square buttons (Lock, Log out, Power off).
+    readonly property int quickSettingsFooterButtonSize: 40
+    /// The footer buttons' icons.
+    readonly property int quickSettingsFooterIconSize: 18
+    /// Gap between the footer buttons.
+    readonly property int quickSettingsFooterButtonGap: 2
+    /// How long Log out or Power off waits for the second click that confirms it. Not in
+    /// the design.
+    readonly property int sessionConfirmWindow: 3000
+
     // The volume pill (OSD), design/Launcher.dc.html: centred, above the bottom edge.
     /// Pill width.
     readonly property int osdWidth: 320
