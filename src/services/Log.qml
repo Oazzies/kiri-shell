@@ -76,6 +76,12 @@ Singleton {
         defaultLogLevel: LoggingCategory.Info
     }
 
+    /// The night light (wlsunset).
+    readonly property LoggingCategory nightLight: LoggingCategory {
+        name: "greige.services.nightlight"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
     /// The notification server. Only counts and app names are logged, never what a
     /// notification says.
     readonly property LoggingCategory notifications: LoggingCategory {
