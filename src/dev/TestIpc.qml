@@ -7,106 +7,137 @@ import qs.services
 // don't have. It calls the same service functions the dock and bar call on a click, and
 // reports state as JSON. shell.qml creates it only when GREIGE_DEV_TEST=1; a normal session
 // never has it. Use: `qs ipc call test <function> [args]`.
-IpcHandler {
-    target: "test"
+Scope {
+    id: root
 
-    /// Returns the dock items as JSON: [{ key, pinned, windows, focused }].
-    function dock(): string {
-        return JSON.stringify(Apps.dockItems.map(item => ({
-                    "key": item.key,
-                    "pinned": item.pinned,
-                    "windows": item.windows.length,
-                    "focused": item.windows.indexOf(Windows.active) >= 0
-                })));
-    }
+    /// How many volume or mute changes the audio service has reported. On a wrapper rather
+    /// than the handler: IpcHandler warns about any signal of its own, property changes
+    /// included.
+    property int audioChanges: 0
 
-    /// Does what a left click on the dock item `key` does.
-    function click(key: string): void {
-        Apps.clickDockItem(key);
-    }
+    Component.onCompleted: Audio.levelChanged.connect(() => root.audioChanges++)
 
-    /// Starts the app with desktop entry ID `app`, as the dock does.
-    function launch(app: string): void {
-        Apps.launch(app);
-    }
+    IpcHandler {
+        target: "test"
 
-    /// Does what a click on the bar's show-desktop button does.
-    function showDesktop(): void {
-        Windows.toggleDesktop();
-    }
+        /// Returns the dock items as JSON: [{ key, pinned, windows, focused }].
+        function dock(): string {
+            return JSON.stringify(Apps.dockItems.map(item => ({
+                        "key": item.key,
+                        "pinned": item.pinned,
+                        "windows": item.windows.length,
+                        "focused": item.windows.indexOf(Windows.active) >= 0
+                    })));
+        }
 
-    /// Asks the compositor to make the first window of app `appId` fullscreen, or not, the
-    /// way a game asks for it.
-    function setFullscreen(appId: string, on: bool): void {
-        const t = Windows.toplevels.find(w => w.appId === appId);
-        if (t)
-            t.fullscreen = on;
-    }
+        /// Does what a left click on the dock item `key` does.
+        function click(key: string): void {
+            Apps.clickDockItem(key);
+        }
 
-    /// Does what a click on the bar clock of screen `name` does: opens or closes the calendar.
-    function clickClock(name: string): void {
-        const screen = Quickshell.screens.find(s => s.name === name);
-        if (screen)
-            Popups.toggle("calendar", screen, screen.width / 2);
-    }
+        /// Starts the app with desktop entry ID `app`, as the dock does.
+        function launch(app: string): void {
+            Apps.launch(app);
+        }
 
-    /// Returns the popups' state as JSON: { open, screen }.
-    function popups(): string {
-        return JSON.stringify({
-            "open": Popups.current,
-            "screen": Popups.screen?.name ?? ""
-        });
-    }
+        /// Does what a click on the bar's show-desktop button does.
+        function showDesktop(): void {
+            Windows.toggleDesktop();
+        }
 
-    /// Returns the notifications' state as JSON: { history, toasts, held, doNotDisturb }.
-    function notifications(): string {
-        return JSON.stringify({
-            "history": Notifications.history.length,
-            "toasts": Notifications.toasts.length,
-            "held": Notifications.held.length,
-            "doNotDisturb": Notifications.doNotDisturb
-        });
-    }
+        /// Asks the compositor to make the first window of app `appId` fullscreen, or not, the
+        /// way a game asks for it.
+        function setFullscreen(appId: string, on: bool): void {
+            const t = Windows.toplevels.find(w => w.appId === appId);
+            if (t)
+                t.fullscreen = on;
+        }
 
-    /// Turns the user's Do Not Disturb on or off, as quick settings will.
-    function setDoNotDisturb(on: bool): void {
-        Notifications.setDoNotDisturb(on);
-    }
+        /// Does what a click on the bar clock of screen `name` does: opens or closes the calendar.
+        function clickClock(name: string): void {
+            const screen = Quickshell.screens.find(s => s.name === name);
+            if (screen)
+                Popups.toggle("calendar", screen, screen.width / 2);
+        }
 
-    /// Reloads the shell, as an edit to its files does in development: every service starts
-    /// again and reads its files anew, in the same session.
-    function reload(): void {
-        Quickshell.reload(true);
-    }
+        /// Returns the popups' state as JSON: { open, screen }.
+        function popups(): string {
+            return JSON.stringify({
+                "open": Popups.current,
+                "screen": Popups.screen?.name ?? ""
+            });
+        }
 
-    /// Dismisses the newest notification, as a right click on its card does.
-    function dismissNewest(): void {
-        if (Notifications.history.length > 0)
-            Notifications.dismiss(Notifications.history[0]);
-    }
+        /// Returns the notifications' state as JSON: { history, toasts, held, doNotDisturb }.
+        function notifications(): string {
+            return JSON.stringify({
+                "history": Notifications.history.length,
+                "toasts": Notifications.toasts.length,
+                "held": Notifications.held.length,
+                "doNotDisturb": Notifications.doNotDisturb
+            });
+        }
 
-    /// Empties the history, as "Clear all" does.
-    function clearNotifications(): void {
-        Notifications.clearAll();
-    }
+        /// Turns the user's Do Not Disturb on or off, as quick settings will.
+        function setDoNotDisturb(on: bool): void {
+            Notifications.setDoNotDisturb(on);
+        }
 
-    /// Clicks the first button of the newest notification that has buttons.
-    function clickNotificationButton(): void {
-        const entry = Notifications.history.find(e => Notifications.buttonActions(e).length > 0);
-        if (entry)
-            Notifications.invoke(entry, Notifications.buttonActions(entry)[0]);
-    }
+        /// Reloads the shell, as an edit to its files does in development: every service starts
+        /// again and reads its files anew, in the same session.
+        function reload(): void {
+            Quickshell.reload(true);
+        }
 
-    /// Returns the open windows as JSON: [{ appId, minimized, maximized, fullscreen, activated,
-    /// screen }], screen being the name of the first output the window is on.
-    function windows(): string {
-        return JSON.stringify(Windows.toplevels.map(t => ({
-                    "appId": t.appId,
-                    "minimized": t.minimized,
-                    "maximized": t.maximized,
-                    "fullscreen": t.fullscreen,
-                    "activated": t.activated,
-                    "screen": t.screens[0]?.name ?? ""
-                })));
+        /// Dismisses the newest notification, as a right click on its card does.
+        function dismissNewest(): void {
+            if (Notifications.history.length > 0)
+                Notifications.dismiss(Notifications.history[0]);
+        }
+
+        /// Empties the history, as "Clear all" does.
+        function clearNotifications(): void {
+            Notifications.clearAll();
+        }
+
+        /// Clicks the first button of the newest notification that has buttons.
+        function clickNotificationButton(): void {
+            const entry = Notifications.history.find(e => Notifications.buttonActions(e).length > 0);
+            if (entry)
+                Notifications.invoke(entry, Notifications.buttonActions(entry)[0]);
+        }
+
+        /// Returns the sound output as JSON: { available, percent, muted, changes }, changes
+        /// counting the volume or mute changes reported since the shell started.
+        function audio(): string {
+            return JSON.stringify({
+                "available": Audio.available,
+                "percent": Audio.percent,
+                "muted": Audio.muted,
+                "changes": root.audioChanges
+            });
+        }
+
+        /// Returns the volume pill's state as JSON: { shown, leaving, screen }.
+        function osd(): string {
+            return JSON.stringify({
+                "shown": Osd.shown,
+                "leaving": Osd.leaving,
+                "screen": Osd.screen?.name ?? ""
+            });
+        }
+
+        /// Returns the open windows as JSON: [{ appId, minimized, maximized, fullscreen, activated,
+        /// screen }], screen being the name of the first output the window is on.
+        function windows(): string {
+            return JSON.stringify(Windows.toplevels.map(t => ({
+                        "appId": t.appId,
+                        "minimized": t.minimized,
+                        "maximized": t.maximized,
+                        "fullscreen": t.fullscreen,
+                        "activated": t.activated,
+                        "screen": t.screens[0]?.name ?? ""
+                    })));
+        }
     }
 }

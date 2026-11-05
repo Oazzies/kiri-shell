@@ -544,6 +544,58 @@ sleep 1
 expect 0 "and Do Not Disturb keeps it from toasting" notes toasts
 ipc setDoNotDisturb false
 
+# Sound. PipeWire is the real machine's, shared with the nested session, so the only changes
+# made are a 1 % nudge and one step of the volume-down key, never up (the nudge goes up only
+# from silence), each put back at once. A failed check doesn't stop the script, so the
+# volume is always put back.
+# Prints field $1 of the audio service's state.
+audio_field() {
+	ipc audio | python3 -I -c 'import json,sys; print(str(json.load(sys.stdin)[sys.argv[1]]).lower())' "$1"
+}
+# Prints field $1 of the volume pill's state.
+osd_field() {
+	ipc osd | python3 -I -c 'import json,sys; print(str(json.load(sys.stdin)[sys.argv[1]]).lower())' "$1"
+}
+OSD_W="$(token osdWidth)"
+OSD_H="$(token osdHeight)"
+OSD_BOTTOM="$(token osdBottom)"
+# Prints the volume pill's box on output $1 from its border, as "top bottom", then the sum of
+# its straight top edge's ends, which is the output's width less one when it's centred. The
+# rounded ends are antialiased, so they don't count.
+osd_box() {
+	shot "$1" "osd-$1"
+	png bbox "$shots/osd-$1.png" "$BORDER" $((OUT_W / 2 - OSD_W)) $((OUT_H - OSD_BOTTOM - 2 * OSD_H)) $((OUT_W / 2 + OSD_W)) $((OUT_H - 1)) |
+		awk '{ print ($1 == "none") ? "none" : $2 " " $4 " " ($1 + $3) }'
+}
+if command -v wpctl >/dev/null 2>&1 && wpctl get-volume @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1; then
+	volume="$(wpctl get-volume @DEFAULT_AUDIO_SINK@ | awk '{print $2}')"
+	expect true "the audio service finds the output" audio_field available
+	percent="$(python3 -I -c 'import sys; print(round(float(sys.argv[1]) * 100))' "$volume")"
+	expect "$percent" "its volume matches wpctl" audio_field percent
+	changes="$(audio_field changes)"
+	nudge="1%-"
+	[[ "$volume" == "0.00" ]] && nudge="1%+"
+	wpctl set-volume @DEFAULT_AUDIO_SINK@ "$nudge"
+	expect $((changes + 1)) "a volume change from outside the shell is seen" audio_field changes
+	wpctl set-volume @DEFAULT_AUDIO_SINK@ "$volume"
+	expect $((changes + 2)) "and so is putting it back" audio_field changes
+	expect true "the volume pill shows" osd_field shown
+	osd_output="$(osd_field screen | tr '[:lower:]' '[:upper:]')"
+	expect "$((OUT_H - OSD_BOTTOM - OSD_H)) $((OUT_H - OSD_BOTTOM - 1)) $((OUT_W - 1))" \
+		"centred $OSD_BOTTOM px above the bottom of $osd_output" osd_box "$osd_output"
+	expect false "and leaves by itself" osd_field shown
+	expect none "its window goes too" osd_box "$osd_output"
+	# The volume-down key, through labwc's keybind and wpctl, when there's room to go down.
+	if ((percent > 5)); then
+		lowered=$((percent - 5))
+		wtype -k XF86AudioLowerVolume
+		expect "$lowered" "the volume-down key lowers the volume by a step" audio_field percent
+		wpctl set-volume @DEFAULT_AUDIO_SINK@ "$volume"
+	fi
+else
+	warn "SKIPPED: sound checks, wpctl or a default output is missing"
+fi
+
 # Hot-plug.
 if command -v wlr-randr >/dev/null 2>&1; then
 	removed() { grep -c "$1 removed from HEADLESS-2" "$run_dir/qs.log" || true; }
