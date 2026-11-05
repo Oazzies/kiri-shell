@@ -1,0 +1,101 @@
+import QtQuick
+import qs.theme
+
+// Tile: a quick settings switch from design/Popups.dc.html: an icon, a title and a line of
+// state under it. On, it's filled ink with light text; off, it's outlined and its state line
+// is softer. A click asks the owner to switch it; the owner's service decides, so the tile
+// only shows what the service reports.
+Rectangle {
+    id: root
+
+    /// The icon's name in Greige's set.
+    property string icon
+    /// What the tile switches, such as "Bluetooth".
+    property string title
+    /// The state under the title, such as "2 connected".
+    property string subtitle
+    /// True while what the tile switches is on.
+    property bool active: false
+    /// True while the pointer is over the tile.
+    readonly property bool hovered: mouse.containsMouse
+    /// The text colour: light on ink when on, grey when disabled.
+    readonly property color textColor: !root.enabled ? Tokens.controlDisabledText : root.active ? Tokens.popup : Tokens.text
+
+    /// Emitted when the tile is clicked, or activated with Enter or Space.
+    signal clicked
+
+    implicitHeight: Tokens.tileHeight
+    radius: Tokens.radiusTile
+    color: root.active ? Tokens.ink : root.hovered && root.enabled ? Tokens.hoverOnPopup : Tokens.popup
+    border.width: root.active ? 0 : Tokens.borderWidth
+    border.color: Tokens.border
+    activeFocusOnTab: root.enabled
+    Accessible.role: Accessible.Button
+    Accessible.name: root.title
+    Accessible.description: root.subtitle
+    Accessible.checkable: true
+    Accessible.checked: root.active
+    Accessible.onPressAction: root.clicked()
+    Keys.onReturnPressed: root.clicked()
+    Keys.onEnterPressed: root.clicked()
+    Keys.onSpacePressed: root.clicked()
+
+    Behavior on color {
+        ColorAnimation {
+            duration: Tokens.durationInstant
+        }
+    }
+
+    Row {
+        x: Tokens.tilePaddingX
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: Tokens.tileContentGap
+
+        Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Tokens.tileIconSize
+            height: Tokens.tileIconSize
+            name: root.icon
+            color: root.active ? Tokens.popup : root.enabled ? Tokens.ink : Tokens.controlDisabledText
+            surface: root.color
+        }
+
+        Column {
+            anchors.verticalCenter: parent.verticalCenter
+            width: root.width - 2 * Tokens.tilePaddingX - Tokens.tileIconSize - Tokens.tileContentGap
+
+            Text {
+                width: parent.width
+                text: root.title
+                elide: Text.ElideRight
+                color: root.textColor
+                font.family: Tokens.fontUi
+                font.pixelSize: Tokens.fontSizeTitle
+                font.weight: Tokens.fontWeightEmphasis
+            }
+
+            Text {
+                width: parent.width
+                text: root.subtitle
+                elide: Text.ElideRight
+                color: root.active || !root.enabled ? root.textColor : Tokens.inkSoft
+                font.family: Tokens.fontUi
+                font.pixelSize: Tokens.fontSizeCaption
+            }
+        }
+    }
+
+    FocusRing {
+        target: root
+    }
+
+    MouseArea {
+        id: mouse
+
+        anchors.fill: parent
+        hoverEnabled: true
+        enabled: root.enabled
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.clicked()
+    }
+}
