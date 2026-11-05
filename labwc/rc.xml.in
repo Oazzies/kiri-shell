@@ -147,6 +147,25 @@
     <keybind key="W-Return">
       <action name="Execute" command="@appLaunch@lab-sensible-terminal" />
     </keybind>
+    <!--
+      Volume keys: wpctl (WirePlumber's command-line tool) changes the default output
+      directly, so the keys work even while the shell is down; the shell sees the change and
+      shows its volume pill. These replace labwc's defaults, which use pactl with no limit:
+      -l 1 stops at 100 %. The step is Tokens.volumeStep, the same as a scroll on the bar.
+      The microphone key mutes the default input, without a pill.
+    -->
+    <keybind key="XF86AudioRaiseVolume">
+      <action name="Execute" command="wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ @volumeStep@+" />
+    </keybind>
+    <keybind key="XF86AudioLowerVolume">
+      <action name="Execute" command="wpctl set-volume @DEFAULT_AUDIO_SINK@ @volumeStep@-" />
+    </keybind>
+    <keybind key="XF86AudioMute">
+      <action name="Execute" command="wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle" />
+    </keybind>
+    <keybind key="XF86AudioMicMute">
+      <action name="Execute" command="wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle" />
+    </keybind>
   </keyboard>
   <!--
     Dragging a window to a screen edge snaps it to that half, to a corner snaps it to that

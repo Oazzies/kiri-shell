@@ -300,8 +300,8 @@ Singleton {
     readonly property int notificationHistoryLimit: 50
 
     // Volume: behaviour the design implies but doesn't number.
-    /// How much one scroll step on the volume icon changes the volume (5 %), the same as the
-    /// volume keys in labwc/rc.xml.in.
+    /// How much one scroll step on the volume icon changes the volume (5 %). The volume keys
+    /// in labwc/rc.xml.in take it too, through scripts/gen-labwc.
     readonly property real volumeStep: 0.05
 
     // Notification cards (design/Popups.dc.html) and toasts (the notification in
