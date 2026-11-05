@@ -52,6 +52,24 @@ Singleton {
         defaultLogLevel: LoggingCategory.Info
     }
 
+    /// The network connection (NetworkManager).
+    readonly property LoggingCategory network: LoggingCategory {
+        name: "greige.services.network"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
+    /// Bluetooth (BlueZ).
+    readonly property LoggingCategory bluetooth: LoggingCategory {
+        name: "greige.services.bluetooth"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
+    /// The power profile and battery.
+    readonly property LoggingCategory power: LoggingCategory {
+        name: "greige.services.power"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
     /// The notification server. Only counts and app names are logged, never what a
     /// notification says.
     readonly property LoggingCategory notifications: LoggingCategory {
