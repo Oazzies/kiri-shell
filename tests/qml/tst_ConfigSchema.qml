@@ -312,5 +312,72 @@ TestCase {
         compare(r.config.dock.pinned[0].app, "kate");
     }
 
+    function test_nightLightDefaults() {
+        const config = Schema.defaults();
+        compare(config.nightLight, {
+            "from": "20:00",
+            "to": "07:00",
+            "temperature": 4000
+        });
+    }
+
+    function test_nightLightValues() {
+        const r = Schema.parse("{\"version\":1,\"nightLight\":{\"from\":\"21:30\",\"to\":\"06:15\",\"temperature\":3500}}");
+        compare(r.warnings, []);
+        compare(r.config.nightLight, {
+            "from": "21:30",
+            "to": "06:15",
+            "temperature": 3500
+        });
+    }
+
+    function test_nightLightBadValues_data() {
+        return [
+            {
+                "tag": "hour 24",
+                "json": "{\"from\":\"24:00\"}",
+                "key": "nightLight.from"
+            },
+            {
+                "tag": "no leading zero",
+                "json": "{\"to\":\"7:00\"}",
+                "key": "nightLight.to"
+            },
+            {
+                "tag": "a number",
+                "json": "{\"from\":2000}",
+                "key": "nightLight.from"
+            },
+            {
+                "tag": "too warm",
+                "json": "{\"temperature\":800}",
+                "key": "nightLight.temperature"
+            },
+            {
+                "tag": "not warmer than day",
+                "json": "{\"temperature\":6500}",
+                "key": "nightLight.temperature"
+            },
+            {
+                "tag": "fraction",
+                "json": "{\"temperature\":3500.5}",
+                "key": "nightLight.temperature"
+            }
+        ];
+    }
+
+    function test_nightLightBadValues(data) {
+        const r = Schema.parse("{\"version\":1,\"nightLight\":" + data.json + "}");
+        compare(keysOf(r.warnings), [data.key]);
+        compare(r.config.nightLight, Schema.defaults().nightLight);
+    }
+
+    function test_nightLightSameTimes() {
+        const r = Schema.parse("{\"version\":1,\"nightLight\":{\"from\":\"22:00\",\"to\":\"22:00\"}}");
+        compare(keysOf(r.warnings), ["nightLight.to"]);
+        compare(r.config.nightLight.from, "20:00");
+        compare(r.config.nightLight.to, "07:00");
+    }
+
     name: "ConfigSchema"
 }

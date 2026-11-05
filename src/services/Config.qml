@@ -18,6 +18,12 @@ Singleton {
     readonly property bool sunVisible: root.current.desktop.sun.visible
     /// Sun colour as "#RRGGBB" / "#AARRGGBB", or "" to use the theme's sun colour.
     readonly property string sunColor: root.current.desktop.sun.color ?? ""
+    /// When the night light turns warm, as "HH:MM".
+    readonly property string nightLightFrom: root.current.nightLight.from
+    /// When the night light turns back to daylight colour, as "HH:MM".
+    readonly property string nightLightTo: root.current.nightLight.to
+    /// The night light's warmth in kelvin (lower is warmer).
+    readonly property int nightLightTemperature: root.current.nightLight.temperature
     /// The apps pinned to the dock, in order: a list of { app, icon }, where app is a desktop
     /// entry ID and icon is an IconData name or null. A var because it's a list of plain objects.
     readonly property var dockPinned: root.current.dock.pinned

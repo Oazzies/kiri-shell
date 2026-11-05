@@ -21,6 +21,18 @@ const SCHEMA = {
         "type": "colorOrNull",
         "fallback": null
     },
+    "nightLight.from": {
+        "type": "clockTime",
+        "fallback": "20:00"
+    },
+    "nightLight.to": {
+        "type": "clockTime",
+        "fallback": "07:00"
+    },
+    "nightLight.temperature": {
+        "type": "colorTemperature",
+        "fallback": 4000
+    },
     "dock.pinned": {
         "type": "pinnedApps",
         "fallback": [pin("systemsettings", "settings"), pin("org.kde.plasma-systemmonitor", "monitor"), pin("org.pulseaudio.pavucontrol", "mixer"), pin("steam", "games"), pin("org.kde.dolphin", "files"), pin("Alacritty", "terminal"), pin("org.kde.kwrite", "notes"), pin("firefox", "browser"), pin("org.kde.kate", "code"), pin("youtube-music-desktop-app", "music"), pin("org.kde.spectacle", "screenshot")]
@@ -40,6 +52,11 @@ function pin(app, icon) {
 const MIGRATIONS = {};
 
 const COLOR_PATTERN = /^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+const CLOCK_TIME_PATTERN = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
+// The night light's warmth, in kelvin. Its daytime colour is 6500 K (wlsunset's default),
+// and the night one must be warmer.
+const TEMPERATURE_MIN = 1000;
+const TEMPERATURE_MAX = 6000;
 // Some editors save UTF-8 with a byte order mark, which JSON.parse rejects.
 const BYTE_ORDER_MARK = "\uFEFF";
 
@@ -95,6 +112,12 @@ function fromObject(raw) {
         else
             warnings.push(warning(key, reason + ", using default"));
     }
+    // A schedule that starts when it ends is empty.
+    if (config.nightLight.from === config.nightLight.to) {
+        warnings.push(warning("nightLight.to", "is the same time as nightLight.from, using the default times"));
+        config.nightLight.from = SCHEMA["nightLight.from"].fallback;
+        config.nightLight.to = SCHEMA["nightLight.to"].fallback;
+    }
     collectUnknown(migrated, "", warnings);
     return result(config, warnings);
 }
@@ -142,6 +165,12 @@ function check(type, value) {
         return "expected a colour like \"#RRGGBB\" or \"#AARRGGBB\", or null, got " + describe(value);
     case "pinnedApps":
         return Array.isArray(value) ? "" : "expected a list of apps, got " + describe(value);
+    case "clockTime":
+        return typeof value === "string" && CLOCK_TIME_PATTERN.test(value) ? "" : "expected a 24-hour time like \"20:00\", got " + describe(value);
+    case "colorTemperature":
+        if (Number.isInteger(value) && value >= TEMPERATURE_MIN && value <= TEMPERATURE_MAX)
+            return "";
+        return "expected a whole number of kelvin from " + TEMPERATURE_MIN + " to " + TEMPERATURE_MAX + ", got " + describe(value);
     default:
         return "unknown schema type " + type;
     }

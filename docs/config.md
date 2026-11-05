@@ -29,6 +29,11 @@ User settings live in `$XDG_CONFIG_HOME/greige/config.json`, which by default is
       "color": null
     }
   },
+  "nightLight": {
+    "from": "20:00",
+    "to": "07:00",
+    "temperature": 4000
+  },
   "dock": {
     "pinned": [
       { "app": "systemsettings", "icon": "settings" },
@@ -52,6 +57,9 @@ User settings live in `$XDG_CONFIG_HOME/greige/config.json`, which by default is
 | `version` | whole number ≥ 1 | `1` | The schema version of the file. A missing version is read as the current one, with a warning. |
 | `desktop.sun.visible` | `true` / `false` | `true` | Draws the sun on the wallpaper. |
 | `desktop.sun.color` | `"#RRGGBB"`, `"#AARRGGBB"` or `null` | `null` | The sun's colour. `null` means the theme's sun red. The design offers `#E2473D`, `#C9783E`, `#3B3934` and `#7B8A6E`. |
+| `nightLight.from` | `"HH:MM"`, 24-hour | `"20:00"` | When the night light starts turning warm. It eases in over about an hour. |
+| `nightLight.to` | `"HH:MM"`, 24-hour | `"07:00"` | When it eases back to daylight colour. Must differ from `from`; if they're the same, both defaults are used. |
+| `nightLight.temperature` | whole number, 1000–6000 | `4000` | How warm the night colour is, in kelvin: lower is warmer. Daylight is 6500. |
 | `dock.pinned` | list of `{ "app", "icon" }` | the 11 apps above | The apps pinned to the dock, top to bottom. Apps with open windows that aren't pinned follow them. |
 
 Each `dock.pinned` entry:
@@ -70,6 +78,11 @@ Each `dock.pinned` entry:
 - A pinned app that isn't installed is hidden from the dock and logged once.
 - The ID is matched the way the desktop entry lookup matches it, which ignores case, so
   `alacritty` pins `Alacritty`. Two spellings of one app pin it once.
+
+The night light itself is switched on and off from quick settings or the dock, and the shell
+remembers that switch in its own state file, not here (see
+[ADR 0004](adr/0004-config-and-state-locations.md)). The keys above only set its schedule.
+Changes apply live: a running night light restarts with the new schedule.
 
 A key the schema doesn't know is logged and ignored, so typos show up in the log.
 
