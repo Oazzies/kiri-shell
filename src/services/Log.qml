@@ -70,6 +70,12 @@ Singleton {
         defaultLogLevel: LoggingCategory.Info
     }
 
+    /// Monitor brightness over DDC/CI.
+    readonly property LoggingCategory brightness: LoggingCategory {
+        name: "greige.services.brightness"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
     /// The notification server. Only counts and app names are logged, never what a
     /// notification says.
     readonly property LoggingCategory notifications: LoggingCategory {
