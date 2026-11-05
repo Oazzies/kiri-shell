@@ -299,6 +299,28 @@ Singleton {
     /// The most notifications the history keeps; older ones expire.
     readonly property int notificationHistoryLimit: 50
 
+    // The volume pill (OSD), design/Launcher.dc.html: centred, above the bottom edge.
+    /// Pill width.
+    readonly property int osdWidth: 320
+    /// Pill height.
+    readonly property int osdHeight: 56
+    /// Distance from the bottom of the screen to the pill.
+    readonly property int osdBottom: 72
+    /// Space inside the pill's rounded ends.
+    readonly property int osdPaddingX: 20
+    /// Gap between the icon, the bar and the value.
+    readonly property int osdGap: 14
+    /// The speaker icon.
+    readonly property int osdIconSize: 20
+    /// The level bar's thickness.
+    readonly property int osdBarHeight: 6
+    /// The level bar's corner radius.
+    readonly property int osdBarRadius: 3
+    /// The value's column, right-aligned ("100" fits).
+    readonly property int osdValueWidth: 32
+    /// How long the pill stays after the last change. Not in the design.
+    readonly property int osdDuration: 1500
+
     // Volume: behaviour the design implies but doesn't number.
     /// How much one scroll step on the volume icon changes the volume (5 %). The volume keys
     /// in labwc/rc.xml.in take it too, through scripts/gen-labwc.

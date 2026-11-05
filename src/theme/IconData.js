@@ -97,6 +97,13 @@ const ICONS = {
         "h": 16,
         "body": '<path d="M2 6h3l4-3.5v11L5 10H2z" fill="@fg@"/><path d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.5a6.3 6.3 0 0 1 0 9" fill="none" stroke="@fg@" stroke-width="1.4" stroke-linecap="round"/>'
     },
+    // Not in the design, which draws no muted state: the volume speaker with a cross where
+    // its waves are.
+    "volumeMuted": {
+        "w": 16,
+        "h": 16,
+        "body": '<path d="M2 6h3l4-3.5v11L5 10H2z" fill="@fg@"/><path d="M11 6l4 4M15 6l-4 4" fill="none" stroke="@fg@" stroke-width="1.4" stroke-linecap="round"/>'
+    },
     "brightness": {
         "w": 16,
         "h": 16,
