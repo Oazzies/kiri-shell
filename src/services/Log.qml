@@ -82,6 +82,12 @@ Singleton {
         defaultLogLevel: LoggingCategory.Info
     }
 
+    /// Logging out and powering off.
+    readonly property LoggingCategory session: LoggingCategory {
+        name: "greige.services.session"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
     /// The notification server. Only counts and app names are logged, never what a
     /// notification says.
     readonly property LoggingCategory notifications: LoggingCategory {
