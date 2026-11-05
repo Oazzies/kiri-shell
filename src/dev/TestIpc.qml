@@ -73,6 +73,12 @@ IpcHandler {
         Notifications.setDoNotDisturb(on);
     }
 
+    /// Reloads the shell, as an edit to its files does in development: every service starts
+    /// again and reads its files anew, in the same session.
+    function reload(): void {
+        Quickshell.reload(true);
+    }
+
     /// Dismisses the newest notification, as a right click on its card does.
     function dismissNewest(): void {
         if (Notifications.history.length > 0)
