@@ -46,6 +46,12 @@ Singleton {
         defaultLogLevel: LoggingCategory.Info
     }
 
+    /// The sound output (PipeWire).
+    readonly property LoggingCategory audio: LoggingCategory {
+        name: "greige.services.audio"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
     /// The notification server. Only counts and app names are logged, never what a
     /// notification says.
     readonly property LoggingCategory notifications: LoggingCategory {

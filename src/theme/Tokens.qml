@@ -299,6 +299,11 @@ Singleton {
     /// The most notifications the history keeps; older ones expire.
     readonly property int notificationHistoryLimit: 50
 
+    // Volume: behaviour the design implies but doesn't number.
+    /// How much one scroll step on the volume icon changes the volume (5 %), the same as the
+    /// volume keys in labwc/rc.xml.in.
+    readonly property real volumeStep: 0.05
+
     // Notification cards (design/Popups.dc.html) and toasts (the notification in
     // design/Launcher.dc.html).
     /// Width of the notification history column.
