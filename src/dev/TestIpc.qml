@@ -127,6 +127,55 @@ Scope {
             });
         }
 
+        /// Returns what quick settings would show, as JSON: { network: { available, title,
+        /// subtitle, active }, bluetooth: { available, enabled, connected }, power: {
+        /// available, profile, battery } }. Read only: nothing on the machine changes.
+        function status(): string {
+            return JSON.stringify({
+                "network": Object.assign({
+                    "available": NetworkStatus.available
+                }, NetworkStatus.tile),
+                "bluetooth": {
+                    "available": BluetoothStatus.available,
+                    "enabled": BluetoothStatus.enabled,
+                    "connected": BluetoothStatus.connectedCount
+                },
+                "power": {
+                    "available": Power.profilesAvailable,
+                    "profile": Power.profileNames[Power.profileIndex] ?? "",
+                    "battery": Power.batteryPercent
+                }
+            });
+        }
+
+        /// Returns the brightness service's state as JSON: { available, percent, monitors }.
+        /// Read only: nothing is written to the monitors.
+        function brightness(): string {
+            return JSON.stringify({
+                "available": Brightness.available,
+                "percent": Brightness.percent,
+                "monitors": Brightness.displays.length
+            });
+        }
+
+        /// Switches the night light on or off, as its tile and the dock button do.
+        function setNightLight(on: bool): void {
+            if (NightLight.enabled !== on)
+                NightLight.toggle();
+        }
+
+        /// Returns the night light's state as JSON: { enabled, active, running, problem,
+        /// subtitle }.
+        function nightLight(): string {
+            return JSON.stringify({
+                "enabled": NightLight.enabled,
+                "active": NightLight.active,
+                "running": NightLight.running,
+                "problem": NightLight.problem,
+                "subtitle": NightLight.subtitle
+            });
+        }
+
         /// Returns the open windows as JSON: [{ appId, minimized, maximized, fullscreen, activated,
         /// screen }], screen being the name of the first output the window is on.
         function windows(): string {
