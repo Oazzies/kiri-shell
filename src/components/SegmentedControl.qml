@@ -13,6 +13,8 @@ Rectangle {
     property list<string> options
     /// Index of the chosen option.
     property int currentIndex: 0
+    /// Height of each option: the controls design's, unless a surface draws it otherwise.
+    property int optionHeight: Tokens.segmentedHeight
 
     readonly property real cellWidth: (root.width - 2 * Tokens.segmentedPadding - (root.options.length - 1) * Tokens.segmentedGap) / Math.max(1, root.options.length)
 
@@ -27,7 +29,7 @@ Rectangle {
         return widest;
     }
 
-    implicitHeight: Tokens.segmentedHeight + 2 * Tokens.segmentedPadding
+    implicitHeight: root.optionHeight + 2 * Tokens.segmentedPadding
     implicitWidth: 2 * Tokens.segmentedPadding + (root.options.length - 1) * Tokens.segmentedGap + root.options.length * (root.widestLabel() + 2 * Tokens.buttonPaddingX)
     radius: Tokens.radiusTile
     color: Tokens.segmentedTrack
@@ -66,7 +68,7 @@ Rectangle {
                 readonly property bool selected: option.index === root.currentIndex
 
                 width: root.cellWidth
-                height: Tokens.segmentedHeight
+                height: root.optionHeight
                 radius: Tokens.radiusControl
                 color: option.selected ? Tokens.ink : optionMouse.containsMouse ? Tokens.hover : Tokens.hoverClear
                 Accessible.role: Accessible.RadioButton
