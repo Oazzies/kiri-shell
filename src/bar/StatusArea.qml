@@ -1,17 +1,27 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import qs.components
 import qs.services
 import qs.theme
 
 // StatusArea: the right side of the top bar, as in design/Main.dc.html: network traffic,
-// clipboard, updates, volume, network, display, the hidden-icons arrow, a separator and show
-// desktop. The status widgets get their services in Phase 4; until then they're drawn greyed
-// out and say so in their tooltip. Brightness is left out: there is no backend for external
-// monitors (Phase 0 discovery). Show desktop works now.
+// clipboard, updates, volume, brightness, network, display, the hidden-icons arrow, a
+// separator and show desktop. Volume, brightness, network and display open quick settings;
+// brightness shows only when a monitor answers DDC/CI, network only with NetworkManager.
+// Traffic, clipboard, updates and the hidden icons get their services later in Phase 4;
+// until then they're drawn greyed out and say so in their tooltip.
 Row {
     id: root
+
+    /// The screen this bar is on; popups open there.
+    required property ShellScreen screen
+
+    /// Opens or closes quick settings under `button`.
+    function openQuickSettings(button: Item): void {
+        Popups.toggle("quicksettings", root.screen, button.mapToItem(null, button.width / 2, 0).x);
+    }
 
     spacing: Tokens.barButtonGap
 
@@ -44,46 +54,105 @@ Row {
         }
     }
 
-    Repeater {
-        model: [
-            {
-                "icon": "clipboard",
-                "label": qsTr("Clipboard")
-            },
-            {
-                "icon": "updates",
-                "label": qsTr("Updates")
-            },
-            {
-                "icon": "volume",
-                "label": qsTr("Volume")
-            },
-            {
-                "icon": "network",
-                "label": qsTr("Network")
-            },
-            {
-                "icon": "display",
-                "label": qsTr("Display configuration")
-            }
-        ]
+    BarButton {
+        id: clipboard
 
-        delegate: BarButton {
-            id: widget
+        label: qsTr("Clipboard")
+        available: false
 
-            required property var modelData
+        Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Tokens.barIconSize
+            height: Tokens.barIconSize
+            name: "clipboard"
+            color: clipboard.foreground
+            surface: clipboard.surface
+        }
+    }
 
-            label: widget.modelData.label
-            available: false
+    BarButton {
+        id: updates
 
-            Icon {
-                anchors.verticalCenter: parent.verticalCenter
-                width: Tokens.barIconSize
-                height: Tokens.barIconSize
-                name: widget.modelData.icon
-                color: widget.foreground
-                surface: widget.surface
-            }
+        label: qsTr("Updates")
+        available: false
+
+        Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Tokens.barIconSize
+            height: Tokens.barIconSize
+            name: "updates"
+            color: updates.foreground
+            surface: updates.surface
+        }
+    }
+
+    // Volume, brightness, network and display open quick settings. The wheel over the
+    // volume icon changes the volume.
+    BarButton {
+        id: volume
+
+        label: !Audio.available ? qsTr("No sound output") : Audio.muted ? qsTr("Muted") : qsTr("Volume %1%").arg(Audio.percent)
+        onClicked: root.openQuickSettings(volume)
+        onScrolled: steps => Audio.step(steps)
+
+        Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Tokens.barIconSize
+            height: Tokens.barIconSize
+            name: Audio.available && !Audio.muted ? "volume" : "volumeMuted"
+            color: volume.foreground
+            surface: volume.surface
+        }
+    }
+
+    BarButton {
+        id: brightness
+
+        visible: Brightness.available
+        label: qsTr("Brightness %1%").arg(Brightness.percent)
+        onClicked: root.openQuickSettings(brightness)
+
+        Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Tokens.barIconSize
+            height: Tokens.barIconSize
+            name: "brightness"
+            color: brightness.foreground
+            surface: brightness.surface
+        }
+    }
+
+    BarButton {
+        id: network
+
+        visible: NetworkStatus.available
+        label: NetworkStatus.tile.title + " · " + NetworkStatus.tile.subtitle
+        onClicked: root.openQuickSettings(network)
+
+        Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Tokens.barIconSize
+            height: Tokens.barIconSize
+            name: "network"
+            // Greyed while there's no connection.
+            color: NetworkStatus.connected ? network.foreground : Tokens.controlDisabledText
+            surface: network.surface
+        }
+    }
+
+    BarButton {
+        id: display
+
+        label: qsTr("Display configuration")
+        onClicked: root.openQuickSettings(display)
+
+        Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Tokens.barIconSize
+            height: Tokens.barIconSize
+            name: "display"
+            color: display.foreground
+            surface: display.surface
         }
     }
 

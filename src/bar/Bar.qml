@@ -48,6 +48,7 @@ PanelWindow {
     }
 
     StatusArea {
+        screen: root.modelData
         anchors.right: parent.right
         anchors.rightMargin: Tokens.barPaddingX
         anchors.verticalCenter: parent.verticalCenter
