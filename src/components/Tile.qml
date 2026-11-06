@@ -16,6 +16,9 @@ Rectangle {
     property string subtitle
     /// True while what the tile switches is on.
     property bool active: false
+    /// False makes the tile show state only: no hover, no clicks, not greyed. For a state
+    /// with nothing to switch here, such as a wired connection.
+    property bool interactive: true
     /// True while the pointer is over the tile.
     readonly property bool hovered: mouse.containsMouse
     /// The text colour: light on ink when on, grey when disabled.
@@ -26,11 +29,11 @@ Rectangle {
 
     implicitHeight: Tokens.tileHeight
     radius: Tokens.radiusTile
-    color: root.active ? Tokens.ink : root.hovered && root.enabled ? Tokens.hoverOnPopup : Tokens.popup
+    color: root.active ? Tokens.ink : root.hovered && root.enabled && root.interactive ? Tokens.hoverOnPopup : Tokens.popup
     border.width: root.active ? 0 : Tokens.borderWidth
     border.color: Tokens.border
-    activeFocusOnTab: root.enabled
-    Accessible.role: Accessible.Button
+    activeFocusOnTab: root.enabled && root.interactive
+    Accessible.role: root.interactive ? Accessible.Button : Accessible.StaticText
     Accessible.name: root.title
     Accessible.description: root.subtitle
     Accessible.checkable: true
@@ -94,7 +97,7 @@ Rectangle {
 
         anchors.fill: parent
         hoverEnabled: true
-        enabled: root.enabled
+        enabled: root.enabled && root.interactive
         cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
     }
