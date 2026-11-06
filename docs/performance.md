@@ -199,3 +199,39 @@ in the Phase 3 session, so the wake-up difference is within the spread between s
 
 **While a popup or toast shows**, its window costs a render thread and GL context
 (B-014) until it closes and unloads. Not measured.
+
+## Phase 4b (2026-12-07)
+
+Phase 4b adds quick settings, the volume pill and the night light, and with them
+connections to PipeWire, NetworkManager, BlueZ, UPower and power-profiles-daemon, plus
+`ddcutil detect` and a `busctl` check at start. Quick settings and the pill are windows only
+while they show. Measured in one session, the last Phase 4a commit against Phase 4b:
+
+| Metric | Phase 4a (`bb1a722`) | Phase 4b (`d36c6bb`) |
+|---|---|---|
+| Start-up (median of 10) | 172 ms (min 167, max 185) | **201 ms** (min 193, max 214) |
+| Idle CPU over 60 s | 0.100 % (60 ms of CPU time) | 0.100 % (60 ms of CPU time) |
+| Wake-ups | 23.68 /s | **30.08 /s** |
+| Threads | 13 | 13 |
+| VmRSS | 349 MiB | 341 MiB |
+| Pss | 213 MiB | 211 MiB |
+
+**Start-up: +29 ms**, from creating the system services' connections with the bar (the
+volume, brightness and network icons need them). Not broken down further. A candidate if it
+matters: create Brightness and Power only when quick settings first opens (their bar icon
+aside).
+
+**Wake-ups: about 4 /s between minutes, where 4a had none.** Sampled every second over 70 s:
+a steady 4 context switches a second, 2 of them on the D-Bus thread, plus the minute's roll.
+A probe that touches one service at a time puts all of the D-Bus ones on NetworkManager.
+`gdbus monitor` shows why: NetworkManager broadcasts the wired device's traffic counters
+(`Device.Statistics`) every 500 ms, and Quickshell's backend receives every property change
+on its devices. Quickshell never sets that rate (no `RefreshRateMs` in its binary). It was
+500 ms with no Greige running, so another client set it: almost certainly Plasma's network
+monitor in the session the tests run inside (a guess: Plasma wasn't stopped to confirm). In
+the real Greige session, without Plasma, the rate should be NetworkManager's default (off).
+To check there: `busctl --system get-property org.freedesktop.NetworkManager
+/org/freedesktop/NetworkManager/Devices/2 org.freedesktop.NetworkManager.Device.Statistics
+RefreshRateMs`. CPU is unchanged.
+
+**Memory:** flat (the 2 MiB less is within the spread between runs).
