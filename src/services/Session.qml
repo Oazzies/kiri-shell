@@ -15,8 +15,10 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    /// True in the installed session, false in a development one.
-    readonly property bool realSession: Quickshell.env("GREIGE_SESSION") === "uwsm"
+    /// True in the installed session, false in a development one. The dev scripts mark their
+    /// sessions with GREIGE_DEV=1 (scripts/lib/common.sh), which wins over an inherited
+    /// GREIGE_SESSION, so a nested session can never end or power off the real one.
+    readonly property bool realSession: Quickshell.env("GREIGE_SESSION") === "uwsm" && Quickshell.env("GREIGE_DEV") !== "1"
     /// True when Log out can work: the real session, or a labwc that started the shell.
     readonly property bool canLogOut: root.realSession || (Quickshell.env("LABWC_PID") ?? "") !== ""
     /// True when Power off is offered: the real session only.

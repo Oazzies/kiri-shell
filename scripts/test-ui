@@ -776,6 +776,9 @@ fi
 # Log out, last: in a development session it quits the shell, then ends the session's own
 # labwc, never the desktop the tests run in.
 labwc_state() { kill -0 "$LABWC_RUN_PID" 2>/dev/null && echo running || echo gone; }
+# A session taken for the real one would run `uwsm stop`: never log out then.
+[[ "$(session_field realSession)" == false ]] ||
+	die "the test session passes for the real one; not logging out (see scripts/lib/common.sh NESTED_UNSET)"
 ipc logOut
 expect gone "Log out ends the test session's labwc" labwc_state
 expect 0 "after the shell quits cleanly" cat "$run_dir/qs.exit"

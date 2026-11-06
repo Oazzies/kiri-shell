@@ -74,13 +74,20 @@ require_nested_host() {
 #   Qt's portal registration activates fresh portal backends (kde, gtk, kwallet) that talk to
 #   the host compositor, and it fails with "Connection already associated with an
 #   application ID". The nested shell doesn't need portals before Phase 1.
+# - GREIGE_DEV=1: marks a development session. The shell never takes it for the installed
+#   session, so Log out never runs `uwsm stop` and Power off is never offered (Session.qml).
 # The backend is set separately by each caller (wayland for scripts/dev, headless for runs);
 # never the DRM backend.
-readonly NESTED_ENV=(LABWC_UPDATE_ACTIVATION_ENV=0 QT_NO_XDG_DESKTOP_PORTAL=1)
+readonly NESTED_ENV=(LABWC_UPDATE_ACTIVATION_ENV=0 QT_NO_XDG_DESKTOP_PORTAL=1 GREIGE_DEV=1)
+# Variables removed for any nested labwc: the installed session's markers (scripts/install).
+# A terminal in the installed session has them, and a nested session started from it would
+# otherwise inherit them and pass for the real one.
+readonly NESTED_UNSET=(GREIGE_SESSION GREIGE_APP_LAUNCHER)
 
 # Exports NESTED_ENV and the wayland backend, so labwc runs as a window in the host session
 # and can never take over the real display.
 export_nested_labwc_env() {
+	unset "${NESTED_UNSET[@]}"
 	export WLR_BACKENDS=wayland
 	export "${NESTED_ENV[@]}"
 }
@@ -114,7 +121,11 @@ start_headless_session() {
 	# setsid gives the session its own process group, so teardown reaches dbus-run-session,
 	# labwc and qs together. A background job here isn't a group leader, so setsid doesn't
 	# fork and $! stays the group id.
-	setsid env "${NESTED_ENV[@]}" WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS="$outputs" \
+	local unset_args=() name
+	for name in "${NESTED_UNSET[@]}"; do
+		unset_args+=(-u "$name")
+	done
+	setsid env "${unset_args[@]}" "${NESTED_ENV[@]}" WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS="$outputs" \
 		GREIGE_CONFIG_FILE="$run_dir/no-config.json" GREIGE_STATE_FILE="$run_dir/state.json" \
 		XDG_DATA_HOME="$LABWC_GEN_DIR/data" \
 		QS_CONFIG_PATH="$REPO_ROOT/src" \
