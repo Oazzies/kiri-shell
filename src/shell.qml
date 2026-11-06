@@ -83,6 +83,12 @@ ShellRoot {
         CalendarPopup {}
     }
 
+    LazyLoader {
+        active: Popups.loaded("quicksettings")
+
+        QuickSettings {}
+    }
+
     // While a popup is open, every other screen gets a click catcher, so a click anywhere
     // closes it. Created after the bars and docks, so it stacks above them on its layer.
     Variants {

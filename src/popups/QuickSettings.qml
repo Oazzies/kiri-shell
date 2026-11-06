@@ -1,0 +1,227 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import qs.components
+import qs.services
+import qs.theme
+
+// QuickSettings: the panel the bar's volume, brightness, network and display icons open, as
+// design/Popups.dc.html draws it: switches for the network, Bluetooth, Do Not Disturb and the
+// night light; volume and brightness sliders; the power profile; and a footer with the user,
+// the battery and the session buttons. Each part shows what its service reports and hides
+// when that service has nothing (no Bluetooth adapter, no DDC monitor, no
+// power-profiles-daemon, no battery). Log out and Power off ask once: the button turns into
+// "Log out?" or "Power off?", and a second click within a few seconds does it.
+PopupSurface {
+    id: root
+
+    /// Which session action waits for its confirming click: "logout", "poweroff" or "".
+    property string armed: ""
+
+    name: "quicksettings"
+    // Monitor buttons change brightness too, so it's read again each time the panel opens.
+    onShownChanged: {
+        if (root.shown)
+            Brightness.refresh();
+        else
+            root.armed = "";
+    }
+    Component.onCompleted: Brightness.refresh()
+
+    Timer {
+        id: disarm
+
+        interval: Tokens.sessionConfirmWindow
+        onTriggered: root.armed = ""
+    }
+
+    Rectangle {
+        width: Tokens.quickSettingsWidth
+        height: column.implicitHeight + 2 * Tokens.quickSettingsPadding
+        color: Tokens.popup
+        border.width: Tokens.borderWidth
+        border.color: Tokens.border
+        radius: Tokens.radiusPopup
+
+        Column {
+            id: column
+
+            x: Tokens.quickSettingsPadding
+            y: Tokens.quickSettingsPadding
+            width: parent.width - 2 * Tokens.quickSettingsPadding
+            spacing: Tokens.quickSettingsGap
+
+            Grid {
+                id: tiles
+
+                readonly property real tileWidth: (column.width - Tokens.tileGap) / 2
+
+                width: column.width
+                columns: 2
+                spacing: Tokens.tileGap
+
+                Tile {
+                    width: tiles.tileWidth
+                    visible: NetworkStatus.available
+                    // Wi-Fi switches here; a wired connection or no device only shows its state.
+                    interactive: NetworkStatus.device?.kind === "wifi"
+                    enabled: NetworkStatus.canToggleWifi || NetworkStatus.device?.kind !== "wifi"
+                    icon: "network"
+                    title: NetworkStatus.tile.title
+                    subtitle: NetworkStatus.tile.subtitle
+                    active: NetworkStatus.connected
+                    onClicked: NetworkStatus.toggleWifi()
+                }
+
+                Tile {
+                    width: tiles.tileWidth
+                    visible: BluetoothStatus.available
+                    enabled: !BluetoothStatus.blocked
+                    icon: "bluetooth"
+                    title: qsTr("Bluetooth")
+                    subtitle: BluetoothStatus.subtitle
+                    active: BluetoothStatus.enabled
+                    onClicked: BluetoothStatus.toggle()
+                }
+
+                Tile {
+                    width: tiles.tileWidth
+                    icon: "alerts"
+                    title: qsTr("Do not disturb")
+                    subtitle: Notifications.doNotDisturb ? qsTr("On") : qsTr("Off")
+                    active: Notifications.doNotDisturb
+                    onClicked: Notifications.setDoNotDisturb(!Notifications.doNotDisturb)
+                }
+
+                Tile {
+                    width: tiles.tileWidth
+                    icon: "night"
+                    title: qsTr("Night light")
+                    subtitle: NightLight.subtitle
+                    active: NightLight.active
+                    onClicked: NightLight.toggle()
+                }
+            }
+
+            Column {
+                width: column.width
+                spacing: Tokens.quickSettingsSliderGap
+                visible: Audio.available || Brightness.available
+
+                QuickSettingsSlider {
+                    width: parent.width
+                    visible: Audio.available
+                    label: Audio.muted ? qsTr("Muted") : qsTr("Volume")
+                    dimmed: Audio.muted
+                    value: Math.min(1, Audio.volume)
+                    onMoved: value => Audio.setVolume(value)
+                }
+
+                QuickSettingsSlider {
+                    width: parent.width
+                    visible: Brightness.available
+                    label: qsTr("Brightness")
+                    value: Brightness.level
+                    onMoved: value => Brightness.setLevel(value)
+                }
+            }
+
+            SegmentedControl {
+                width: column.width
+                visible: Power.profilesAvailable
+                optionHeight: Tokens.quickSettingsSegmentHeight
+                options: Power.profileNames
+                currentIndex: Power.profileIndex
+                Accessible.name: qsTr("Power profile")
+                onActivated: index => Power.setProfile(index)
+            }
+
+            Item {
+                width: column.width
+                height: Tokens.borderWidth + Tokens.quickSettingsFooterPaddingTop + Tokens.quickSettingsFooterButtonSize
+
+                Rectangle {
+                    width: parent.width
+                    height: Tokens.borderWidth
+                    color: Tokens.wallpaper
+                }
+
+                Text {
+                    anchors.left: parent.left
+                    anchors.right: buttons.left
+                    anchors.rightMargin: Tokens.buttonGap
+                    anchors.verticalCenter: buttons.verticalCenter
+                    text: Power.hasBattery ? qsTr("%1 · battery %2%").arg(Session.userName).arg(Power.batteryPercent) : Session.userName
+                    elide: Text.ElideRight
+                    color: Tokens.text
+                    font.family: Tokens.fontUi
+                    font.pixelSize: Tokens.fontSizeBody
+                }
+
+                Row {
+                    id: buttons
+
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    spacing: Tokens.quickSettingsFooterButtonGap
+
+                    IconButton {
+                        width: Tokens.quickSettingsFooterButtonSize
+                        height: Tokens.quickSettingsFooterButtonSize
+                        plain: true
+                        iconSize: Tokens.quickSettingsFooterIconSize
+                        icon: "lock"
+                        label: qsTr("Lock")
+                        enabled: Session.canLock
+                    }
+
+                    IconButton {
+                        width: Tokens.quickSettingsFooterButtonSize
+                        height: Tokens.quickSettingsFooterButtonSize
+                        visible: root.armed !== "logout"
+                        plain: true
+                        iconSize: Tokens.quickSettingsFooterIconSize
+                        icon: "logout"
+                        label: qsTr("Log out")
+                        enabled: Session.canLogOut
+                        onClicked: {
+                            root.armed = "logout";
+                            disarm.restart();
+                        }
+                    }
+
+                    Button {
+                        height: Tokens.quickSettingsFooterButtonSize
+                        visible: root.armed === "logout"
+                        kind: Button.Danger
+                        text: qsTr("Log out?")
+                        onClicked: Session.logOut()
+                    }
+
+                    IconButton {
+                        width: Tokens.quickSettingsFooterButtonSize
+                        height: Tokens.quickSettingsFooterButtonSize
+                        visible: root.armed !== "poweroff"
+                        plain: true
+                        iconSize: Tokens.quickSettingsFooterIconSize
+                        icon: "power"
+                        label: qsTr("Power off")
+                        enabled: Session.canPowerOff
+                        onClicked: {
+                            root.armed = "poweroff";
+                            disarm.restart();
+                        }
+                    }
+
+                    Button {
+                        height: Tokens.quickSettingsFooterButtonSize
+                        visible: root.armed === "poweroff"
+                        kind: Button.Danger
+                        text: qsTr("Power off?")
+                        onClicked: Session.powerOff()
+                    }
+                }
+            }
+        }
+    }
+}
