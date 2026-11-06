@@ -31,9 +31,14 @@ Rectangle {
 
     /// The colour the button shows over the bar, mid-fade included: an icon's cut-out uses it.
     readonly property color surface: Qt.tint(Tokens.panel, root.color)
+    /// Internal: wheel movement not yet a whole step. Touchpads scroll in small pieces.
+    property real wheelRemainder: 0
 
     /// Emitted on a left click, if the button is available and interactive.
     signal clicked
+    /// Emitted when the wheel turns over the button, if it's available and interactive:
+    /// whole steps, positive away from the user (up).
+    signal scrolled(int steps)
 
     implicitHeight: Tokens.barButtonHeight
     implicitWidth: Math.max(Tokens.barButtonMinWidth, row.implicitWidth + root.paddingLeft + root.paddingRight)
@@ -65,6 +70,16 @@ Rectangle {
         onClicked: {
             if (root.available && root.interactive)
                 root.clicked();
+        }
+        onWheel: wheel => {
+            if (!root.available || !root.interactive)
+                return;
+            root.wheelRemainder += wheel.angleDelta.y / Tokens.wheelNotch;
+            const steps = Math.trunc(root.wheelRemainder);
+            if (steps !== 0) {
+                root.wheelRemainder -= steps;
+                root.scrolled(steps);
+            }
         }
     }
 

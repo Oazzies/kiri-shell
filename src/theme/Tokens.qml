@@ -360,6 +360,8 @@ Singleton {
     readonly property int osdDuration: 1500
 
     // Volume: behaviour the design implies but doesn't number.
+    /// One notch of a mouse wheel in Qt's wheel units (angleDelta, QWheelEvent docs).
+    readonly property int wheelNotch: 120
     /// How much one scroll step on the volume icon changes the volume (5 %). The volume keys
     /// in labwc/rc.xml.in take it too, through scripts/gen-labwc.
     readonly property real volumeStep: 0.05
