@@ -60,6 +60,14 @@ Scope {
                 Popups.toggle("calendar", screen, screen.width / 2);
         }
 
+        /// Opens or closes quick settings on output `name`, as a click on the bar's volume
+        /// icon does (under the bar's right end).
+        function clickQuickSettings(name: string): void {
+            const screen = Quickshell.screens.find(s => s.name === name);
+            if (screen)
+                Popups.toggle("quicksettings", screen, screen.width);
+        }
+
         /// Returns the popups' state as JSON: { open, screen }.
         function popups(): string {
             return JSON.stringify({
@@ -174,6 +182,23 @@ Scope {
                 "problem": NightLight.problem,
                 "subtitle": NightLight.subtitle
             });
+        }
+
+        /// Returns the session footer's state as JSON: { user, realSession, canLogOut,
+        /// canPowerOff }.
+        function session(): string {
+            return JSON.stringify({
+                "user": Session.userName,
+                "realSession": Session.realSession,
+                "canLogOut": Session.canLogOut,
+                "canPowerOff": Session.canPowerOff
+            });
+        }
+
+        /// Logs out, as the Log out button's second click does. In the test session that
+        /// ends the test session's own labwc.
+        function logOut(): void {
+            Session.logOut();
         }
 
         /// Returns the open windows as JSON: [{ appId, minimized, maximized, fullscreen, activated,

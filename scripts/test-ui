@@ -23,12 +23,26 @@
 #   while it's open don't reach KWrite), and closes on Escape, on Super+Escape (labwc's
 #   keybind, the way out if a popup ever kept the keyboard), on a second click, and when a
 #   window goes fullscreen; the keyboard is KWrite's again afterwards;
+# - sound: the audio service reads the same volume as wpctl, sees changes made outside the
+#   shell and the volume-down key (labwc's keybind), and the volume pill shows, centred above
+#   the bottom of the output, then leaves. PipeWire is the real machine's: the only changes
+#   are a 1 % nudge and one volume-down step, each put back at once;
+# - network, Bluetooth, power profile and brightness show what nmcli, bluetoothctl,
+#   powerprofilesctl and ddcutil report, read only;
+# - the night light starts and stops wlsunset inside the test session (its outputs only)
+#   and remembers its switch in the state file;
+# - the session footer: a test session is never taken for the real one, so Power off isn't
+#   offered, and it names the user;
+# - quick settings opens from the bar at the right edge under the bar, suppresses the volume
+#   pill while open, and closes on Escape;
 # - hot-plug: switching an output off removes its bar, dock and desktop, and closes a popup
 #   open on it, and on brings them back;
 # - the desktop at the design's own size (1920x1080), at 2560x1440, and at 3840x2160 shown at
 #   scale 1.45: the sun's box matches the design's numbers scaled, within antialiasing;
 # - (the last two need wlr-randr; they're skipped with a note if it's missing);
-# - the shell log stays free of warnings.
+# - Do Not Disturb is written to the state file and comes back after a reload;
+# - the shell log stays free of warnings;
+# - last, Log out quits the shell cleanly and ends the test session's own labwc.
 # Clicks go through the dev-only `test` IPC hooks (src/dev/TestIpc.qml), which call the same
 # service functions a click does, because a headless session has no pointer. Keys go through
 # wtype. Apps run with their own config folders under .dev/, never the user's.
@@ -672,6 +686,43 @@ else
 	ipc setNightLight false
 fi
 
+# The session footer, in a development session: Power off is never offered, Log out is.
+session_field() {
+	ipc session | python3 -I -c 'import json,sys; print(str(json.load(sys.stdin)[sys.argv[1]]).lower())' "$1"
+}
+expect false "the test session isn't taken for the real one" session_field realSession
+expect false "so Power off isn't offered" session_field canPowerOff
+expect true "and Log out is" session_field canLogOut
+full_name="$(getent passwd "$USER" | cut -d: -f5 | cut -d, -f1)"
+expect "$(tr '[:upper:]' '[:lower:]' <<<"${full_name:-$USER}")" "the footer names the user" session_field user
+
+# Quick settings, from the volume icon's end of the bar on HEADLESS-1: under the bar at the
+# right edge, as wide as drawn, closed by Escape. While it's open its slider shows the volume,
+# so a volume change brings no pill; the change is the same 1 % nudge as above, put back.
+QS_W="$(token quickSettingsWidth)"
+# Prints quick settings' box on output $1 as "left top right", from its border, or "none".
+quick_settings_box() {
+	shot "$1" "quicksettings-$1"
+	png bbox "$shots/quicksettings-$1.png" "$BORDER" $((OUT_W - QS_W - 2 * EDGE)) "$BAR_HEIGHT" $((OUT_W - 1)) $((OUT_H - 1)) |
+		awk '{ print ($1 == "none") ? "none" : $1 " " $2 " " $3 }'
+}
+ipc clickQuickSettings HEADLESS-1
+expect "quicksettings HEADLESS-1" "quick settings opens from the bar" popup
+expect "$((OUT_W - EDGE - QS_W)) $((BAR_HEIGHT + POPUP_OFFSET)) $((OUT_W - EDGE - 1))" \
+	"at the right edge, under the bar" quick_settings_box HEADLESS-1
+if command -v wpctl >/dev/null 2>&1 && wpctl get-volume @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1; then
+	volume="$(wpctl get-volume @DEFAULT_AUDIO_SINK@ | awk '{print $2}')"
+	changes="$(audio_field changes)"
+	nudge="1%-"
+	[[ "$volume" == "0.00" ]] && nudge="1%+"
+	wpctl set-volume @DEFAULT_AUDIO_SINK@ "$nudge"
+	expect $((changes + 1)) "a volume change while it's open is seen" audio_field changes
+	wpctl set-volume @DEFAULT_AUDIO_SINK@ "$volume"
+	expect false "but shows no volume pill" osd_field shown
+fi
+wtype -k Shift_L -s 300 -k Escape
+expect none "Escape closes quick settings" popup
+
 # Hot-plug.
 if command -v wlr-randr >/dev/null 2>&1; then
 	removed() { grep -c "$1 removed from HEADLESS-2" "$run_dir/qs.log" || true; }
@@ -722,6 +773,12 @@ else
 	pass "shell log has no warnings"
 fi
 
+# Log out, last: in a development session it quits the shell, then ends the session's own
+# labwc, never the desktop the tests run in.
+labwc_state() { kill -0 "$LABWC_RUN_PID" 2>/dev/null && echo running || echo gone; }
+ipc logOut
+expect gone "Log out ends the test session's labwc" labwc_state
+expect 0 "after the shell quits cleanly" cat "$run_dir/qs.exit"
 stop_headless_session "$run_dir" || fail "labwc did not exit within 10 s of stopping the shell"
 # Apps the dock started may have left the session's process group; find them by their
 # test config folder.
