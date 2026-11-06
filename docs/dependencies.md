@@ -61,6 +61,22 @@ version. Breakage would show up in `scripts/check`, the smoke test or the real-s
 | grim | 1.5.0-2.1 | Screenshots in `scripts/smoke --screenshot` and `scripts/test-ui` |
 | python | 3.14.10-3 | `scripts/lib/png.py` and JSON parsing in `scripts/test-ui` (standard library only) |
 | kate | 26.08.3-1.1 | Kate and KWrite: the dock's Code and Notes defaults, and the apps `scripts/test-ui` drives |
-| wlr-randr | not installed | Optional: the hot-plug check in `scripts/test-ui` (and the Phase 4 display button). `sudo pacman -S wlr-randr` |
+| wlr-randr | 0.5.0-1.1 | Optional: the hot-plug and output size checks in `scripts/test-ui` |
 | alacritty | 0.17.0-1.2 | Super+Return, through labwc's `lab-sensible-terminal`. It picks the first terminal it finds. |
+
+## Used but not pinned (Phase 4b)
+
+Quick settings and the volume pill talk to these system services. Each is optional: without
+it, its part of quick settings hides and the shell logs one line (see `docs/design-notes.md`).
+
+| Package | Installed | What Greige uses |
+|---|---|---|
+| pipewire, wireplumber | 1.6.12-1, 0.5.19-1.1 | The sound output, through Quickshell's PipeWire service; `wpctl` for the volume keys (labwc) and in `scripts/test-ui` |
+| networkmanager | 1.58.1-3 | The network tile and bar icon, through Quickshell's NetworkManager backend; `nmcli` in `scripts/test-ui` |
+| bluez, bluez-utils | 5.88-1.1 | The Bluetooth tile; `bluetoothctl` in `scripts/test-ui` |
+| power-profiles-daemon | 0.30-3 | The power profile switch. Found with `busctl` at start |
+| upower | 1.91.5-1.1 | The battery in the footer, on machines with one |
+| ddcutil | 3.0.2-1 | Monitor brightness over DDC/CI (`detect --brief`, `getvcp`/`setvcp 10`), without root on this system |
+| wlsunset | 0.4.0-1.1 | The night light's schedule (`-s`, `-S`, `-t`) |
+
 

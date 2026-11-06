@@ -172,3 +172,55 @@ The clock matches the design within antialiasing: compared with Firefox's render
 
 What can't be built as drawn: nothing in 4a. The design's toast has a media button
 ("Pause"); notifications with actions show buttons as on the history cards instead.
+
+## Quick settings, the volume pill and the night light (2026-12-07, chosen in Phase 4b)
+
+**Decided by the owner:**
+
+- **Volume, brightness, network and display open one quick settings panel**, as
+  `design/Popups.dc.html` draws it. Brightness, hidden since Phase 2, is back in the bar
+  between volume and network whenever a monitor answers DDC/CI. This replaces the Phase 2
+  rows for brightness and the night mode button above.
+- **One brightness level for every monitor**, set over DDC/CI (the monitor's own control
+  channel on the video cable) with `ddcutil`. The slider shows the first monitor's level.
+- **The night light is a schedule** run by `wlsunset`: warm (4000 K) from 20:00 to 07:00,
+  easing in and out. The times and warmth are in `config.json` (`docs/config.md`).
+- **Do Not Disturb and the night light switch are remembered** in the shell's state file,
+  `~/.local/state/greige/state.json` (ADR 0004's state folder). The shell writes it
+  atomically. It never writes `config.json`.
+- **The volume keys are labwc keybinds running `wpctl`**, so they work even with the shell
+  down. The pill shows whenever the output's volume or mute changes, from anywhere, except
+  while quick settings is open.
+- **Session buttons:**
+  - Lock is greyed until the lock screen (Phase 6).
+  - Log out and Power off ask once: the button turns into "Log out?" / "Power off?", and a
+    second click within 3 s does it.
+  - In a development session, Power off is greyed, and Log out quits the shell and ends only
+    that session's labwc.
+
+**Defaults picked in Phase 4b:**
+
+| What | Choice | Why |
+|---|---|---|
+| Muted volume | The speaker with a cross where its waves are (`volumeMuted`), on the bar and the pill. The pill's bar and value, and the slider's label ("Muted") and value, turn soft ink. | The design draws no muted state |
+| How long the pill stays | 1.5 s after the last change, then fades like a popup (200 ms in, 140 ms out) | Not in the design. Motion.dc.html has no pill motion. |
+| Where the pill shows | The screen with the focused window, else the first. Never on a screen with a fullscreen window. Clicks pass through it. | Like the toasts |
+| Scroll on the volume icon | 5 % a notch, the same step as the volume keys (`Tokens.volumeStep`). It shows the pill. | Common, and harmless |
+| The volume keys' limit | `wpctl -l 1`: never above 100 %. They replace labwc's default keybinds, which used `pactl` with no limit. | Hearing safety |
+| Microphone mute key | Toggles the default input's mute, without a pill | The design has no input pill |
+| Moving a muted volume up | Unmutes | It's meant to be heard |
+| The network tile | Shows the connected device, Wi-Fi before wired. "Wi-Fi" with the network's name, or "Ethernet" / "Connected". "Sign-in needed" or "No internet" when NetworkManager's check says so. Wi-Fi switches on and off from the tile; Ethernet only shows its state. | A wired connection has nothing to switch here. NetworkManager names a wired network after its interface, so no name is shown. |
+| The Bluetooth tile | Switches the adapter; "N connected", "On", "Off" or "Blocked" (rfkill). Hidden without an adapter. | Pairing belongs to the system settings |
+| The night light tile | "From 20:00" when off or by day, "Until 07:00" while on at night. After wlsunset fails it shows off with "Unavailable", the dock button's tooltip says why, and a click tries again. | The design's off tile says "From 20:00" |
+| The night light on the dock | The tall indicator bar while on, like a focused app | The design marks the selected dock button that way |
+| The power profile | "Power saver", "Balanced" and, where the machine has it, "Performance". Hidden without power-profiles-daemon. | Quickshell can't tell the daemon is missing, so the shell asks the system bus once at start |
+| Segmented control height | 36 px in quick settings, as the popups file draws it; 32 px elsewhere (`Controls.dc.html`) | The two design files differ |
+| The footer's name | The account's full name, else the login name. The battery shows only on a machine with one. | The design has "[user] · battery 87%" |
+| Brightness writes | At most one write per monitor at a time; during a drag only the latest value waits. Read again each time quick settings opens. | DDC takes about 0.3 s a command |
+
+**What's checked automatically, and what isn't:** PipeWire, NetworkManager, BlueZ,
+power-profiles-daemon and the monitors are the real machine's, even from a nested session.
+So `scripts/test-ui` only reads them, apart from a 1 % volume nudge and one volume-down
+step, each put back at once. Switching Bluetooth, Wi-Fi, the profile and brightness are
+manual checks (`docs/testing.md`). The night light's colour can only be seen in the real
+session: in the test and nested sessions wlsunset runs on their own outputs.

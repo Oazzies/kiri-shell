@@ -271,3 +271,36 @@ a terminal inside the nested session (`notify-send`, with `-A`, `-u critical`,
       `GREIGE_DEV_TEST=1 scripts/dev`, then run
       `QS_CONFIG_PATH=src qs ipc call test launch no-such-app` from the repo.
 - [ ] Unplugging a monitor with the calendar open on it closes the calendar without warnings.
+
+### Quick settings, the volume pill and the night light (Phase 4b)
+
+Run `scripts/dev --outputs 2` and check against `design/Popups.dc.html` (quick settings) and
+`design/Launcher.dc.html` (the pill). **These checks change the real machine**: volume,
+Bluetooth, Wi-Fi, the power profile and monitor brightness are shared with the nested
+session. Note the settings first and put them back afterwards.
+
+- [ ] The bar shows volume, brightness, network and display between updates and the hidden
+      icons arrow. Each opens quick settings under it; a second click closes it.
+- [ ] Quick settings matches the design: four tiles, the two sliders, the power profile,
+      the footer with your name. Escape and a click outside close it.
+- [ ] The volume slider moves the volume (check with `wpctl get-volume @DEFAULT_AUDIO_SINK@`)
+      and shows no pill while quick settings is open. Scrolling on the bar's volume icon
+      changes it 5 % a notch and shows the pill.
+- [ ] The volume keys change it 5 % a step, never above 100 %, and the pill shows at the
+      bottom centre of the screen with the focused window, then fades. Mute shows the
+      crossed speaker. (The keys reach the nested labwc only while its window has focus.)
+- [ ] Dragging the brightness slider changes both monitors; the last value wins. Change
+      brightness with a monitor's own buttons, reopen quick settings: the slider follows.
+- [ ] The Bluetooth tile switches the adapter off and on (`bluetoothctl show`); the
+      headphones reconnect afterwards.
+- [ ] The power profile switch changes the profile (`powerprofilesctl get`).
+- [ ] The night light tile and the dock's night button switch together, and the dock button
+      shows the tall bar while on. In the nested session the colour doesn't change (its
+      outputs have no gamma); in the real session (after `scripts/install`) the screen
+      warms from 20:00. Restart the shell: the switch is remembered.
+- [ ] Do Not Disturb from its tile: a `notify-send` goes to the history without a toast.
+      It's remembered across a shell restart.
+- [ ] Lock and Power off are greyed in the nested session. Log out turns into "Log out?";
+      waiting 3 s turns it back; a second click ends the nested session only.
+- [ ] Fail soft: with Bluetooth off in rfkill (`rfkill block bluetooth`), the tile says
+      "Blocked"; unblock it afterwards.
