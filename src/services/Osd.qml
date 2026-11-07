@@ -8,7 +8,8 @@ import qs.theme
 // whenever the output volume or mute changes, whoever changed it: the volume keys (labwc
 // runs wpctl), a scroll on the bar, another app. Not while quick settings is open, whose
 // slider already shows the level, and not on a screen with a fullscreen window. It picks the
-// screen with the focused window when it appears and stays there.
+// screen with the focused window when it appears and stays there, unless that screen is
+// unplugged: then it's gone at once (no window left to fade) and the next change picks again.
 Singleton {
     id: root
 
@@ -36,7 +37,7 @@ Singleton {
         const screen = Quickshell.screens.find(s => s.name === name) ?? Quickshell.screens[0] ?? null;
         if (!screen || Windows.hasFullscreen(screen))
             return;
-        if (!root.isShown && !root.isLeaving)
+        if ((!root.isShown && !root.isLeaving) || root.screen === null)
             root.screenName = screen.name;
         root.isShown = true;
         root.isLeaving = false;
@@ -62,8 +63,14 @@ Singleton {
 
         interval: Tokens.osdDuration
         onTriggered: {
-            root.isLeaving = true;
+            root.isLeaving = root.screen !== null;
             root.isShown = false;
         }
+    }
+
+    // The pill's window went with its screen, so no fade will report its end.
+    onScreenChanged: {
+        if (root.screen === null)
+            root.isLeaving = false;
     }
 }
