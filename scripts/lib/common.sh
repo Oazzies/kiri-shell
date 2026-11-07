@@ -110,7 +110,8 @@ ensure_tooling_ini() {
 # on a private D-Bus bus. The run's files go in the run directory $2, which must be inside
 # .dev/ and is emptied first: qs.log, qs.pid, qs.start, qs.exit, wayland-display and
 # labwc.log. The shell reads a config path that doesn't exist, so runs don't depend on the
-# user's config, and keeps its state file in the run directory, never the user's. Sets LABWC_RUN_PID to the background pid, which is also the id of the
+# user's config, and keeps its state file in the run directory, never the user's. Its update
+# check runs scripts/lib/fake-checkupdates, which answers from $run_dir/updates.txt. Sets LABWC_RUN_PID to the background pid, which is also the id of the
 # session's own process group. Installs traps so that an early exit (die, Ctrl+C) still
 # tears the session down.
 start_headless_session() {
@@ -127,6 +128,7 @@ start_headless_session() {
 	done
 	setsid env "${unset_args[@]}" "${NESTED_ENV[@]}" WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS="$outputs" \
 		GREIGE_CONFIG_FILE="$run_dir/no-config.json" GREIGE_STATE_FILE="$run_dir/state.json" \
+		GREIGE_CHECKUPDATES="$REPO_ROOT/scripts/lib/fake-checkupdates" GREIGE_FAKE_UPDATES="$run_dir/updates.txt" \
 		XDG_DATA_HOME="$LABWC_GEN_DIR/data" \
 		QS_CONFIG_PATH="$REPO_ROOT/src" \
 		dbus-run-session -- labwc -C "$LABWC_GEN_DIR/config/labwc" \
