@@ -461,7 +461,7 @@ expect 1 "and the notification stays in the history" notes history
 notify-send -a greige-test -A ok=OK "Test action" "A body" >"$run_dir/action.txt" &
 action_pid=$!
 expect 2 "a notification with a button arrives" notes history
-ipc clickNotificationButton
+ipc clickNotificationButton 0
 expect ok "its button runs the sender's action" cat "$run_dir/action.txt"
 expect 1 "and closes it" notes history
 kill "$action_pid" 2>/dev/null || true

@@ -14,6 +14,8 @@ Scope {
     /// than the handler: IpcHandler warns about any signal of its own, property changes
     /// included.
     property int audioChanges: 0
+    /// The button pressed on the test card (postTestCard), or "".
+    property string cardPressed: ""
 
     Component.onCompleted: Audio.levelChanged.connect(() => root.audioChanges++)
 
@@ -108,11 +110,30 @@ Scope {
             Notifications.clearAll();
         }
 
-        /// Clicks the first button of the newest notification that has buttons.
-        function clickNotificationButton(): void {
-            const entry = Notifications.history.find(e => Notifications.buttonActions(e).length > 0);
+        /// Clicks button `index` of the newest notification that has buttons.
+        function clickNotificationButton(index: int): void {
+            const entry = Notifications.history.find(e => Notifications.buttonsOf(e).length > index);
             if (entry)
-                Notifications.invoke(entry, Notifications.buttonActions(entry)[0]);
+                Notifications.press(entry, index);
+        }
+
+        /// Posts (or replaces) the shell's test card, with buttons "Do it" and "Later".
+        function postTestCard(text: string): void {
+            Notifications.postCard("test", "Test card", text, "app", [
+                {
+                    "id": "do",
+                    "label": "Do it"
+                },
+                {
+                    "id": "later",
+                    "label": "Later"
+                }
+            ], id => root.cardPressed = id);
+        }
+
+        /// Returns the button pressed on the test card, or "".
+        function testCardPressed(): string {
+            return root.cardPressed;
         }
 
         /// Returns the sound output as JSON: { available, percent, muted, changes }, changes
@@ -153,6 +174,18 @@ Scope {
                     "profile": Power.profileNames[Power.profileIndex] ?? "",
                     "battery": Power.batteryPercent
                 }
+            });
+        }
+
+        /// Returns the traffic figures as JSON: { available, watching, device, upText,
+        /// downText }. Read only.
+        function traffic(): string {
+            return JSON.stringify({
+                "available": Traffic.available,
+                "watching": Traffic.watching,
+                "device": Traffic.device,
+                "upText": Traffic.upText,
+                "downText": Traffic.downText
             });
         }
 
