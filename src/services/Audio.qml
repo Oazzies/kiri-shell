@@ -32,9 +32,6 @@ Singleton {
     readonly property string deviceName: root.available ? (root.sink.description || root.sink.nickname || root.sink.name) : ""
     /// Internal: the last reading of the output, as AudioModel.isLevelChange takes it.
     property var lastReading: null
-    /// Internal: true once an output has been available, so losing it is worth a warning
-    /// but starting without one isn't.
-    property bool hadOutput: false
 
     /// Emitted when the volume or mute of the output changes, whoever changed it (the volume
     /// keys, the slider, another app), but not when another device becomes the output.
@@ -66,10 +63,22 @@ Singleton {
         if (root.available) {
             // From the sink itself: deviceName's binding may not have caught up yet.
             console.info(Log.audio, "output: " + (root.sink.description || root.sink.nickname || root.sink.name));
-            root.hadOutput = true;
-        } else if (root.hadOutput) {
-            console.warn(Log.audio, "no sound output; volume controls hidden until one appears");
+        } else if (Pipewire.ready) {
+            // Also for a moment while another device takes over (the default sink "may
+            // briefly become null", Quickshell docs), so not a warning.
+            console.info(Log.audio, "no sound output for now; volume controls hidden");
         }
+    }
+
+    // No output after PipeWire's sync, at start or after PipeWire restarts: that's the
+    // warning. Before the sync the output is only not known yet.
+    Connections {
+        function onReadyChanged() {
+            if (Pipewire.ready && Pipewire.defaultAudioSink === null)
+                console.warn(Log.audio, "no sound output; volume controls hidden until one appears");
+        }
+
+        target: Pipewire
     }
 
     // One reading per change: a new device is no level change, so headphones taking over
