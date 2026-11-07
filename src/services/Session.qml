@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.theme
 
 // Session: the footer of quick settings: who is logged in, and logging out or powering off.
 // The real session is the one scripts/install sets up, which marks it with GREIGE_SESSION=uwsm
@@ -43,7 +44,7 @@ Singleton {
         // breaks its Wayland connection, and Quickshell 0.3.2 crashes reconnecting (seen in
         // a test session). The signal is sent from a detached process, so it outlives the
         // shell; LABWC_PID comes with the environment.
-        Quickshell.execDetached(["sh", "-c", "sleep 0.5; exec labwc --exit"]);
+        Quickshell.execDetached(["sh", "-c", "sleep \"$1\"; exec labwc --exit", "sh", String(Tokens.devLogOutDelay / 1000)]);
         Qt.quit();
     }
 
