@@ -19,8 +19,8 @@ Singleton {
 
     /// The history, newest first: a list of { id, notification, time, shell }. notification
     /// is Quickshell's Notification, or null for the shell's own messages, which carry
-    /// { summary, body, icon } in shell instead. time is the Date it arrived. The functions
-    /// below read either kind.
+    /// { summary, body, icon, urgent, buttons, handler } in shell instead. time is the Date it
+    /// arrived. The functions below read either kind.
     readonly property var history: root.entries
     /// The notifications showing as toasts, oldest first, entries as in `history`.
     readonly property var toasts: root.toastEntries
@@ -43,6 +43,9 @@ Singleton {
     /// Internal: the next ID for the shell's own messages. They count down from -1, clear of
     /// the server's IDs, which start at 1.
     property int nextShellId: -1
+    /// Internal: the IDs of the shell's cards by key (postCard), { key: id }. A var: a plain
+    /// object.
+    property var cardIds: ({})
     /// Internal: transient notifications to expire once the current handler has returned.
     /// Expiring one inside the server's `notification` signal destroys it without the
     /// `closed` signal this service relies on (seen in Quickshell 0.3.2), leaving a dead
@@ -69,9 +72,47 @@ Singleton {
             "shell": {
                 "summary": summary,
                 "body": body,
-                "icon": icon
+                "icon": icon,
+                "urgent": true,
+                "buttons": [],
+                "handler": null
             }
         }, true, false);
+    }
+
+    /// Posts or updates a card from the shell with buttons, such as the updates card. One
+    /// card per `key`: posting again replaces it in the history and toasts it again. It
+    /// follows Do Not Disturb like any normal notification. `buttons` is a list of { id,
+    /// label }, the first drawn as the main one; a button calls `handler(id)` and closes the
+    /// card.
+    function postCard(key: string, summary: string, body: string, icon: string, buttons: var, handler: var): void {
+        let id = root.cardIds[key];
+        if (id === undefined) {
+            id = root.nextShellId--;
+            const ids = Object.assign({}, root.cardIds);
+            ids[key] = id;
+            root.cardIds = ids;
+        }
+        root.add({
+            "id": id,
+            "notification": null,
+            "time": new Date(),
+            "shell": {
+                "summary": summary,
+                "body": body,
+                "icon": icon,
+                "urgent": false,
+                "buttons": buttons,
+                "handler": handler
+            }
+        }, false, false);
+    }
+
+    /// Takes the shell's card `key` away, if it's there.
+    function withdraw(key: string): void {
+        const id = root.cardIds[key];
+        if (id !== undefined)
+            root.forget(id);
     }
 
     /// Returns `entry`'s title.
@@ -157,6 +198,35 @@ Singleton {
     /// Returns `entry`'s actions that get a button: every action but the default one.
     function buttonActions(entry: var): list<NotificationAction> {
         return entry.notification?.actions.filter(a => a.identifier !== "default") ?? [];
+    }
+
+    /// Returns the buttons `entry`'s card shows, for either kind of entry: a list of
+    /// { label, index }, index being what press() takes.
+    function buttonsOf(entry: var): var {
+        const labels = entry.shell ? entry.shell.buttons.map(b => b.label) : root.buttonActions(entry).map(a => a.text);
+        return labels.map((label, index) => ({
+                    "label": label,
+                    "index": index
+                }));
+    }
+
+    /// Does what button `index` of `entry`'s card does: a sender's action, or the shell's
+    /// handler, which then closes the card.
+    function press(entry: var, index: int): void {
+        if (!entry.shell) {
+            const action = root.buttonActions(entry)[index];
+            if (action)
+                root.invoke(entry, action);
+            return;
+        }
+        const button = entry.shell.buttons[index];
+        // The card goes once the click that pressed it has finished; its key is freed now,
+        // so a handler that posts under the same key makes a new card.
+        root.unkey(entry.id);
+        const id = entry.id;
+        Qt.callLater(() => root.forget(id));
+        if (button && typeof entry.shell.handler === "function")
+            entry.shell.handler(button.id);
     }
 
     /// Takes the toast of `entry` off the screen; the notification stays in the history,
@@ -268,8 +338,19 @@ Singleton {
             root.unshown(e);
     }
 
+    // Frees the card key that names `id`, if any.
+    function unkey(id: int): void {
+        const key = Object.keys(root.cardIds).find(k => root.cardIds[k] === id);
+        if (key === undefined)
+            return;
+        const ids = Object.assign({}, root.cardIds);
+        delete ids[key];
+        root.cardIds = ids;
+    }
+
     // Removes a closed notification from everywhere.
     function forget(id: int): void {
+        root.unkey(id);
         root.entries = root.entries.filter(e => e.id !== id);
         root.toastEntries = root.toastEntries.filter(e => e.id !== id);
         root.held = root.held.filter(e => e.id !== id);
@@ -282,7 +363,7 @@ Singleton {
         // in the history.
         const held = root.held;
         root.held = [];
-        const showing = NotificationModel.release(held.filter(e => NotificationModel.arrival(root.isCritical(e) || e.shell !== null, root.doNotDisturb, false) === "show"), Tokens.notificationToastLimit);
+        const showing = NotificationModel.release(held.filter(e => NotificationModel.arrival(root.isCritical(e) || e.shell?.urgent === true, root.doNotDisturb, false) === "show"), Tokens.notificationToastLimit);
         console.debug(Log.notifications, "fullscreen ended, showing " + showing.length + " of " + held.length + " held");
         for (const e of held) {
             if (showing.includes(e))

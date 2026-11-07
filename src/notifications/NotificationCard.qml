@@ -21,7 +21,8 @@ Rectangle {
 
     readonly property var icon: Notifications.iconFor(root.entry)
     readonly property real progress: Notifications.progressOf(root.entry)
-    readonly property list<NotificationAction> actions: Notifications.buttonActions(root.entry)
+    /// The buttons the card shows: [{ label, index }] (Notifications.buttonsOf).
+    readonly property var buttons: Notifications.buttonsOf(root.entry)
 
     /// Emitted after a click or button ran one of the notification's actions.
     signal activated
@@ -155,23 +156,23 @@ Rectangle {
             }
 
             Row {
-                visible: root.actions.length > 0
+                visible: root.buttons.length > 0
                 topPadding: Tokens.notificationActionsTop
                 spacing: Tokens.buttonGap
 
                 Repeater {
-                    model: root.actions
+                    model: root.buttons
 
                     delegate: Button {
-                        required property NotificationAction modelData
+                        required property var modelData
                         required property int index
 
                         kind: index === 0 ? Button.Primary : Button.Secondary
-                        text: modelData?.text ?? ""
+                        text: modelData?.label ?? ""
                         implicitHeight: Tokens.notificationButtonHeight
                         paddingX: Tokens.notificationButtonPaddingX
                         onClicked: {
-                            Notifications.invoke(root.entry, modelData);
+                            Notifications.press(root.entry, modelData.index);
                             root.activated();
                         }
                     }
