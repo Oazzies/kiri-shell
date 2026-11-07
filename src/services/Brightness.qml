@@ -28,6 +28,8 @@ Singleton {
     property var found: []
     /// Internal: screens changed while a search ran, so search again when it ends.
     property bool searchAgain: false
+    /// Internal: the last search failed and said so, so the next failure doesn't.
+    property bool detectFailed: false
 
     /// Sets every monitor's brightness to `level`, 0 to 1.
     function setLevel(level: real): void {
@@ -67,7 +69,9 @@ Singleton {
         stdout: StdioCollector {
             id: detectOut
         }
-        stderr: StdioCollector {}
+        stderr: StdioCollector {
+            id: detectErr
+        }
         onExited: code => {
             if (root.searchAgain) {
                 root.searchAgain = false;
@@ -79,7 +83,17 @@ Singleton {
                 root.found = [];
                 return;
             }
-            const found = code === 0 ? BrightnessModel.parseDetect(detectOut.text) : [];
+            if (code !== 0) {
+                // Such as no access to the I2C devices. Said once; a later search that
+                // works logs what it found.
+                if (!root.detectFailed)
+                    console.warn(Log.brightness, "ddcutil detect failed (" + (detectErr.text.trim().split("\n")[0] || "exit " + code) + "); brightness controls are hidden");
+                root.detectFailed = true;
+                root.found = [];
+                return;
+            }
+            root.detectFailed = false;
+            const found = BrightnessModel.parseDetect(detectOut.text);
             if (JSON.stringify(found) === JSON.stringify(root.found))
                 return;
             root.found = found;
