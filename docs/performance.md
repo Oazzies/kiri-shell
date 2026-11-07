@@ -235,3 +235,7 @@ To check there: `busctl --system get-property org.freedesktop.NetworkManager
 RefreshRateMs`. CPU is unchanged.
 
 **Memory:** flat (the 2 MiB less is within the spread between runs).
+
+**After the review fixes** (`5051be7`, same session): start-up 205 ms (min 195, max 211),
+idle CPU 0.100 %, 28.97 wake-ups/s, 13 threads, VmRSS 337 MiB, Pss 209 MiB. Unchanged
+within the spread.
