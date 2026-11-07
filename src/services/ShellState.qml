@@ -25,8 +25,9 @@ Singleton {
     /// Internal: true once the file has been read (or found missing). A change made before
     /// then is written once it has, so the file's own values aren't lost to the defaults.
     property bool ready: false
-    /// Internal: a change is waiting for the first read to finish before it's written.
-    property bool pendingWrite: false
+    /// Internal: the changes made before the first read finished, { key: value }, laid over
+    /// the file's values once it has, then written. A var: a plain object.
+    property var early: ({})
 
     /// Returns the state file path: GREIGE_STATE_FILE, else $XDG_STATE_HOME/greige/state.json.
     function resolvePath(): string {
@@ -51,16 +52,21 @@ Singleton {
 
     // Sets `key` to `value` and writes the file, or marks the write for after the first read.
     function change(key: string, value: bool): void {
-        if (root.current[key] === value)
+        // Before the first read, `current` holds defaults, not the file's values, so even a
+        // change to the default value is kept.
+        if (root.ready && root.current[key] === value)
             return;
         const next = Object.assign({}, root.current);
         next[key] = value;
         root.current = next;
         console.info(Log.state, key + " " + (value ? "on" : "off"));
-        if (root.ready)
+        if (root.ready) {
             root.write();
-        else
-            root.pendingWrite = true;
+        } else {
+            const early = Object.assign({}, root.early);
+            early[key] = value;
+            root.early = early;
+        }
     }
 
     // Writes the current state.
@@ -70,12 +76,12 @@ Singleton {
 
     // Applies the file's state under changes already made, then writes those if any.
     function finishRead(read: var): void {
-        root.current = root.pendingWrite ? root.current : read;
+        const early = root.early;
+        root.early = {};
+        root.current = Object.assign({}, read, early);
         root.ready = true;
-        if (root.pendingWrite) {
-            root.pendingWrite = false;
+        if (Object.keys(early).length > 0)
             root.write();
-        }
     }
 
     FileView {
