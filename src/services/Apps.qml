@@ -132,6 +132,24 @@ Singleton {
             action.execute();
     }
 
+    /// Runs `command`, a program and its arguments that aren't a desktop entry (such as a
+    /// terminal running the updater), the way apps start: through uwsm in the real session,
+    /// detached in a development one. `name` names it in the log and in a failure toast.
+    function launchCommand(name: string, command: list<string>): void {
+        console.info(Log.apps, "launching " + name + (root.viaUwsm ? " through uwsm" : ""));
+        if (root.viaUwsm) {
+            root.runUwsm(name, command);
+            return;
+        }
+        // setsid -f detaches it from the shell, as Quickshell's own launching does, and
+        // returns at once; the check first turns a missing program into exit 127.
+        detachedLaunch.createObject(root, {
+            "app": name,
+            "command": ["sh", "-c", "command -v \"$1\" >/dev/null || exit 127; exec setsid -f \"$@\"", "sh"].concat(command),
+            "running": true
+        });
+    }
+
     /// Tells the user that `app` didn't start, with `reason`, in a toast.
     function reportFailure(app: string, reason: string): void {
         const name = root.entry(app)?.name || app;
@@ -165,6 +183,31 @@ Singleton {
         }
 
         target: DesktopEntries
+    }
+
+    Component {
+        id: detachedLaunch
+
+        Process {
+            id: detached
+
+            property string app
+
+            stderr: StdioCollector {
+                id: detachedErrors
+            }
+
+            onExited: exitCode => {
+                if (exitCode === 127) {
+                    console.warn(Log.apps, "launching " + detached.app + " failed: " + detached.command[4] + " is not installed");
+                    root.reportFailure(detached.app, qsTr("%1 isn't installed.").arg(detached.command[4]));
+                } else if (exitCode !== 0) {
+                    console.warn(Log.apps, "launching " + detached.app + " failed (exit " + exitCode + "): " + detachedErrors.text.trim());
+                    root.reportFailure(detached.app, qsTr("It couldn't be started."));
+                }
+                detached.destroy();
+            }
+        }
     }
 
     Component {
