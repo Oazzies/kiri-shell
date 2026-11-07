@@ -82,6 +82,12 @@ Singleton {
         defaultLogLevel: LoggingCategory.Info
     }
 
+    /// The bar's network traffic figures.
+    readonly property LoggingCategory traffic: LoggingCategory {
+        name: "greige.services.traffic"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
     /// Logging out and powering off.
     readonly property LoggingCategory session: LoggingCategory {
         name: "greige.services.session"

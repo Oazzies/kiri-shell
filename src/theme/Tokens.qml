@@ -234,6 +234,8 @@ Singleton {
     readonly property int barTrafficIconWidth: 10
     /// Height of the traffic arrows icon.
     readonly property int barTrafficIconHeight: 20
+    /// How often the traffic counters are read while a bar shows. Not in the design.
+    readonly property int trafficInterval: 1000
     /// Height of the separator before the show-desktop button.
     readonly property int barSeparatorHeight: 16
     /// Space on each side of that separator.
