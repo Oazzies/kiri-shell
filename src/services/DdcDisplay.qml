@@ -5,7 +5,9 @@ import "BrightnessModel.js" as BrightnessModel
 // DdcDisplay: one monitor's brightness over DDC/CI, read and written with ddcutil on its I2C
 // bus. services/Brightness.qml makes one per monitor that answers. Writes are paced: one at
 // a time, and while one runs only the latest value waits (BrightnessModel.js), so a slider
-// drag sends a handful of writes rather than one per step.
+// drag sends a handful of writes rather than one per step. Reads and writes never overlap
+// on the bus: a write asked for during a read waits for it, and that read's value is then
+// dropped as older than the write.
 QtObject {
     id: root
 
@@ -35,7 +37,17 @@ QtObject {
 
     /// Sets the monitor's brightness to `level`, 0 to 1.
     function write(level: real): void {
-        root.take(BrightnessModel.request(root.slot, BrightnessModel.toValue(level, root.maximum)));
+        const value = BrightnessModel.toValue(level, root.maximum);
+        if (reader.running) {
+            // Waits as if a write were running; the read's end sends it.
+            root.slot = BrightnessModel.request({
+                "busy": true,
+                "pending": null
+            }, value).slot;
+            root.current = value;
+            return;
+        }
+        root.take(BrightnessModel.request(root.slot, value));
     }
 
     // Applies a pacing step: stores the slot and sends what it says to send.
@@ -71,9 +83,14 @@ QtObject {
             }
             root.warned = false;
             root.maximum = value.maximum;
-            // A write started meanwhile is newer than what was read.
+            // A write asked for meanwhile is newer than what was read.
             if (!root.slot.busy)
                 root.current = value.current;
+        }
+        // Sends a write that waited for this read, whether the read worked or not.
+        onRunningChanged: {
+            if (!root.reader.running && root.slot.busy && !root.writer.running)
+                root.take(BrightnessModel.finished(root.slot));
         }
     }
 
