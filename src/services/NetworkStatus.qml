@@ -20,13 +20,15 @@ Singleton {
     // v0.3.2 docs); it's there at run time.
     /// The devices as NetworkModel takes them. A var: a list of plain objects.
     readonly property var described: root.available ? Networking.devices.values.map(d => ({
+                "name": d.name,
                 "kind": d.type === DeviceType.Wifi ? "wifi" : d.type === DeviceType.Wired ? "wired" : "none",
                 "connected": d.connected,
                 "network": d.type === DeviceType.Wifi ? (d.networks.values.find(n => n.connected)?.name ?? "") : "",
                 "hasLink": (d as WiredDevice)?.hasLink ?? true
             })) : []
     // qmllint enable missing-property
-    /// The device shown, as NetworkModel describes it, or null.
+    /// The device shown, as NetworkModel describes it (plus `name`, its interface, such as
+    /// "enp4s0"), or null.
     readonly property var device: {
         const i = NetworkModel.primary(root.described);
         return i < 0 ? null : root.described[i];
