@@ -8,10 +8,11 @@ import qs.theme
 
 // StatusArea: the right side of the top bar, as in design/Main.dc.html: network traffic,
 // clipboard, updates, volume, brightness, network, display, the hidden-icons arrow, a
-// separator and show desktop. Volume, brightness, network and display open quick settings;
-// brightness shows only when a monitor answers DDC/CI, network only with NetworkManager.
-// Traffic, clipboard, updates and the hidden icons get their services later in Phase 4;
-// until then they're drawn greyed out and say so in their tooltip.
+// separator and show desktop. Traffic shows the network device's upload and download.
+// Volume, brightness, network and display open quick settings; brightness shows only when a
+// monitor answers DDC/CI, network only with NetworkManager. Clipboard, updates and the
+// hidden icons get their services later in Phase 4; until then they're drawn greyed out and
+// say so in their tooltip.
 Row {
     id: root
 
@@ -28,8 +29,8 @@ Row {
     BarButton {
         id: traffic
 
-        label: qsTr("Network traffic")
-        available: false
+        label: Traffic.available ? qsTr("Network traffic: %1 down, %2 up").arg(Traffic.downText).arg(Traffic.upText) : qsTr("Network traffic")
+        available: Traffic.available
         spacing: Tokens.barTrafficGap
         paddingRight: Tokens.barTrafficPaddingRight
 
@@ -43,14 +44,26 @@ Row {
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            // Down and up, one per line. No reading yet: dashes instead of made-up numbers.
-            text: qsTr("– b/s") + "\n" + qsTr("– b/s")
+            // As wide as the widest figure, so the icons to the right don't shift as the
+            // figures change.
+            width: Math.max(implicitWidth, widest.width)
+            // Up on top and down below, as the icon's arrows point.
+            text: Traffic.upText + "\n" + Traffic.downText
             font.family: Tokens.fontUi
             font.pixelSize: Tokens.barTrafficFontSize
             // CSS line-height 1: each line exactly one font size high.
             lineHeightMode: Text.FixedHeight
             lineHeight: Tokens.barTrafficFontSize
             color: traffic.foreground
+
+            TextMetrics {
+                id: widest
+
+                // The widest figure there is: three digits and the widest unit.
+                text: "888 Mb/s"
+                font.family: Tokens.fontUi
+                font.pixelSize: Tokens.barTrafficFontSize
+            }
         }
     }
 
