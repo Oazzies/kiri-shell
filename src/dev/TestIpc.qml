@@ -168,8 +168,7 @@ Scope {
 
         /// Switches the night light on or off, as its tile and the dock button do.
         function setNightLight(on: bool): void {
-            if (NightLight.enabled !== on)
-                NightLight.toggle();
+            NightLight.setEnabled(on);
         }
 
         /// Returns the night light's state as JSON: { enabled, active, running, problem,
