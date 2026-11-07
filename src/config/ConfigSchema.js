@@ -33,6 +33,14 @@ const SCHEMA = {
         "type": "colorTemperature",
         "fallback": 4000
     },
+    "updates.command": {
+        "type": "command",
+        "fallback": ["alacritty", "-e", "arch-update"]
+    },
+    "updates.interval": {
+        "type": "updateHours",
+        "fallback": 2
+    },
     "dock.pinned": {
         "type": "pinnedApps",
         "fallback": [pin("systemsettings", "settings"), pin("org.kde.plasma-systemmonitor", "monitor"), pin("org.pulseaudio.pavucontrol", "mixer"), pin("steam", "games"), pin("org.kde.dolphin", "files"), pin("Alacritty", "terminal"), pin("org.kde.kwrite", "notes"), pin("firefox", "browser"), pin("org.kde.kate", "code"), pin("youtube-music-desktop-app", "music"), pin("org.kde.spectacle", "screenshot")]
@@ -57,6 +65,10 @@ const CLOCK_TIME_PATTERN = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
 // and the night one must be warmer.
 const TEMPERATURE_MIN = 1000;
 const TEMPERATURE_MAX = 6000;
+// How often updates are checked, in whole hours. checkupdates downloads the package
+// databases each time, so not more often than hourly.
+const UPDATE_HOURS_MIN = 1;
+const UPDATE_HOURS_MAX = 24;
 // Some editors save UTF-8 with a byte order mark, which JSON.parse rejects.
 const BYTE_ORDER_MARK = "\uFEFF";
 
@@ -171,6 +183,14 @@ function check(type, value) {
         if (Number.isInteger(value) && value >= TEMPERATURE_MIN && value <= TEMPERATURE_MAX)
             return "";
         return "expected a whole number of kelvin from " + TEMPERATURE_MIN + " to " + TEMPERATURE_MAX + ", got " + describe(value);
+    case "command":
+        if (Array.isArray(value) && value.length > 0 && value.every(w => typeof w === "string" && w !== ""))
+            return "";
+        return "expected a program and its arguments, like [\"alacritty\", \"-e\", \"arch-update\"], got " + describe(value);
+    case "updateHours":
+        if (Number.isInteger(value) && value >= UPDATE_HOURS_MIN && value <= UPDATE_HOURS_MAX)
+            return "";
+        return "expected a whole number of hours from " + UPDATE_HOURS_MIN + " to " + UPDATE_HOURS_MAX + ", got " + describe(value);
     default:
         return "unknown schema type " + type;
     }

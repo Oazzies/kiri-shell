@@ -24,6 +24,10 @@ Singleton {
     readonly property string nightLightTo: root.current.nightLight.to
     /// The night light's warmth in kelvin (lower is warmer).
     readonly property int nightLightTemperature: root.current.nightLight.temperature
+    /// The program and arguments "Update now" runs, such as ["alacritty", "-e", "arch-update"].
+    readonly property list<string> updatesCommand: root.current.updates.command
+    /// Hours between update checks.
+    readonly property int updatesInterval: root.current.updates.interval
     /// The apps pinned to the dock, in order: a list of { app, icon }, where app is a desktop
     /// entry ID and icon is an IconData name or null. A var because it's a list of plain objects.
     readonly property var dockPinned: root.current.dock.pinned

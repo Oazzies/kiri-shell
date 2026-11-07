@@ -34,6 +34,10 @@ User settings live in `$XDG_CONFIG_HOME/greige/config.json`, which by default is
     "to": "07:00",
     "temperature": 4000
   },
+  "updates": {
+    "command": ["alacritty", "-e", "arch-update"],
+    "interval": 2
+  },
   "dock": {
     "pinned": [
       { "app": "systemsettings", "icon": "settings" },
@@ -60,6 +64,8 @@ User settings live in `$XDG_CONFIG_HOME/greige/config.json`, which by default is
 | `nightLight.from` | `"HH:MM"`, 24-hour | `"20:00"` | When the night light starts turning warm. It eases in over about an hour. |
 | `nightLight.to` | `"HH:MM"`, 24-hour | `"07:00"` | When it eases back to daylight colour. Must differ from `from`; if they're the same, both defaults are used. |
 | `nightLight.temperature` | whole number, 1000–6000 | `4000` | How warm the night colour is, in kelvin: lower is warmer. Daylight is 6500. |
+| `updates.command` | list of words, the program first | `["alacritty", "-e", "arch-update"]` | What the updates card's "Update now" runs: a terminal with an interactive updater, so the password prompt stays in the terminal. The shell never runs `sudo` itself. A list rather than one string, so no quoting is needed. |
+| `updates.interval` | whole number of hours, 1–24 | `2` | How often the shell checks for updates with `checkupdates`, after a first check shortly after start. |
 | `dock.pinned` | list of `{ "app", "icon" }` | the 11 apps above | The apps pinned to the dock, top to bottom. Apps with open windows that aren't pinned follow them. |
 
 Each `dock.pinned` entry:

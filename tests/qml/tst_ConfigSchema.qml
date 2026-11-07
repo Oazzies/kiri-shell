@@ -366,6 +366,63 @@ TestCase {
         ];
     }
 
+    function test_updatesDefaults() {
+        compare(Schema.defaults().updates, {
+            "command": ["alacritty", "-e", "arch-update"],
+            "interval": 2
+        });
+    }
+
+    function test_updatesValues() {
+        const r = Schema.parse("{\"version\":1,\"updates\":{\"command\":[\"foot\",\"paru\"],\"interval\":6}}");
+        compare(r.warnings, []);
+        compare(r.config.updates, {
+            "command": ["foot", "paru"],
+            "interval": 6
+        });
+    }
+
+    function test_updatesBadValues_data() {
+        return [
+            {
+                "tag": "command as a string",
+                "json": "{\"command\":\"alacritty -e arch-update\"}",
+                "key": "updates.command"
+            },
+            {
+                "tag": "empty command",
+                "json": "{\"command\":[]}",
+                "key": "updates.command"
+            },
+            {
+                "tag": "empty word",
+                "json": "{\"command\":[\"alacritty\",\"\"]}",
+                "key": "updates.command"
+            },
+            {
+                "tag": "interval too short",
+                "json": "{\"interval\":0}",
+                "key": "updates.interval"
+            },
+            {
+                "tag": "interval too long",
+                "json": "{\"interval\":25}",
+                "key": "updates.interval"
+            },
+            {
+                "tag": "interval not whole",
+                "json": "{\"interval\":1.5}",
+                "key": "updates.interval"
+            }
+        ];
+    }
+
+    function test_updatesBadValues(data) {
+        const r = Schema.parse("{\"version\":1,\"updates\":" + data.json + "}");
+        compare(keysOf(r.warnings), [data.key]);
+        compare(r.config.updates, Schema.defaults().updates);
+    }
+
     function test_nightLightBadValues(data) {
         const r = Schema.parse("{\"version\":1,\"nightLight\":" + data.json + "}");
         compare(keysOf(r.warnings), [data.key]);
