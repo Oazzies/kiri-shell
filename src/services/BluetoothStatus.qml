@@ -41,6 +41,6 @@ Singleton {
         if (root.available)
             console.info(Log.bluetooth, "adapter " + root.adapter.name);
         else
-            console.info(Log.bluetooth, "no Bluetooth adapter; the tile is hidden");
+            console.warn(Log.bluetooth, "the Bluetooth adapter went away; the tile is hidden");
     }
 }
