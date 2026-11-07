@@ -55,8 +55,11 @@ Singleton {
         root.run(["systemctl", "poweroff"], qsTr("Couldn't power off"));
     }
 
-    // Runs `command`, toasting `failure` with the reason if it fails.
+    // Runs `command`, toasting `failure` with the reason if it fails. A second click while
+    // one runs is ignored: restarting it would misreport the first as never started.
     function run(command: list<string>, failure: string): void {
+        if (action.running)
+            return;
         action.failure = failure;
         action.started = false;
         action.command = command;
