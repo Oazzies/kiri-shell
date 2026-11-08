@@ -239,3 +239,34 @@ RefreshRateMs`. CPU is unchanged.
 **After the review fixes** (`5051be7`, same session): start-up 205 ms (min 195, max 211),
 idle CPU 0.100 %, 28.97 wake-ups/s, 13 threads, VmRSS 337 MiB, Pss 209 MiB. Unchanged
 within the spread.
+
+## Phase 4c (2026-12-07)
+
+Phase 4c adds the traffic figures (a 1 s timer while a bar shows), the update check (a
+minute after start, then every 2 hours, through the fake in measurements), the clipboard
+watcher (`wl-paste --watch`, a separate process, not counted below) and the clipboard
+popup (a window only while open). Measured in one session, the last 4b commit against 4c:
+
+| Metric | Phase 4b (`d2551a9`) | Phase 4c (`83f31fe`) |
+|---|---|---|
+| Start-up (median of 10) | 179 ms (min 177, max 187) | 188 ms (min 186, max 193) |
+| Idle CPU over 60 s | 0.067 % (40 ms of CPU time) | **0.300 %** (180 ms of CPU time) |
+| Wake-ups | 23.20 /s | **44.78 /s** |
+| Threads | 13 | 14 |
+| VmRSS | 335 MiB | 343 MiB |
+| Pss | 199 MiB | 204 MiB |
+
+**Idle CPU and wake-ups: the live traffic figures.** They change every second, so the bar
+redraws its text once a second on each output: about 2.3 ms of CPU a second, and about ten
+context switches per redraw (the render thread, Wayland frame callbacks). A per-thread sample
+over 20 s put it on the two render threads and the main thread. The headless test outputs
+draw in software, so on the real GPU it should cost less (a guess, not measured there). It
+stops while every screen shows a fullscreen window, so a game doesn't pay for it. That's the
+price of showing live figures, which the design asks for; nothing else wakes between minutes.
+
+**A first 4c run read 6.750 %.** That run's log shows the host's Bluetooth earbuds dropping
+off (the sound output became "Dummy Output") and a monitor no longer answering DDC, in the
+middle of the window. A second run, with no such events, gave the figures above. That the
+events caused the spike is a guess; it wasn't reproduced on purpose.
+
+**Memory:** +5 MiB PSS, the new services and the clipboard popup's code. Not broken down.
