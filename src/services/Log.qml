@@ -82,6 +82,13 @@ Singleton {
         defaultLogLevel: LoggingCategory.Info
     }
 
+    /// The clipboard history. Never what was copied: only that the watcher started, stopped
+    /// or failed, and that the history was cleared.
+    readonly property LoggingCategory clipboard: LoggingCategory {
+        name: "greige.services.clipboard"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
     /// The update check.
     readonly property LoggingCategory updates: LoggingCategory {
         name: "greige.services.updates"

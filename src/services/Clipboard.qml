@@ -1,0 +1,171 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "ClipboardModel.js" as ClipboardModel
+import qs.theme
+
+// Clipboard: the clipboard history behind the bar's clipboard popup. Quickshell can't watch
+// the clipboard itself, so `wl-paste --watch cliphist store` does: wl-paste (wl-clipboard)
+// sees each copy through the compositor's data-control protocol and hands it to cliphist,
+// which keeps the newest clipboard.maxItems entries in its database (~/.cache/cliphist/db;
+// GREIGE_CLIPHIST_DB in development and tests). cliphist skips what password managers mark
+// as sensitive. Picking an entry decodes it back onto the clipboard with wl-copy. The watcher
+// is restarted if it stops, but not in a loop. What was copied is never logged, not even its
+// length; only the watcher's lifecycle is. The list format is in ClipboardModel.js.
+Singleton {
+    id: root
+
+    /// True while the history is being kept: the watcher runs.
+    readonly property bool available: watcher.running && root.failure === ""
+    /// Why there's no history, or "".
+    readonly property string problem: root.failure
+    /// The entries, newest first, as ClipboardModel.parse gives them; filled by refresh().
+    /// A var: plain objects.
+    readonly property var entries: root.listed
+
+    // QML has no private properties; only this file writes these.
+    /// Internal: the entries behind `entries`.
+    property var listed: []
+    /// Internal: the reason behind `problem`.
+    property string failure: ""
+    /// Internal: when the watcher last started, in ms, for the restart rule.
+    property real startedAt: 0
+    /// Internal: the watcher is being restarted on purpose (a new history length).
+    property bool restarting: false
+    /// Internal: a list was asked for while one ran.
+    property bool listAgain: false
+    /// Internal: cliphist's database flag, if a database is set: ["-db-path", path] or [].
+    readonly property list<string> dbArgs: Quickshell.env("GREIGE_CLIPHIST_DB") ? ["-db-path", Quickshell.env("GREIGE_CLIPHIST_DB")] : []
+
+    /// Reads the history again, as the popup does when it opens.
+    function refresh(): void {
+        if (lister.running)
+            root.listAgain = true;
+        else
+            lister.running = true;
+    }
+
+    /// Puts entry `id` back on the clipboard; cliphist then lists it first again.
+    function copy(id: int): void {
+        root.run(["bash", "-c", "set -o pipefail; id=$1; shift; cliphist \"$@\" decode \"$id\" | wl-copy", "bash", String(id)].concat(root.dbArgs), qsTr("Couldn't copy that back"), qsTr("It may be gone from the history."));
+    }
+
+    /// Removes entry `id` from the history.
+    function remove(id: int): void {
+        root.run(["sh", "-c", "id=$1; shift; printf '%s\\t\\n' \"$id\" | cliphist \"$@\" delete", "sh", String(id)].concat(root.dbArgs), qsTr("Couldn't remove that from the history"), qsTr("It may be gone already."));
+    }
+
+    /// Empties the history.
+    function clear(): void {
+        console.info(Log.clipboard, "history cleared");
+        root.run(["cliphist"].concat(root.dbArgs, ["wipe"]), qsTr("Couldn't clear the clipboard history"), qsTr("cliphist couldn't empty its database."));
+    }
+
+    // Runs a cliphist `command`; `failure` and `reason` are the toast if it fails. One at a
+    // time.
+    function run(command: list<string>, failure: string, reason: string): void {
+        if (action.running)
+            return;
+        action.failure = failure;
+        action.reason = reason;
+        action.command = command;
+        action.running = true;
+    }
+
+    // Starts the watcher with the current history length.
+    function start(): void {
+        root.startedAt = Date.now();
+        watcher.command = ["sh", "-c", "command -v wl-paste >/dev/null && command -v cliphist >/dev/null || exit 127; exec wl-paste --watch cliphist \"$@\" store", "sh"].concat(root.dbArgs, ["-max-items", String(Config.clipboardMaxItems)]);
+        watcher.running = true;
+    }
+
+    // Says once why there's no history.
+    function fail(reason: string): void {
+        if (root.failure === "")
+            console.warn(Log.clipboard, reason + "; clipboard history unavailable");
+        root.failure = reason;
+    }
+
+    Component.onCompleted: root.start()
+
+    Connections {
+        function onClipboardMaxItemsChanged() {
+            root.restarting = true;
+            watcher.running = false;
+        }
+
+        target: Config
+    }
+
+    Process {
+        id: watcher
+
+        stdout: StdioCollector {}
+        stderr: StdioCollector {
+            id: watchErr
+        }
+        onStarted: console.info(Log.clipboard, "watching the clipboard, keeping " + Config.clipboardMaxItems + " entries")
+        onExited: code => {
+            if (root.restarting) {
+                root.restarting = false;
+                root.start();
+                return;
+            }
+            if (code === 127) {
+                root.fail("wl-paste or cliphist is not installed");
+                return;
+            }
+            // wl-paste's own errors (no data-control protocol, the compositor gone). Never
+            // cliphist's output, which could hold what was copied.
+            const reason = watchErr.text.trim().split("\n")[0] || "exit " + code;
+            if (Date.now() - root.startedAt > Tokens.clipboardRestartWindow) {
+                console.warn(Log.clipboard, "the clipboard watcher stopped (" + reason + "); starting it again");
+                root.start();
+            } else {
+                root.fail("the clipboard watcher keeps stopping (" + reason + ")");
+            }
+        }
+    }
+
+    Process {
+        id: lister
+
+        command: ["cliphist"].concat(root.dbArgs, ["-preview-width", String(Tokens.clipboardPreviewChars), "list"])
+        stdout: StdioCollector {
+            id: listOut
+        }
+        stderr: StdioCollector {}
+        onExited: code => {
+            if (code === 0)
+                root.listed = ClipboardModel.parse(listOut.text);
+            else
+                console.warn(Log.clipboard, "listing the history failed (exit " + code + ")");
+            if (root.listAgain) {
+                root.listAgain = false;
+                lister.running = true;
+            }
+        }
+    }
+
+    Process {
+        id: action
+
+        /// The toast's title if the command fails.
+        property string failure: ""
+        /// The toast's text if the command fails.
+        property string reason: ""
+
+        stdout: StdioCollector {}
+        // Not logged: cliphist's messages can quote an entry.
+        stderr: StdioCollector {}
+        onExited: code => {
+            if (code !== 0) {
+                console.warn(Log.clipboard, action.command[0] + " failed (exit " + code + ")");
+                Notifications.post(action.failure, action.reason, "clipboard");
+            }
+            root.refresh();
+        }
+    }
+}

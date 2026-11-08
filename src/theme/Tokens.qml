@@ -244,6 +244,11 @@ Singleton {
     readonly property int updatesRecheckDelay: 30000
     /// How many packages the updates card names ("Includes linux-cachyos and mesa").
     readonly property int updatesCardNames: 2
+    /// The clipboard watcher is restarted after it stops, unless it stopped again within
+    /// this long: then it's given up on. Not in the design.
+    readonly property int clipboardRestartWindow: 60000
+    /// How many characters of each entry cliphist lists: enough for two lines of the popup.
+    readonly property int clipboardPreviewChars: 200
     /// Height of the separator before the show-desktop button.
     readonly property int barSeparatorHeight: 16
     /// Space on each side of that separator.

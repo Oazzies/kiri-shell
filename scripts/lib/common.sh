@@ -111,7 +111,8 @@ ensure_tooling_ini() {
 # .dev/ and is emptied first: qs.log, qs.pid, qs.start, qs.exit, wayland-display and
 # labwc.log. The shell reads a config path that doesn't exist, so runs don't depend on the
 # user's config, and keeps its state file in the run directory, never the user's. Its update
-# check runs scripts/lib/fake-checkupdates, which answers from $run_dir/updates.txt. Sets LABWC_RUN_PID to the background pid, which is also the id of the
+# check runs scripts/lib/fake-checkupdates, which answers from $run_dir/updates.txt, and its
+# clipboard history is $run_dir/cliphist.db. Sets LABWC_RUN_PID to the background pid, which is also the id of the
 # session's own process group. Installs traps so that an early exit (die, Ctrl+C) still
 # tears the session down.
 start_headless_session() {
@@ -129,6 +130,7 @@ start_headless_session() {
 	setsid env "${unset_args[@]}" "${NESTED_ENV[@]}" WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS="$outputs" \
 		GREIGE_CONFIG_FILE="$run_dir/no-config.json" GREIGE_STATE_FILE="$run_dir/state.json" \
 		GREIGE_CHECKUPDATES="$REPO_ROOT/scripts/lib/fake-checkupdates" GREIGE_FAKE_UPDATES="$run_dir/updates.txt" \
+		GREIGE_CLIPHIST_DB="$run_dir/cliphist.db" \
 		XDG_DATA_HOME="$LABWC_GEN_DIR/data" \
 		QS_CONFIG_PATH="$REPO_ROOT/src" \
 		dbus-run-session -- labwc -C "$LABWC_GEN_DIR/config/labwc" \
