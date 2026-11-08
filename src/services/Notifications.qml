@@ -83,11 +83,12 @@ Singleton {
     }
 
     /// Posts or updates a card from the shell with buttons, such as the updates card. One
-    /// card per `key`: posting again replaces it in the history and toasts it again. It
-    /// follows Do Not Disturb like any normal notification. `buttons` is a list of { id,
-    /// label }, the first drawn as the main one; a button calls `handler(id)` and closes the
-    /// card.
-    function postCard(key: string, summary: string, body: string, icon: string, buttons: var, handler: var): void {
+    /// card per `key`: posting again replaces it in the history. `how` says whether it toasts:
+    /// "toast" follows Do Not Disturb like any normal notification, "urgent" shows through it
+    /// (it answers something the user just did), "quiet" only files it in the history.
+    /// `buttons` is a list of { id, label }, the first drawn as the main one; a button calls
+    /// `handler(id)` and closes the card.
+    function postCard(key: string, summary: string, body: string, icon: string, buttons: var, handler: var, how: string): void {
         let id = root.cardIds[key];
         if (id === undefined) {
             id = root.nextShellId--;
@@ -103,11 +104,16 @@ Singleton {
                 "summary": summary,
                 "body": body,
                 "icon": icon,
-                "urgent": false,
+                "urgent": how === "urgent",
                 "buttons": buttons,
                 "handler": handler
             }
-        }, false, false);
+        }, how === "urgent", how === "quiet");
+    }
+
+    /// Returns true while the shell's card `key` is in the history.
+    function hasCard(key: string): bool {
+        return root.cardIds[key] !== undefined;
     }
 
     /// Takes the shell's card `key` away, if it's there.

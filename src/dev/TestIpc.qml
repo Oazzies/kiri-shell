@@ -134,7 +134,7 @@ Scope {
                     "id": "later",
                     "label": "Later"
                 }
-            ], id => root.cardPressed = id);
+            ], id => root.cardPressed = id, "toast");
         }
 
         /// Returns the button pressed on the test card, or "".

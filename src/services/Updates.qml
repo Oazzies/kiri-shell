@@ -73,7 +73,7 @@ Singleton {
         ], id => {
             if (id === "update")
                 root.updateNow();
-        });
+        }, "toast");
     }
 
     // Takes in a check's result: the updates found.
