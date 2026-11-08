@@ -120,3 +120,15 @@ function slotIcon(pinned, desktopEntry, appName) {
     }
     return "";
 }
+
+/**
+ * Returns true if a notification from `appName` with icon `appIcon` goes straight to the
+ * history, without a toast: CachyOS's updater (cachy-update, its arch-update --check) saying
+ * updates are available, which the shell's own updates card already says. It's matched on
+ * the app name and the icon it sends (notify-send -a Cachy-Update -n
+ * cachy-update_updates-available…, /usr/share/arch-update/lib/notification.sh), never on its
+ * text, which is translated.
+ */
+function fileQuietly(appName, appIcon) {
+    return appName === "Cachy-Update" && appIcon.startsWith("cachy-update_updates-available");
+}

@@ -116,6 +116,14 @@ TestCase {
         compare(NotificationModel.slotIcon(pinned, undefined, "Firefox"), "browser");
     }
 
+    function test_fileQuietly() {
+        verify(NotificationModel.fileQuietly("Cachy-Update", "cachy-update_updates-available"));
+        verify(NotificationModel.fileQuietly("Cachy-Update", "cachy-update_updates-available-light-cb"));
+        verify(!NotificationModel.fileQuietly("Cachy-Update", "cachy-update_reboot"), "its other notices still toast");
+        verify(!NotificationModel.fileQuietly("Firefox", "cachy-update_updates-available"));
+        verify(!NotificationModel.fileQuietly("Cachy-Update", ""));
+    }
+
     function test_slotIconNone() {
         compare(NotificationModel.slotIcon(pinned, "", "Discord"), "", "not pinned");
         compare(NotificationModel.slotIcon(pinned, "steam", "Steam"), "", "pinned without a Greige icon");

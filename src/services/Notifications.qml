@@ -12,7 +12,9 @@ import qs.theme
 // fullscreen window shows, which holds new notifications and shows them when it ends. If
 // another server already owns the name, Quickshell logs one warning and takes over when that
 // one leaves. The shell posts its own messages here too (an app that didn't start), shown and
-// kept like any other. What a notification says is never logged (CLAUDE.local.md); only counts and app
+// kept like any other, including cards with buttons (the updates card). CachyOS's own "updates
+// available" notice goes to the history without a toast, since the updates card says it
+// already. What a notification says is never logged (CLAUDE.local.md); only counts and app
 // names, at debug level. The rules live in NotificationModel.js.
 Singleton {
     id: root
@@ -273,14 +275,15 @@ Singleton {
         root.addFrom(n, n.lastGeneration);
     }
 
-    // Adds server notification `n`; `quietly` files it in the history without a toast.
+    // Adds server notification `n`; `quietly` files it in the history without a toast, as
+    // does a notice the shell already gives itself (NotificationModel.fileQuietly).
     function addFrom(n: Notification, quietly: bool): void {
         root.add({
             "id": n.id,
             "notification": n,
             "time": new Date(),
             "shell": null
-        }, n.urgency === NotificationUrgency.Critical, quietly);
+        }, n.urgency === NotificationUrgency.Critical, quietly || NotificationModel.fileQuietly(n.appName, n.appIcon));
     }
 
     // Adds `entry` to the history (replacing an earlier entry with its ID) and shows, holds
