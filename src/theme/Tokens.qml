@@ -425,6 +425,21 @@ Singleton {
     /// Space left and right of the "Clear all" label.
     readonly property int notificationClearPaddingX: 10
 
+    // The clipboard popup. The design draws none; it takes the notification column's width,
+    // heading and card (above), and these, chosen in Phase 4c.
+    /// Padding inside the clipboard card, around its rows.
+    readonly property int clipboardCardPadding: 6
+    /// A row's padding, left and right.
+    readonly property int clipboardRowPaddingX: 10
+    /// A row's padding, top and bottom.
+    readonly property int clipboardRowPaddingY: 8
+    /// Space between rows.
+    readonly property int clipboardRowGap: 2
+    /// Lines of text a row shows before it's cut short.
+    readonly property int clipboardRowLines: 2
+    /// The most height the list takes, about eight short rows; it scrolls past that.
+    readonly property int clipboardListMaxHeight: 320
+
     // Calendar popup (design/Popups.dc.html).
     /// Width of the calendar card.
     readonly property int calendarWidth: 340
