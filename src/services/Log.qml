@@ -82,6 +82,12 @@ Singleton {
         defaultLogLevel: LoggingCategory.Info
     }
 
+    /// The update check.
+    readonly property LoggingCategory updates: LoggingCategory {
+        name: "greige.services.updates"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
     /// The bar's network traffic figures.
     readonly property LoggingCategory traffic: LoggingCategory {
         name: "greige.services.traffic"

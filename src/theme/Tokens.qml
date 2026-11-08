@@ -236,6 +236,14 @@ Singleton {
     readonly property int barTrafficIconHeight: 20
     /// How often the traffic counters are read while a bar shows. Not in the design.
     readonly property int trafficInterval: 1000
+    /// How long after start the first update check waits, so it doesn't compete with logging
+    /// in. Not in the design.
+    readonly property int updatesStartDelay: 60000
+    /// How long after pacman last wrote its log the updates are checked again: an update
+    /// run writes it many times. Not in the design.
+    readonly property int updatesRecheckDelay: 30000
+    /// How many packages the updates card names ("Includes linux-cachyos and mesa").
+    readonly property int updatesCardNames: 2
     /// Height of the separator before the show-desktop button.
     readonly property int barSeparatorHeight: 16
     /// Space on each side of that separator.
