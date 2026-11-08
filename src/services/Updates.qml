@@ -71,7 +71,7 @@ Singleton {
 
     /// Opens the updater: updates.command, through the dock's launch path.
     function updateNow(): void {
-        Apps.launchCommand(qsTr("The updater"), Config.updatesCommand);
+        Apps.launchCommand("greige-updater", qsTr("The updater"), Config.updatesCommand);
     }
 
     // Posts the card, or updates it in place; `how` as for Notifications.postCard.

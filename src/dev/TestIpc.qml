@@ -45,7 +45,7 @@ Scope {
 
         /// Runs `command` (words split on spaces) as Apps.launchCommand does, named "test".
         function launchCommand(command: string): void {
-            Apps.launchCommand("test", command.split(" "));
+            Apps.launchCommand("test", "Test", command.split(" "));
         }
 
         /// Does what a click on the bar's show-desktop button does.

@@ -42,6 +42,9 @@ Singleton {
 
     /// Pinned app IDs already reported as not installed, so each is logged once.
     property var reportedMissing: ({})
+    /// Internal: the toast names of commands started by launchCommand, { app: name }. A var:
+    /// a plain object.
+    property var commandNames: ({})
 
     /// Returns the desktop entry for a window's app ID, or null if none matches.
     function entryForAppId(appId: string): DesktopEntry {
@@ -134,17 +137,19 @@ Singleton {
 
     /// Runs `command`, a program and its arguments that aren't a desktop entry (such as a
     /// terminal running the updater), the way apps start: through uwsm in the real session,
-    /// detached in a development one. `name` names it in the log and in a failure toast.
-    function launchCommand(name: string, command: list<string>): void {
-        console.info(Log.apps, "launching " + name + (root.viaUwsm ? " through uwsm" : ""));
+    /// detached in a development one. `app` is a fixed ASCII ID (uwsm's unit name, the log);
+    /// `name` names it in a failure toast.
+    function launchCommand(app: string, name: string, command: list<string>): void {
+        console.info(Log.apps, "launching " + app + (root.viaUwsm ? " through uwsm" : ""));
+        root.commandNames[app] = name;
         if (root.viaUwsm) {
-            root.runUwsm(name, command);
+            root.runUwsm(app, command);
             return;
         }
         // setsid -f detaches it from the shell, as Quickshell's own launching does, and
         // returns at once; the check first turns a missing program into exit 127.
         detachedLaunch.createObject(root, {
-            "app": name,
+            "app": app,
             "command": ["sh", "-c", "command -v \"$1\" >/dev/null || exit 127; exec setsid -f \"$@\"", "sh"].concat(command),
             "running": true
         });
@@ -152,7 +157,7 @@ Singleton {
 
     /// Tells the user that `app` didn't start, with `reason`, in a toast.
     function reportFailure(app: string, reason: string): void {
-        const name = root.entry(app)?.name || app;
+        const name = root.entry(app)?.name || root.commandNames[app] || app;
         const icon = root.pinned.find(p => p.app === app)?.icon ?? "app";
         Notifications.post(qsTr("%1 didn't start").arg(name), reason, icon);
     }
