@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../services/ClipboardModel.js" as ClipboardModel
 import qs.services
 
 // TestIpc: lets scripts/test-ui drive the shell without a pointer, which headless tests
@@ -40,6 +41,11 @@ Scope {
         /// Starts the app with desktop entry ID `app`, as the dock does.
         function launch(app: string): void {
             Apps.launch(app);
+        }
+
+        /// Runs `command` (words split on spaces) as Apps.launchCommand does, named "test".
+        function launchCommand(command: string): void {
+            Apps.launchCommand("test", command.split(" "));
         }
 
         /// Does what a click on the bar's show-desktop button does.
@@ -186,6 +192,61 @@ Scope {
                 "device": Traffic.device,
                 "upText": Traffic.upText,
                 "downText": Traffic.downText
+            });
+        }
+
+        /// Returns the clipboard history as JSON: { available, problem, labels }, labels being
+        /// the popup's lines, newest first. Test sessions hold only the tests' own strings.
+        function clipboard(): string {
+            return JSON.stringify({
+                "available": Clipboard.available,
+                "problem": Clipboard.problem,
+                "labels": Clipboard.entries.map(e => ClipboardModel.label(e, "Image", "Data"))
+            });
+        }
+
+        /// Reads the clipboard history again.
+        function clipboardRefresh(): void {
+            Clipboard.refresh();
+        }
+
+        /// Copies back the clipboard entry at `index` (0 is the newest), as a click does.
+        function clipboardCopy(index: int): void {
+            const e = Clipboard.entries[index];
+            if (e)
+                Clipboard.copy(e.id);
+        }
+
+        /// Removes the clipboard entry at `index`, as a right click does.
+        function clipboardRemove(index: int): void {
+            const e = Clipboard.entries[index];
+            if (e)
+                Clipboard.remove(e.id);
+        }
+
+        /// Empties the clipboard history, as "Clear all" does.
+        function clipboardClear(): void {
+            Clipboard.clear();
+        }
+
+        /// Checks for updates now (in test sessions, the fake checkupdates).
+        function checkUpdates(): void {
+            Updates.check();
+        }
+
+        /// Does what a click on the bar's updates icon does: shows the card again.
+        function clickUpdates(): void {
+            Updates.showCard();
+        }
+
+        /// Returns the update state as JSON: { available, count, problem, title, details }.
+        function updates(): string {
+            return JSON.stringify({
+                "available": Updates.available,
+                "count": Updates.count,
+                "problem": Updates.problem,
+                "title": Updates.title,
+                "details": Updates.details
             });
         }
 

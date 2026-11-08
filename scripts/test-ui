@@ -35,6 +35,11 @@
 #   offered, and it names the user;
 # - quick settings opens from the bar at the right edge under the bar, suppresses the volume
 #   pill while open, and closes on Escape;
+# - network traffic shows in the design's units, from the real device, read only;
+# - the clipboard history, in the test session's own clipboard and database: copies listed
+#   newest first, Super+V, picking with the keys, removing, Clear all, Escape;
+# - updates from a fake checkupdates: the icon, the card and its buttons ("Update now" runs a
+#   command from the test config), and CachyOS's own notice filed without a toast;
 # - hot-plug: switching an output off removes its bar, dock and desktop, and closes a popup
 #   open on it, and on brings them back;
 # - the desktop at the design's own size (1920x1080), at 2560x1440, and at 3840x2160 shown at
@@ -55,8 +60,8 @@ usage() {
 	cat <<EOF
 Usage: scripts/test-ui
 
-Needs kwrite and kate (the dock's Notes and Code apps) and wtype; wlr-randr for the hot-plug
-check. Logs and screenshots are kept in .dev/test-ui/.
+Needs kwrite and kate (the dock's Notes and Code apps), wtype, wl-clipboard and cliphist;
+wlr-randr for the hot-plug check. Logs and screenshots are kept in .dev/test-ui/.
 EOF
 }
 
@@ -72,7 +77,7 @@ case "${1:-}" in
 	;;
 esac
 
-require_cmd labwc qs dbus-run-session systemctl wtype grim python3 kwrite kate notify-send
+require_cmd labwc qs dbus-run-session systemctl wtype grim python3 kwrite kate notify-send wl-copy wl-paste cliphist
 check_quickshell_version
 
 run_dir="$DEV_DIR/test-ui"
@@ -725,6 +730,96 @@ if command -v wpctl >/dev/null 2>&1 && wpctl get-volume @DEFAULT_AUDIO_SINK@ >/d
 fi
 wtype -k Shift_L -s 300 -k Escape
 expect none "Escape closes quick settings" popup
+
+# Prints field $1 of hook $2's JSON, lower-cased for true/false; lists as JSON.
+hook_field() {
+	ipc "$2" | python3 -I -c 'import json,sys; v=json.load(sys.stdin)[sys.argv[1]]; print(json.dumps(v) if isinstance(v, list) else str(v).lower())' "$1"
+}
+
+# Network traffic: the bar reads the real network device's counters, read only. A figure in
+# the design's units shows within a couple of seconds.
+traffic_format() {
+	ipc traffic | python3 -I -c '
+import json, re, sys
+t = json.load(sys.stdin)
+unit = re.compile(r"^[0-9]+(\.[0-9])? [kMGT]?b/s$")
+print("ok" if unit.match(t["upText"]) and unit.match(t["downText"]) else t["upText"] + " / " + t["downText"])'
+}
+if [[ "$(hook_field device traffic)" != "" ]]; then
+	expect true "traffic is measured while a bar shows" hook_field watching traffic
+	expect ok "and shows up and down in the design's units" traffic_format
+else
+	warn "SKIPPED: traffic checks, no network device"
+fi
+
+# Clipboard history, in the test session's own clipboard and database (never the user's):
+# copies are listed newest first; Super+V opens the list on KWrite's output; Down, Down and
+# Enter put the oldest back on the clipboard and close it; an entry can be removed, then
+# "Clear all" empties the list. Only made-up strings are copied.
+clip_labels() { ipc clipboardRefresh >/dev/null; sleep 0.3; hook_field labels clipboard; }
+expect true "the clipboard history is kept" hook_field available clipboard
+for text in "greige test one" "greige test two" "greige test three"; do
+	wl-copy "$text"
+	sleep 0.3
+done
+expect '["greige test three", "greige test two", "greige test one"]' "copies are listed, newest first" clip_labels
+wtype -M logo -k v -m logo
+expect "clipboard $output" "Super+V opens the clipboard history" popup
+# The pause gives labwc time to hand the popup the keyboard, as for the calendar above.
+wtype -k Shift_L -s 300 -k Down -k Down -k Return
+expect none "Enter picks an entry and closes it" popup
+expect "greige test one" "the picked entry is on the clipboard again" wl-paste -n
+expect '["greige test one", "greige test three", "greige test two"]' "and first in the list" clip_labels
+ipc clipboardRemove 1
+expect '["greige test one", "greige test two"]' "an entry can be removed" clip_labels
+ipc clipboardClear
+expect '[]' "Clear all empties it" clip_labels
+wtype -M logo -k v -m logo
+expect "clipboard $output" "Super+V opens it again" popup
+wtype -k Shift_L -s 300 -k Escape
+expect none "Escape closes it" popup
+
+# Updates, from the fake checkupdates (scripts/lib/fake-checkupdates): never the network,
+# never the real updater. "Update now" runs a command from the test config that leaves a file.
+updates_file="$run_dir/updates.txt"
+printf 'firefox 1 -> 2\nmesa 1 -> 2\nlinux-cachyos 6.1 -> 6.2\n' >"$updates_file"
+history_before="$(notes history)"
+ipc checkUpdates
+expect 3 "an update check finds the pending updates" hook_field count updates
+expect true "and the bar shows the updates icon" hook_field available updates
+expect "includes linux-cachyos and mesa. restart needed after." "the card names the notable ones" hook_field details updates
+expect $((history_before + 1)) "the updates card is posted" notes history
+expect 1 "and toasts" notes toasts
+ipc clickNotificationButton 1
+expect "$history_before" "Later closes it" notes history
+ipc checkUpdates
+sleep 1
+expect "$history_before" "the same count doesn't bring it back" notes history
+printf 'bash 1 -> 2\n' >>"$updates_file"
+ipc checkUpdates
+expect $((history_before + 1)) "a higher count does" notes history
+write_config "{ \"version\": 1, \"updates\": { \"command\": [\"touch\", \"$run_dir/updated\"] } }"
+sleep 1
+ipc clickNotificationButton 0
+updated() { [[ -e "$run_dir/updated" ]] && echo yes || echo no; }
+expect yes "Update now runs the update command" updated
+expect "$history_before" "and closes the card" notes history
+rm -f "$config"
+: >"$updates_file"
+ipc checkUpdates
+expect false "with nothing pending the icon goes" hook_field available updates
+toasts_leave "the updates toasts leave"
+# CachyOS's own notice says the same as the card: it's filed without a toast.
+history_before="$(notes history)"
+notify-send -a Cachy-Update -n cachy-update_updates-available "Cachy-Update" "2 updates available"
+expect $((history_before + 1)) "cachy-update's update notice goes to the history" notes history
+# Checked once, at once: polling would also pass after a toast had come and gone.
+sleep 0.5
+if [[ "$(notes toasts)" == 0 ]]; then
+	pass "without a toast"
+else
+	fail "without a toast (it toasted)"
+fi
 
 # Hot-plug.
 if command -v wlr-randr >/dev/null 2>&1; then
