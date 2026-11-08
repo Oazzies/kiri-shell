@@ -48,10 +48,11 @@ Singleton {
             checker.running = true;
     }
 
-    /// Shows the updates card again, as a click on the bar's icon does.
+    /// Shows the updates card again, as a click on the bar's icon does. It shows even in Do
+    /// Not Disturb: the user just asked for it.
     function showCard(): void {
         if (root.available)
-            root.post();
+            root.post("urgent");
     }
 
     /// Opens the updater: updates.command, through the dock's launch path.
@@ -59,8 +60,8 @@ Singleton {
         Apps.launchCommand(qsTr("The updater"), Config.updatesCommand);
     }
 
-    // Posts the card, or updates it in place.
-    function post(): void {
+    // Posts the card, or updates it in place; `how` as for Notifications.postCard.
+    function post(how: string): void {
         Notifications.postCard("updates", root.title, root.details, "updates", [
             {
                 "id": "update",
@@ -73,19 +74,23 @@ Singleton {
         ], id => {
             if (id === "update")
                 root.updateNow();
-        }, "toast");
+        }, how);
     }
 
-    // Takes in a check's result: the updates found.
+    // Takes in a check's result: the updates found. A card still in the history follows the
+    // count without toasting; after a partial update, the next rise is announced again.
     function take(updates: var): void {
+        const before = root.count;
         root.pending = updates;
         console.info(Log.updates, updates.length + " updates pending");
+        root.announced = Math.min(root.announced, updates.length);
         if (updates.length === 0) {
-            root.announced = 0;
             Notifications.withdraw("updates");
         } else if (updates.length > root.announced) {
             root.announced = updates.length;
-            root.post();
+            root.post("toast");
+        } else if (updates.length !== before && Notifications.hasCard("updates")) {
+            root.post("quiet");
         }
     }
 
