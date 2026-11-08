@@ -94,10 +94,11 @@ Singleton {
         action.running = true;
     }
 
-    // Starts the watcher with the current history length.
+    // Starts the watcher with the current history length. cliphist's errors go nowhere:
+    // they could quote what was copied, and only wl-paste's own reach the log.
     function start(): void {
         root.startedAt = Date.now();
-        watcher.command = ["sh", "-c", "command -v wl-paste >/dev/null && command -v cliphist >/dev/null || exit 127; exec wl-paste --watch cliphist \"$@\" store", "sh"].concat(root.dbArgs, ["-max-items", String(Config.clipboardMaxItems)]);
+        watcher.command = ["sh", "-c", "command -v wl-paste >/dev/null && command -v cliphist >/dev/null || exit 127; exec wl-paste --watch sh -c 'exec cliphist \"$@\" store 2>/dev/null' sh \"$@\"", "sh"].concat(root.dbArgs, ["-max-items", String(Config.clipboardMaxItems)]);
         watcher.running = true;
     }
 
@@ -143,8 +144,8 @@ Singleton {
                 root.fail("wl-paste or cliphist is not installed");
                 return;
             }
-            // wl-paste's own errors (no data-control protocol, the compositor gone). Never
-            // cliphist's output, which could hold what was copied.
+            // wl-paste's own errors (no data-control protocol, the compositor gone); start()
+            // sends cliphist's elsewhere.
             const reason = watchErr.text.trim().split("\n")[0] || "exit " + code;
             if (Date.now() - root.startedAt > Tokens.clipboardRestartWindow) {
                 console.warn(Log.clipboard, "the clipboard watcher stopped (" + reason + "); starting it again");
