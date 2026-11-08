@@ -41,6 +41,10 @@ const SCHEMA = {
         "type": "updateHours",
         "fallback": 2
     },
+    "clipboard.maxItems": {
+        "type": "clipboardItems",
+        "fallback": 100
+    },
     "dock.pinned": {
         "type": "pinnedApps",
         "fallback": [pin("systemsettings", "settings"), pin("org.kde.plasma-systemmonitor", "monitor"), pin("org.pulseaudio.pavucontrol", "mixer"), pin("steam", "games"), pin("org.kde.dolphin", "files"), pin("Alacritty", "terminal"), pin("org.kde.kwrite", "notes"), pin("firefox", "browser"), pin("org.kde.kate", "code"), pin("youtube-music-desktop-app", "music"), pin("org.kde.spectacle", "screenshot")]
@@ -69,6 +73,9 @@ const TEMPERATURE_MAX = 6000;
 // databases each time, so not more often than hourly.
 const UPDATE_HOURS_MIN = 1;
 const UPDATE_HOURS_MAX = 24;
+// How many clipboard entries cliphist keeps. 750 is cliphist's own default.
+const CLIPBOARD_ITEMS_MIN = 10;
+const CLIPBOARD_ITEMS_MAX = 750;
 // Some editors save UTF-8 with a byte order mark, which JSON.parse rejects.
 const BYTE_ORDER_MARK = "\uFEFF";
 
@@ -191,6 +198,10 @@ function check(type, value) {
         if (Number.isInteger(value) && value >= UPDATE_HOURS_MIN && value <= UPDATE_HOURS_MAX)
             return "";
         return "expected a whole number of hours from " + UPDATE_HOURS_MIN + " to " + UPDATE_HOURS_MAX + ", got " + describe(value);
+    case "clipboardItems":
+        if (Number.isInteger(value) && value >= CLIPBOARD_ITEMS_MIN && value <= CLIPBOARD_ITEMS_MAX)
+            return "";
+        return "expected a whole number of entries from " + CLIPBOARD_ITEMS_MIN + " to " + CLIPBOARD_ITEMS_MAX + ", got " + describe(value);
     default:
         return "unknown schema type " + type;
     }

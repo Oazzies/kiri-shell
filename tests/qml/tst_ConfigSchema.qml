@@ -423,6 +423,18 @@ TestCase {
         compare(r.config.updates, Schema.defaults().updates);
     }
 
+    function test_clipboard() {
+        compare(Schema.defaults().clipboard, {
+            "maxItems": 100
+        });
+        compare(Schema.parse("{\"version\":1,\"clipboard\":{\"maxItems\":750}}").config.clipboard.maxItems, 750);
+        for (const bad of ["9", "751", "50.5", "\"100\""]) {
+            const r = Schema.parse("{\"version\":1,\"clipboard\":{\"maxItems\":" + bad + "}}");
+            compare(keysOf(r.warnings), ["clipboard.maxItems"], bad);
+            compare(r.config.clipboard.maxItems, 100, bad);
+        }
+    }
+
     function test_nightLightBadValues(data) {
         const r = Schema.parse("{\"version\":1,\"nightLight\":" + data.json + "}");
         compare(keysOf(r.warnings), [data.key]);

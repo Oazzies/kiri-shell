@@ -38,6 +38,9 @@ User settings live in `$XDG_CONFIG_HOME/greige/config.json`, which by default is
     "command": ["alacritty", "-e", "arch-update"],
     "interval": 2
   },
+  "clipboard": {
+    "maxItems": 100
+  },
   "dock": {
     "pinned": [
       { "app": "systemsettings", "icon": "settings" },
@@ -65,6 +68,7 @@ User settings live in `$XDG_CONFIG_HOME/greige/config.json`, which by default is
 | `nightLight.to` | `"HH:MM"`, 24-hour | `"07:00"` | When it eases back to daylight colour. Must differ from `from`; if they're the same, both defaults are used. |
 | `nightLight.temperature` | whole number, 1000–6000 | `4000` | How warm the night colour is, in kelvin: lower is warmer. Daylight is 6500. |
 | `updates.command` | list of words, the program first | `["alacritty", "-e", "arch-update"]` | What the updates card's "Update now" runs: a terminal with an interactive updater, so the password prompt stays in the terminal. The shell never runs `sudo` itself. A list rather than one string, so no quoting is needed. |
+| `clipboard.maxItems` | whole number, 10–750 | `100` | How many entries the clipboard history keeps, newest first. It's stored by cliphist in `~/.cache/cliphist/db`, unencrypted, and survives logging out. Entries a password manager marks as sensitive are never stored. "Clear all" in the clipboard popup empties it. |
 | `updates.interval` | whole number of hours, 1–24 | `2` | How often the shell checks for updates with `checkupdates`, after a first check shortly after start. |
 | `dock.pinned` | list of `{ "app", "icon" }` | the 11 apps above | The apps pinned to the dock, top to bottom. Apps with open windows that aren't pinned follow them. |
 

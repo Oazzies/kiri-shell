@@ -28,6 +28,8 @@ Singleton {
     readonly property list<string> updatesCommand: root.current.updates.command
     /// Hours between update checks.
     readonly property int updatesInterval: root.current.updates.interval
+    /// How many entries the clipboard history keeps.
+    readonly property int clipboardMaxItems: root.current.clipboard.maxItems
     /// The apps pinned to the dock, in order: a list of { app, icon }, where app is a desktop
     /// entry ID and icon is an IconData name or null. A var because it's a list of plain objects.
     readonly property var dockPinned: root.current.dock.pinned
