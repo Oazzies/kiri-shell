@@ -126,6 +126,10 @@
     <keybind key="W-Escape">
       <action name="Execute" command="qs ipc call popups close" />
     </keybind>
+    <!-- Super+V: the clipboard history. -->
+    <keybind key="W-v">
+      <action name="Execute" command="qs ipc call popups clipboard" />
+    </keybind>
     <!--
       Super+D: show the desktop through the shell, so the key and the bar's button share one
       state. labwc's own ToggleShowDesktop would keep a second one.
