@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell.Services.Notifications
 import qs.components
 import qs.services
 import qs.theme
