@@ -24,19 +24,41 @@ PopupSurface {
         Popups.close();
     }
 
-    // Removes the entry at `index` from the history.
+    // Removes the entry at `index` from the history; the list keeps its place.
     function drop(index: int): void {
         const entry = Clipboard.entries[index];
-        if (entry)
-            Clipboard.remove(entry.id);
+        if (!entry)
+            return;
+        root.keepIndex = index;
+        Clipboard.remove(entry.id);
     }
+
+    /// Internal: the row to return to when the history is read again after a removal, or -1.
+    property int keepIndex: -1
 
     name: "clipboard"
     onShownChanged: {
-        if (root.shown)
-            Clipboard.refresh();
+        if (!root.shown)
+            return;
+        list.keyboardUsed = false;
+        list.currentIndex = 0;
+        list.positionViewAtBeginning();
+        Clipboard.refresh();
     }
     Component.onCompleted: Clipboard.refresh()
+
+    Connections {
+        // A new model sends the list back to its top; after a removal, return to that row.
+        function onEntriesChanged() {
+            if (root.keepIndex < 0)
+                return;
+            list.currentIndex = Math.min(root.keepIndex, list.count - 1);
+            list.positionViewAtIndex(list.currentIndex, ListView.Contain);
+            root.keepIndex = -1;
+        }
+
+        target: Clipboard
+    }
 
     Column {
         id: column
