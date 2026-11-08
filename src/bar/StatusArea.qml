@@ -8,20 +8,20 @@ import qs.theme
 
 // StatusArea: the right side of the top bar, as in design/Main.dc.html: network traffic,
 // clipboard, updates, volume, brightness, network, display, the hidden-icons arrow, a
-// separator and show desktop. Traffic shows the network device's upload and download.
+// separator and show desktop. Traffic shows the network device's upload and download. The
+// clipboard opens its history; the updates icon shows only while updates are pending.
 // Volume, brightness, network and display open quick settings; brightness shows only when a
-// monitor answers DDC/CI, network only with NetworkManager. Clipboard, updates and the
-// hidden icons get their services later in Phase 4; until then they're drawn greyed out and
-// say so in their tooltip.
+// monitor answers DDC/CI, network only with NetworkManager. The hidden icons get the tray in
+// Phase 4d; until then they're drawn greyed out and say so in their tooltip.
 Row {
     id: root
 
     /// The screen this bar is on; popups open there.
     required property ShellScreen screen
 
-    /// Opens or closes quick settings under `button`.
-    function openQuickSettings(button: Item): void {
-        Popups.toggle("quicksettings", root.screen, button.mapToItem(null, button.width / 2, 0).x);
+    /// Opens or closes popup `name` under `button`.
+    function openPopup(name: string, button: Item): void {
+        Popups.toggle(name, root.screen, button.mapToItem(null, button.width / 2, 0).x);
     }
 
     spacing: Tokens.barButtonGap
@@ -70,8 +70,9 @@ Row {
     BarButton {
         id: clipboard
 
-        label: qsTr("Clipboard")
-        available: false
+        label: Clipboard.available ? qsTr("Clipboard") : qsTr("Clipboard history unavailable")
+        available: Clipboard.available
+        onClicked: root.openPopup("clipboard", clipboard)
 
         Icon {
             anchors.verticalCenter: parent.verticalCenter
@@ -86,8 +87,10 @@ Row {
     BarButton {
         id: updates
 
-        label: qsTr("Updates")
-        available: false
+        // Shown only while updates are pending; a click shows the updates card again.
+        visible: Updates.available
+        label: Updates.title
+        onClicked: Updates.showCard()
 
         Icon {
             anchors.verticalCenter: parent.verticalCenter
@@ -105,7 +108,7 @@ Row {
         id: volume
 
         label: !Audio.available ? qsTr("No sound output") : Audio.muted ? qsTr("Muted") : qsTr("Volume %1%").arg(Audio.percent)
-        onClicked: root.openQuickSettings(volume)
+        onClicked: root.openPopup("quicksettings", volume)
         onScrolled: steps => Audio.step(steps)
 
         Icon {
@@ -123,7 +126,7 @@ Row {
 
         visible: Brightness.available
         label: qsTr("Brightness %1%").arg(Brightness.percent)
-        onClicked: root.openQuickSettings(brightness)
+        onClicked: root.openPopup("quicksettings", brightness)
 
         Icon {
             anchors.verticalCenter: parent.verticalCenter
@@ -140,7 +143,7 @@ Row {
 
         visible: NetworkStatus.available
         label: NetworkStatus.tile.title + " · " + NetworkStatus.tile.subtitle
-        onClicked: root.openQuickSettings(network)
+        onClicked: root.openPopup("quicksettings", network)
 
         Icon {
             anchors.verticalCenter: parent.verticalCenter
@@ -157,7 +160,7 @@ Row {
         id: display
 
         label: qsTr("Display configuration")
-        onClicked: root.openQuickSettings(display)
+        onClicked: root.openPopup("quicksettings", display)
 
         Icon {
             anchors.verticalCenter: parent.verticalCenter
