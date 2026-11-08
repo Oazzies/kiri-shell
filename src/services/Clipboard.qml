@@ -36,6 +36,9 @@ Singleton {
     property bool restarting: false
     /// Internal: a list was asked for while one ran.
     property bool listAgain: false
+    /// Internal: the changes waiting for `action`, oldest first: [{ command, failure, reason,
+    /// done }]. A var: plain objects.
+    property var queue: []
     /// Internal: cliphist's database flag, if a database is set: ["-db-path", path] or [].
     readonly property list<string> dbArgs: Quickshell.env("GREIGE_CLIPHIST_DB") ? ["-db-path", Quickshell.env("GREIGE_CLIPHIST_DB")] : []
 
@@ -51,28 +54,43 @@ Singleton {
     function copy(id: int): void {
         // Decoded into a private file first: piped straight into wl-copy, a failed decode
         // would leave the clipboard empty. The runtime directory is the user's own tmpfs.
-        root.run(["sh", "-c", "id=$1; shift; f=$(mktemp -p \"${XDG_RUNTIME_DIR:-/tmp}\") || exit 1; trap 'rm -f \"$f\"' EXIT; cliphist \"$@\" decode \"$id\" >\"$f\" && wl-copy <\"$f\"", "sh", String(id)].concat(root.dbArgs), qsTr("Couldn't copy that back"), qsTr("It may be gone from the history."));
+        root.run(["sh", "-c", "id=$1; shift; f=$(mktemp -p \"${XDG_RUNTIME_DIR:-/tmp}\") || exit 1; trap 'rm -f \"$f\"' EXIT; cliphist \"$@\" decode \"$id\" >\"$f\" && wl-copy <\"$f\"", "sh", String(id)].concat(root.dbArgs), qsTr("Couldn't copy that back"), qsTr("It may be gone from the history."), "");
     }
 
     /// Removes entry `id` from the history.
     function remove(id: int): void {
-        root.run(["sh", "-c", "id=$1; shift; printf '%s\\t\\n' \"$id\" | cliphist \"$@\" delete", "sh", String(id)].concat(root.dbArgs), qsTr("Couldn't remove that from the history"), qsTr("It may be gone already."));
+        root.run(["sh", "-c", "id=$1; shift; printf '%s\\t\\n' \"$id\" | cliphist \"$@\" delete", "sh", String(id)].concat(root.dbArgs), qsTr("Couldn't remove that from the history"), qsTr("It may be gone already."), "");
     }
 
     /// Empties the history.
     function clear(): void {
-        console.info(Log.clipboard, "history cleared");
-        root.run(["cliphist"].concat(root.dbArgs, ["wipe"]), qsTr("Couldn't clear the clipboard history"), qsTr("cliphist couldn't empty its database."));
+        root.run(["cliphist"].concat(root.dbArgs, ["wipe"]), qsTr("Couldn't clear the clipboard history"), qsTr("cliphist couldn't empty its database."), "history cleared");
     }
 
-    // Runs a cliphist `command`; `failure` and `reason` are the toast if it fails. One at a
-    // time.
-    function run(command: list<string>, failure: string, reason: string): void {
-        if (action.running)
+    // Runs a cliphist `command`; `failure` and `reason` are the toast if it fails, `done` a
+    // line logged if it works (or ""). One at a time, in the order asked.
+    function run(command: list<string>, failure: string, reason: string, done: string): void {
+        root.queue = root.queue.concat([
+            {
+                "command": command,
+                "failure": failure,
+                "reason": reason,
+                "done": done
+            }
+        ]);
+        root.next();
+    }
+
+    // Starts the next queued change, unless one runs.
+    function next(): void {
+        if (action.running || root.queue.length === 0)
             return;
-        action.failure = failure;
-        action.reason = reason;
-        action.command = command;
+        const job = root.queue[0];
+        root.queue = root.queue.slice(1);
+        action.failure = job.failure;
+        action.reason = job.reason;
+        action.done = job.done;
+        action.command = job.command;
         action.running = true;
     }
 
@@ -158,6 +176,8 @@ Singleton {
         property string failure: ""
         /// The toast's text if the command fails.
         property string reason: ""
+        /// The line logged if the command works, or "".
+        property string done: ""
 
         stdout: StdioCollector {}
         // Not logged: cliphist's messages can quote an entry.
@@ -166,8 +186,11 @@ Singleton {
             if (code !== 0) {
                 console.warn(Log.clipboard, action.command[0] + " failed (exit " + code + ")");
                 Notifications.post(action.failure, action.reason, "clipboard");
+            } else if (action.done !== "") {
+                console.info(Log.clipboard, action.done);
             }
             root.refresh();
+            root.next();
         }
     }
 }
