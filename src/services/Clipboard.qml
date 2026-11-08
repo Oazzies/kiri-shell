@@ -112,8 +112,14 @@ Singleton {
 
     Connections {
         function onClipboardMaxItemsChanged() {
-            root.restarting = true;
-            watcher.running = false;
+            // A watcher that gave up gets a fresh start; a running one restarts on exit.
+            if (watcher.running) {
+                root.restarting = true;
+                watcher.running = false;
+            } else {
+                root.failure = "";
+                root.start();
+            }
         }
 
         target: Config
