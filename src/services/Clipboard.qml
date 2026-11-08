@@ -49,7 +49,9 @@ Singleton {
 
     /// Puts entry `id` back on the clipboard; cliphist then lists it first again.
     function copy(id: int): void {
-        root.run(["bash", "-c", "set -o pipefail; id=$1; shift; cliphist \"$@\" decode \"$id\" | wl-copy", "bash", String(id)].concat(root.dbArgs), qsTr("Couldn't copy that back"), qsTr("It may be gone from the history."));
+        // Decoded into a private file first: piped straight into wl-copy, a failed decode
+        // would leave the clipboard empty. The runtime directory is the user's own tmpfs.
+        root.run(["sh", "-c", "id=$1; shift; f=$(mktemp -p \"${XDG_RUNTIME_DIR:-/tmp}\") || exit 1; trap 'rm -f \"$f\"' EXIT; cliphist \"$@\" decode \"$id\" >\"$f\" && wl-copy <\"$f\"", "sh", String(id)].concat(root.dbArgs), qsTr("Couldn't copy that back"), qsTr("It may be gone from the history."));
     }
 
     /// Removes entry `id` from the history.
