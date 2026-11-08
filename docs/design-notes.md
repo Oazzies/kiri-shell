@@ -224,3 +224,39 @@ So `scripts/test-ui` only reads them, apart from a 1 % volume nudge and one volu
 step, each put back at once. Switching Bluetooth, Wi-Fi, the profile and brightness are
 manual checks (`docs/testing.md`). The night light's colour can only be seen in the real
 session: in the test and nested sessions wlsunset runs on their own outputs.
+
+## Traffic, updates and the clipboard history (2026-12-07, chosen in Phase 4c)
+
+**Decided by the owner:**
+
+- **Updates:** Greige checks for updates itself and posts the card `design/Popups.dc.html`
+  draws: "14 updates available", the notable packages, "Restart needed after." when it
+  applies, and "Update now" / "Later". CachyOS's own updater (cachy-update) also sends a
+  daily "updates available" notification. In the Greige session that one goes to the history
+  without a toast, so there's never a second card. Its other notices toast as usual, and
+  Plasma is untouched.
+- **The clipboard popup**, which the design doesn't draw, is built like the notification
+  column: a "Clipboard" heading with "Clear all", then one card of entries, newest first.
+  Super+V opens it.
+- **The history keeps the newest 100 entries** across logins (`clipboard.maxItems`).
+
+**Defaults picked in Phase 4c:**
+
+| What | Choice | Why |
+|---|---|---|
+| Traffic units | Bits per second, decimal prefixes: "0.0 b/s", "12.3 kb/s", "4.5 Mb/s". One decimal under 100, whole numbers from 100. | The design writes "b/s" |
+| Traffic lines | Upload on top, download below; the tooltip says "Network traffic: 4.5 Mb/s down, 120 kb/s up" | The icon's arrows point up on top, down below |
+| Traffic source | The device the network tile shows, read once a second while any bar shows; paused while every screen has a fullscreen window | The kernel has no event for traffic; the rules allow this one timer |
+| Traffic width | As wide as "888 Mb/s", so the icons to its right never shift | Steady bar |
+| The updates icon | Shown only while updates are pending; the tooltip has the count; a click shows the card again | The design labels it "Updates available" |
+| When the card comes | When the count goes up. "Later" closes it until then. | Not nagging |
+| Update checks | A minute after start, every 2 hours (`updates.interval`), and half a minute after pacman writes its log, so the icon clears soon after updating | checkupdates downloads the package lists, so not more often |
+| Notable packages | Kernels, mesa, NVIDIA, systemd, glibc, in that order; otherwise the first two alphabetically | The design's example names the kernel and mesa |
+| "Restart needed after." | When a kernel, NVIDIA, systemd or glibc is updated | They only take effect after a restart |
+| "Update now" | Alacritty running `arch-update` (`updates.command`), started like an app | The password prompt and every choice stay in the terminal; the shell never runs sudo |
+| Clipboard rows | Up to two lines of text, cut short with "…"; images as "Image · PNG · 12 KiB" in soft ink | Thumbnails would cost a process per row |
+| Clipboard clicks | Left click or Enter puts it back and closes; right click or Delete removes it; Up and Down move | Like the notification cards' right click |
+| Empty clipboard | "Nothing copied yet"; "Clipboard history unavailable" when wl-paste or cliphist is missing | |
+| Passwords | Not stored when the password manager marks them sensitive (KeePassXC and others using KDE's hint) | cliphist skips them |
+
+The Phase 2 row for network traffic above ("– b/s") is replaced by this.

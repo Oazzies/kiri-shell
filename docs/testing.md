@@ -304,3 +304,27 @@ session. Note the settings first and put them back afterwards.
       waiting 3 s turns it back; a second click ends the nested session only.
 - [ ] Fail soft: with Bluetooth off in rfkill (`rfkill block bluetooth`), the tile says
       "Blocked"; unblock it afterwards.
+
+### Traffic, updates and the clipboard history (Phase 4c)
+
+Run `scripts/dev --outputs 2`. The nested session has a clipboard of its own, so copy
+inside it (KWrite, or a terminal there with `wl-copy`). Its history lives in
+`.dev/cliphist.db`, away from the real one.
+
+- [ ] Traffic shows upload on top and download below, and follows a download in Firefox
+      (compare with `nload` or the system monitor). It shows dashes for a second after the
+      shell starts.
+- [ ] Copy three things in KWrite; Super+V lists them newest first, two lines at most each.
+      Click an older one: the popup closes, and Ctrl+V in KWrite pastes it. Reopen: it's
+      first now.
+- [ ] Up, Down and Enter work; Delete and a right click remove an entry; "Clear all"
+      empties the list; Escape and a click outside close it.
+- [ ] Copy an image (Spectacle, or "Copy image" in Firefox): it shows as "Image · PNG · …",
+      and picking it pastes the image.
+- [ ] If you use KeePassXC: a copied password doesn't appear in the history.
+- [ ] Updates (this one uses the real `checkupdates`, a minute after the nested shell
+      starts): with updates pending, the bar shows the updates icon and the card appears.
+      "Later" closes it; clicking the icon shows it again. "Update now" opens Alacritty with
+      `arch-update`. Quit it with `n` if you don't want to update now.
+- [ ] After updating (in the real session, or `arch-update` in any terminal), the icon goes
+      within a minute or so.

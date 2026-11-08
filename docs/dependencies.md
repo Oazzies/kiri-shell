@@ -79,4 +79,13 @@ it, its part of quick settings hides and the shell logs one line (see `docs/desi
 | ddcutil | 3.0.2-1 | Monitor brightness over DDC/CI (`detect --brief`, `getvcp`/`setvcp 10`), without root on this system |
 | wlsunset | 0.4.0-1.1 | The night light's schedule (`-s`, `-S`, `-t`) |
 
+## Used but not pinned (Phase 4c)
 
+| Package | Installed | What Greige uses |
+|---|---|---|
+| wl-clipboard | 2.3.0-1.1 | `wl-paste --watch` to see each copy, `wl-copy` to put an entry back. Also in `scripts/test-ui` |
+| cliphist | 0.7.0-2.1 | Stores the clipboard history (`store`, `list`, `decode`, `delete`, `wipe`, `-db-path`, `-max-items`) |
+| pacman-contrib | 1.13.1-1.2 | `checkupdates`, which syncs a private copy of the package lists without root |
+| fakeroot | 1.37.2-1.1 | Needed by `checkupdates` |
+| cachy-update | 4.5.1-1 | `arch-update`, the default "Update now" command; its own notices are filed quietly |
+| util-linux | 2.42.4-1.1 | `setsid -f`, which starts a command detached in the development session |
