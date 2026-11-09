@@ -95,6 +95,12 @@ Singleton {
         defaultLogLevel: LoggingCategory.Info
     }
 
+    /// The system tray. Only counts, never what an app's menu says.
+    readonly property LoggingCategory tray: LoggingCategory {
+        name: "greige.services.tray"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
     /// The bar's network traffic figures.
     readonly property LoggingCategory traffic: LoggingCategory {
         name: "greige.services.traffic"
