@@ -455,6 +455,17 @@ Singleton {
     /// The most height the list takes, about eight short rows; it scrolls past that.
     readonly property int clipboardListMaxHeight: 320
 
+    // The hidden-icons popup (the tray). The design draws only its arrow; these were chosen in
+    // Phase 4d to match the bar's buttons.
+    /// Icons per row before the grid wraps.
+    readonly property int trayColumns: 5
+    /// A tray icon's square cell, with the bar's hover tint.
+    readonly property int trayCellSize: 28
+    /// Space between cells.
+    readonly property int trayCellGap: 4
+    /// Padding inside the popup card, around the grid.
+    readonly property int trayCardPadding: 6
+
     // Calendar popup (design/Popups.dc.html).
     /// Width of the calendar card.
     readonly property int calendarWidth: 340
