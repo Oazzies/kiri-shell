@@ -248,9 +248,9 @@ session: in the test and nested sessions wlsunset runs on their own outputs.
 | Traffic lines | Upload on top, download below; the tooltip says "Network traffic: 4.5 Mb/s down, 120 kb/s up" | The icon's arrows point up on top, down below |
 | Traffic source | The device the network tile shows, read once a second while any bar shows; paused while every screen has a fullscreen window | The kernel has no event for traffic; the rules allow this one timer |
 | Traffic width | As wide as "888 Mb/s", so the icons to its right never shift | Steady bar |
-| The updates icon | Shown only while updates are pending; the tooltip has the count; a click shows the card again | The design labels it "Updates available" |
-| When the card comes | When the count goes up. "Later" closes it until then. | Not nagging |
-| Update checks | A minute after start, every 2 hours (`updates.interval`), and half a minute after pacman writes its log, so the icon clears soon after updating | checkupdates downloads the package lists, so not more often |
+| The updates icon | Shown only while updates are pending; the tooltip has the count; a click shows the card again, even in Do Not Disturb | The design labels it "Updates available" |
+| When the card comes | When the count goes up. "Later" closes it until then. A card still in the history follows the count without a toast; after a partial update, the next rise is announced again. | Not nagging |
+| Update checks | A minute after start, every 2 hours (`updates.interval`), and half a minute after pacman writes its log, so the icon clears soon after updating. Held while a window is fullscreen. | checkupdates downloads the package lists, so not more often |
 | Notable packages | Kernels, mesa, NVIDIA, systemd, glibc, in that order; otherwise the first two alphabetically | The design's example names the kernel and mesa |
 | "Restart needed after." | When a kernel, NVIDIA, systemd or glibc is updated | They only take effect after a restart |
 | "Update now" | Alacritty running `arch-update` (`updates.command`), started like an app | The password prompt and every choice stay in the terminal; the shell never runs sudo |
