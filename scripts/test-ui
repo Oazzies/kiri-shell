@@ -798,6 +798,11 @@ expect "$history_before" "the same count doesn't bring it back" notes history
 printf 'bash 1 -> 2\n' >>"$updates_file"
 ipc checkUpdates
 expect $((history_before + 1)) "a higher count does" notes history
+ipc clickNotificationButton 1
+ipc setDoNotDisturb true
+ipc clickUpdates
+expect 1 "a click on the icon shows the card, even in Do Not Disturb" notes toasts
+ipc setDoNotDisturb false
 write_config "{ \"version\": 1, \"updates\": { \"command\": [\"touch\", \"$run_dir/updated\"] } }"
 sleep 1
 ipc clickNotificationButton 0
