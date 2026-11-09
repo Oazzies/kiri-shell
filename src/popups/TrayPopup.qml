@@ -93,17 +93,31 @@ PopupSurface {
         radius: Tokens.radiusPopup
         // Holds the popup's keyboard focus, so the keys below reach it.
         focus: true
-        Keys.onLeftPressed: root.move(-1)
-        Keys.onRightPressed: root.move(1)
-        Keys.onUpPressed: root.move(-Tokens.trayColumns)
-        Keys.onDownPressed: root.move(Tokens.trayColumns)
-        Keys.onReturnPressed: root.activate(root.current)
-        Keys.onEnterPressed: root.activate(root.current)
+        // While a menu is open the keys are its own; any that land here (in the moment the
+        // menu reopens at a new size) do nothing, and Escape closes the menu, not the popup.
         Keys.onPressed: event => {
-            if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
+            event.accepted = true;
+            if (Tray.menuOpen) {
+                if (event.key === Qt.Key_Escape)
+                    Tray.closeMenu();
+                return;
+            }
+            if (event.key === Qt.Key_Left)
+                root.move(-1);
+            else if (event.key === Qt.Key_Right)
+                root.move(1);
+            else if (event.key === Qt.Key_Up)
+                root.move(-Tokens.trayColumns);
+            else if (event.key === Qt.Key_Down)
+                root.move(Tokens.trayColumns);
+            else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
+                root.activate(root.current);
+            else if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
                 root.keyed = true;
                 root.openMenu(root.current);
-                event.accepted = true;
+            } else {
+                // Escape and the rest go on to the popup.
+                event.accepted = false;
             }
         }
 
