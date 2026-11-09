@@ -67,7 +67,9 @@ Item {
         // A window that must change height is opened again instead: resized while shown, a
         // grabbing popup stops being drawn (Quickshell 0.3.2 and Qt 6.12 send two reposition
         // requests, labwc 0.20.3 answers the last, and Qt waits on; backlog B-022).
-        if (loader.active && !root.reopening && !MenuModel.sameShape(root.shownItems, root.items)) {
+        // An empty list is passing (an owner re-reading its entries): the size waits for the
+        // entries to come back.
+        if (loader.active && !root.reopening && root.items.length > 0 && !MenuModel.sameShape(root.shownItems, root.items)) {
             root.reopening = true;
             Qt.callLater(root.reopen);
         }
