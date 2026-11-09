@@ -40,6 +40,8 @@
 #   newest first, Super+V, picking with the keys, removing, Clear all, Escape;
 # - updates from a fake checkupdates: the icon, the card and its buttons ("Update now" runs a
 #   command from the test config), and CachyOS's own notice filed without a toast;
+# - the tray, with a made-up tray app on the test session's bus: the arrow, the hidden icons,
+#   activating, the app's menu by keys (checkbox, disabled entry, submenu, back), Escape;
 # - hot-plug: switching an output off removes its bar, dock and desktop, and closes a popup
 #   open on it, and on brings them back;
 # - the desktop at the design's own size (1920x1080), at 2560x1440, and at 3840x2160 shown at
@@ -824,6 +826,64 @@ if [[ "$(notes toasts)" == 0 ]]; then
 	pass "without a toast"
 else
 	fail "without a toast (it toasted)"
+fi
+
+# The tray, with a made-up tray app (scripts/lib/fake-tray-item) on the test session's own
+# bus, never a real one. It writes what it's asked to a log: "item Activate", "menu clicked N".
+tray_log="$run_dir/tray-app.log"
+# Prints field $1 ("open", "labels" or "marks") of the open tray menu, lists as JSON.
+tray_menu() {
+	ipc tray | python3 -I -c 'import json,sys; v=json.load(sys.stdin)["menu"][sys.argv[1]]; print(json.dumps(v) if isinstance(v, list) else str(v).lower())' "$1"
+}
+# Counts the lines "$1" in the tray app's log.
+tray_said() { grep -cx "$1" "$tray_log" 2>/dev/null || true; }
+# Opens the hidden icons on HEADLESS-1 and the app's menu with Shift+F10.
+tray_menu_open() {
+	ipc clickHiddenIcons HEADLESS-1
+	EXPECTED="tray HEADLESS-1" wait_for 5 popup || true
+	wtype -k Shift_L -s 300 -M shift -k F10 -m shift
+	EXPECTED=true wait_for 5 tray_menu open || true
+}
+if python3 -I -c 'import gi; gi.require_version("Gio", "2.0")' 2>/dev/null; then
+	expect false "with no tray app the hidden-icons arrow is hidden" hook_field available tray
+	"$REPO_ROOT/scripts/lib/fake-tray-item" "$tray_log" &
+	tray_app=$!
+	expect true "a tray app brings the arrow" hook_field available tray
+	expect '["Greige Test"]' "and is listed by its name" hook_field items tray
+	ipc clickHiddenIcons HEADLESS-1
+	expect "tray HEADLESS-1" "the arrow opens the hidden icons" popup
+	wtype -k Shift_L -s 300 -k Return
+	expect none "Enter asks the app to show itself and closes them" popup
+	expect 1 "the app is asked" tray_said "item Activate"
+	tray_menu_open
+	expect '["Open Greige Test", "Start with the session", "Not now", "---", "More", "Quit"]' \
+		"Shift+F10 opens the app's menu, without mnemonic marks" tray_menu labels
+	expect '["", "checkbox*", "-", "", ">", ""]' "with its checkbox, disabled entry and submenu" tray_menu marks
+	wtype -k Down -k Down -k Return
+	expect 1 "Down skips the disabled entry, Enter chooses the checkbox" tray_said "menu clicked 2"
+	expect none "and the hidden icons close" popup
+	tray_menu_open
+	expect '["", "checkbox", "-", "", ">", ""]' "the checkbox shows the app's new state" tray_menu marks
+	wtype -k Down -k Down -k Down -k Right
+	expect '["Back", "Inner one"]' "Right opens the submenu in place" tray_menu labels
+	wtype -k Left
+	expect '["Open Greige Test", "Start with the session", "Not now", "---", "More", "Quit"]' "Left goes back" tray_menu labels
+	# The pause lets the menu reopen at its new size; keys typed into that moment are dropped.
+	wtype -k Right -s 400 -k Down -k Return
+	expect 1 "back on its entry, the submenu opens again and its entry is chosen" tray_said "menu clicked 51"
+	tray_menu_open
+	wtype -k Escape
+	expect false "Escape closes the menu" tray_menu open
+	expect "tray HEADLESS-1" "but not the hidden icons" popup
+	wtype -k Escape
+	expect none "a second Escape closes them" popup
+	ipc trayOpenMenu 0
+	ipc trayTrigger 5
+	expect false "the app quits from its menu and the arrow goes" hook_field available tray
+	kill "$tray_app" 2>/dev/null || true
+	wait "$tray_app" 2>/dev/null || true
+else
+	warn "SKIPPED: tray checks, python-gobject (gi) is missing"
 fi
 
 # Hot-plug.

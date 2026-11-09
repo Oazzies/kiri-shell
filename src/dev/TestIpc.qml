@@ -76,6 +76,14 @@ Scope {
                 Popups.toggle("quicksettings", screen, screen.width);
         }
 
+        /// Opens or closes the hidden icons on output `name`, as a click on the bar's arrow
+        /// does (under the bar's right end).
+        function clickHiddenIcons(name: string): void {
+            const screen = Quickshell.screens.find(s => s.name === name);
+            if (screen)
+                Popups.toggle("tray", screen, screen.width);
+        }
+
         /// Returns the popups' state as JSON: { open, screen }.
         function popups(): string {
             return JSON.stringify({
@@ -227,6 +235,50 @@ Scope {
         /// Empties the clipboard history, as "Clear all" does.
         function clipboardClear(): void {
             Clipboard.clear();
+        }
+
+        /// Returns the tray as JSON: { available, items: [tooltip], menu: { open, labels,
+        /// marks } }, marks being each entry's "checkbox"/"radio" plus "*" if checked, "-" if
+        /// disabled, ">" for a submenu and "<" for back. Test sessions hold only the fake app.
+        function tray(): string {
+            return JSON.stringify({
+                "available": Tray.available,
+                "items": Tray.items.map(i => Tray.tooltip(i)),
+                "menu": {
+                    "open": Tray.menuOpen,
+                    "labels": Tray.menuEntries.map(e => e.separator ? "---" : e.text),
+                    "marks": Tray.menuEntries.map(e => (e.check ?? "") + (e.checked ? "*" : "") + (e.disabled ? "-" : "") + (e.submenu ? ">" : "") + (e.back ? "<" : ""))
+                }
+            });
+        }
+
+        /// Does what a left click on tray item `index` does.
+        function trayActivate(index: int): void {
+            const item = Tray.items[index];
+            if (item)
+                Tray.activate(item);
+        }
+
+        /// Opens the menu of tray item `index`, as a right click does.
+        function trayOpenMenu(index: int): void {
+            const item = Tray.items[index];
+            if (item)
+                Tray.openMenu(item);
+        }
+
+        /// Opens the submenu at menu entry `index` of the open tray menu.
+        function trayEnter(index: int): void {
+            Tray.enter(index);
+        }
+
+        /// Goes back from a tray submenu.
+        function trayBack(): void {
+            Tray.back();
+        }
+
+        /// Chooses menu entry `index` of the open tray menu.
+        function trayTrigger(index: int): void {
+            Tray.trigger(index);
         }
 
         /// Checks for updates now (in test sessions, the fake checkupdates).

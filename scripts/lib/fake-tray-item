@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+# fake-tray-item: a made-up tray app for scripts/test-ui. It publishes one StatusNotifierItem
+# ("Greige Test", the kwrite icon) with a D-Bus menu: "Open Greige Test", a checkbox, a
+# disabled entry, a separator, a "More" submenu holding "Inner one", and "_Quit". It writes
+# every call it gets to the file named by $1, one per line ("item Activate", "menu clicked
+# 2"), and quits when "_Quit" is chosen. Run it only inside a test session: it registers
+# with whatever tray watcher the session bus has.
+import os
+import sys
+
+import gi
+
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib  # noqa: E402
+
+LOG = sys.argv[1] if len(sys.argv) > 1 else "/dev/stderr"
+
+ITEM_XML = """<node><interface name="org.kde.StatusNotifierItem">
+<property name="Category" type="s" access="read"/><property name="Id" type="s" access="read"/>
+<property name="Title" type="s" access="read"/><property name="Status" type="s" access="read"/>
+<property name="IconName" type="s" access="read"/>
+<property name="ToolTip" type="(sa(iiay)ss)" access="read"/>
+<property name="Menu" type="o" access="read"/><property name="ItemIsMenu" type="b" access="read"/>
+<method name="Activate"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
+<method name="SecondaryActivate"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
+<method name="ContextMenu"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
+<method name="Scroll"><arg type="i" direction="in"/><arg type="s" direction="in"/></method>
+</interface></node>"""
+MENU_XML = """<node><interface name="com.canonical.dbusmenu">
+<property name="Version" type="u" access="read"/><property name="Status" type="s" access="read"/>
+<method name="GetLayout"><arg type="i" direction="in"/><arg type="i" direction="in"/>
+<arg type="as" direction="in"/><arg type="u" direction="out"/>
+<arg type="(ia{sv}av)" direction="out"/></method>
+<method name="GetGroupProperties"><arg type="ai" direction="in"/><arg type="as" direction="in"/>
+<arg type="a(ia{sv})" direction="out"/></method>
+<method name="Event"><arg type="i" direction="in"/><arg type="s" direction="in"/>
+<arg type="v" direction="in"/><arg type="u" direction="in"/></method>
+<method name="AboutToShow"><arg type="i" direction="in"/><arg type="b" direction="out"/></method>
+<signal name="LayoutUpdated"><arg type="u"/><arg type="i"/></signal>
+</interface></node>"""
+
+QUIT = 6
+CHECKBOX = 2
+CHILDREN = {0: [1, 2, 3, 4, 5, QUIT], 5: [51]}
+state = {"checked": True, "revision": 1}
+loop = GLib.MainLoop()
+
+
+def log(line):
+    with open(LOG, "a", encoding="utf-8") as f:
+        print(line, file=f, flush=True)
+
+
+def properties(entry_id):
+    s = lambda x: GLib.Variant("s", x)  # noqa: E731
+    return {
+        0: {},
+        1: {"label": s("Open Greige Test")},
+        2: {"label": s("Start with the session"), "toggle-type": s("checkmark"),
+            "toggle-state": GLib.Variant("i", 1 if state["checked"] else 0)},
+        3: {"label": s("Not now"), "enabled": GLib.Variant("b", False)},
+        4: {"type": s("separator")},
+        5: {"label": s("More"), "children-display": s("submenu")},
+        51: {"label": s("Inner one")},
+        QUIT: {"label": s("_Quit")},
+    }[entry_id]
+
+
+def layout(entry_id):
+    children = [GLib.Variant("(ia{sv}av)", layout(c)) for c in CHILDREN.get(entry_id, [])]
+    return (entry_id, properties(entry_id), children)
+
+
+def item_call(_conn, _sender, _path, _iface, method, params, invocation):
+    log(f"item {method}" + (f" {params.unpack()[0]}" if method == "Scroll" else ""))
+    invocation.return_value(None)
+
+
+def item_property(_conn, _sender, _path, _iface, name):
+    s = lambda x: GLib.Variant("s", x)  # noqa: E731
+    return {
+        "Category": s("ApplicationStatus"), "Id": s("greige-test"), "Title": s("Greige Test"),
+        "Status": s("Active"), "IconName": s("kwrite"),
+        "ToolTip": GLib.Variant("(sa(iiay)ss)", ("", [], "Greige Test", "A made-up tray app")),
+        "Menu": GLib.Variant("o", "/Menu"), "ItemIsMenu": GLib.Variant("b", False),
+    }[name]
+
+
+def menu_call(conn, _sender, _path, _iface, method, params, invocation):
+    args = params.unpack()
+    if method == "GetLayout":
+        invocation.return_value(GLib.Variant("(u(ia{sv}av))", (state["revision"], layout(args[0]))))
+    elif method == "GetGroupProperties":
+        ids = args[0] or [0, 1, 2, 3, 4, 5, 51, QUIT]
+        invocation.return_value(GLib.Variant("(a(ia{sv}))", ([(i, properties(i)) for i in ids],)))
+    elif method == "AboutToShow":
+        invocation.return_value(GLib.Variant("(b)", (False,)))
+    elif method == "Event":
+        entry_id, kind = args[0], args[1]
+        if kind == "clicked":
+            log(f"menu clicked {entry_id}")
+        invocation.return_value(None)
+        if kind == "clicked" and entry_id == CHECKBOX:
+            state["checked"] = not state["checked"]
+            state["revision"] += 1
+            conn.emit_signal(None, "/Menu", "com.canonical.dbusmenu", "LayoutUpdated",
+                             GLib.Variant("(ui)", (state["revision"], 0)))
+        elif kind == "clicked" and entry_id == QUIT:
+            GLib.timeout_add(100, loop.quit)
+    else:
+        invocation.return_value(None)
+
+
+def menu_property(_conn, _sender, _path, _iface, name):
+    return {"Version": GLib.Variant("u", 3), "Status": GLib.Variant("s", "normal")}[name]
+
+
+def register(bus, name):
+    try:
+        bus.call_sync("org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher",
+                      "org.kde.StatusNotifierWatcher", "RegisterStatusNotifierItem",
+                      GLib.Variant("(s)", (name,)), None, Gio.DBusCallFlags.NONE, 2000, None)
+        log("registered")
+    except GLib.Error as e:
+        log(f"register failed: {e.message}")
+        loop.quit()
+    return False
+
+
+def main():
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+    bus.register_object("/StatusNotifierItem", Gio.DBusNodeInfo.new_for_xml(ITEM_XML).interfaces[0],
+                        item_call, item_property, None)
+    bus.register_object("/Menu", Gio.DBusNodeInfo.new_for_xml(MENU_XML).interfaces[0],
+                        menu_call, menu_property, None)
+    name = f"org.kde.StatusNotifierItem-{os.getpid()}-1"
+    Gio.bus_own_name_on_connection(bus, name, Gio.BusNameOwnerFlags.NONE, None, None)
+    GLib.idle_add(register, bus, name)
+    loop.run()
+    log("quit")
+
+
+main()
