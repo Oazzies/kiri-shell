@@ -89,3 +89,9 @@ it, its part of quick settings hides and the shell logs one line (see `docs/desi
 | fakeroot | 1.37.2-1.1 | Needed by `checkupdates` |
 | cachy-update | 4.5.1-1 | `arch-update`, the default "Update now" command; its own notices are filed quietly |
 | util-linux | 2.42.4-1.1 | `setsid -f`, which starts a command detached in the development session |
+
+## Used by the tests only (Phase 4d)
+
+| Package | Installed | What uses it |
+|---|---|---|
+| python-gobject | 3.58.1-1 | `scripts/lib/fake-tray-item`, the made-up tray app `scripts/test-ui` runs on the test session's bus. Without it the tray checks are skipped with a warning |

@@ -260,3 +260,32 @@ session: in the test and nested sessions wlsunset runs on their own outputs.
 | Passwords | Not stored when the password manager marks them sensitive (KeePassXC and others using KDE's hint) | cliphist skips them |
 
 The Phase 2 row for network traffic above ("– b/s") is replaced by this.
+
+## The system tray (2026-12-07, chosen in Phase 4d)
+
+**Decided by the owner:**
+
+- **Every app tray icon sits behind the "Show hidden icons" arrow**, as the design shows the
+  bar: no app icons beside it, so the bar never grows. The arrow shows only while some app
+  has a tray icon.
+- **The hidden icons are a small grid**, up to five a row, in a popup card under the arrow.
+  The design doesn't draw it.
+- **A submenu replaces the menu's entries in place**, with a "‹ Back" entry first, rather
+  than opening beside it.
+
+**Defaults picked in Phase 4d:**
+
+| What | Choice | Why |
+|---|---|---|
+| Left click | Asks the app to show itself, and closes the hidden icons; an app with only a menu opens it | What other trays do |
+| Right click | The app's menu, in the design's menu style (`Controls.dc.html`), at the icon | |
+| Middle click, wheel | Passed to the app | Some apps use them (volume, play/pause) |
+| Keys | Arrows move, Enter activates, the Menu key or Shift+F10 opens the menu, Escape closes the menu, then the icons | Like the clipboard history |
+| In menus | The design's checkbox and radio button (Controls "Selection", 20 px) in a mark column; disabled entries in the disabled colour, skipped by the keys; a submenu has the calendar's chevron. Right opens it, Left or Backspace goes back, to the entry it came from | The design's menu has none of these; its own controls are reused |
+| App menu icons | Not drawn | The design's menu has none |
+| Icons | As the app supplies them, 16 px, never recoloured; the generic app icon when the theme lacks one | Recolouring other apps' icons breaks many |
+| Order, status | The order apps registered; idle ("Passive") items shown too; no mark for "needs attention" | Everything is hidden behind the arrow anyway; red is kept for the sun, today and warnings |
+| Cells | 28 px squares with the bar's hover tint and radius, 4 px apart, 6 px padding | Matches the bar's buttons |
+
+The menu reopens its window when a submenu needs a different height, because a shown menu
+that resizes stops being drawn (backlog B-022). It shows as the menu's drop-in again.

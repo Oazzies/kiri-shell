@@ -328,3 +328,22 @@ inside it (KWrite, or a terminal there with `wl-copy`). Its history lives in
       `arch-update`. Quit it with `n` if you don't want to update now.
 - [ ] After updating (in the real session, or `arch-update` in any terminal), the icon goes
       within a minute or so.
+
+### The system tray (Phase 4d)
+
+Run `scripts/dev`. The nested session has its own D-Bus, so only apps started inside it
+show up there: start them from a terminal in the nested session (Super+Return), for example
+`steam`, `kdeconnect-indicator`, or a Discord or other Electron app.
+
+- [ ] With no tray app running, the arrow is hidden. Starting one brings the arrow; quitting
+      it takes it away.
+- [ ] The arrow opens the hidden icons under it. Each icon shows the app's own picture, and
+      a tooltip with its name.
+- [ ] A left click shows the app's window and closes the icons. Note whether the window also
+      takes focus (see the plan's risk; record it in backlog B-018 if not).
+- [ ] A right click opens the app's menu at the icon: entries, checkboxes and their state,
+      greyed entries, submenus with "›". A submenu replaces the menu in place; "‹ Back"
+      and Left return to the entry it came from. Choosing an entry does it and closes.
+- [ ] Keys: arrows, Enter, Shift+F10 (or the Menu key), Escape (the menu first, then the
+      icons). A click outside closes everything.
+- [ ] A middle click and the wheel reach the app (for apps that use them).
