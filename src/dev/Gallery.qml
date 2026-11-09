@@ -121,6 +121,74 @@ FloatingWindow {
                         onTriggered: index => console.info(Log.shell, "gallery: menu chose " + index)
                     }
                 }
+
+                Button {
+                    id: trayMenuButton
+
+                    /// True while the tray-style menu shows its submenu.
+                    property bool inner: false
+
+                    text: "Tray menu"
+                    onClicked: {
+                        trayMenuButton.inner = false;
+                        trayMenu.open(trayMenuButton, 0, trayMenuButton.height);
+                    }
+
+                    // A menu like a tray app's: marks, a disabled entry and a submenu that
+                    // replaces the entries in place.
+                    Menu {
+                        id: trayMenu
+
+                        items: trayMenuButton.inner ? [
+                            {
+                                "text": "Back",
+                                "back": true
+                            },
+                            {
+                                "text": "Inner one"
+                            },
+                            {
+                                "text": "Inner two",
+                                "check": "radio",
+                                "checked": true
+                            },
+                            {
+                                "text": "Inner three",
+                                "check": "radio"
+                            }
+                        ] : [
+                            {
+                                "text": "Open the app"
+                            },
+                            {
+                                "text": "Start with the session",
+                                "check": "checkbox",
+                                "checked": true
+                            },
+                            {
+                                "text": "Show in the dock",
+                                "check": "checkbox"
+                            },
+                            {
+                                "text": "Not now",
+                                "disabled": true
+                            },
+                            {
+                                "separator": true
+                            },
+                            {
+                                "text": "More",
+                                "submenu": true
+                            },
+                            {
+                                "text": "Quit"
+                            }
+                        ]
+                        onSubmenuRequested: trayMenuButton.inner = true
+                        onBackRequested: trayMenuButton.inner = false
+                        onTriggered: index => console.info(Log.shell, "gallery: tray menu chose " + index)
+                    }
+                }
             }
 
             SegmentedControl {

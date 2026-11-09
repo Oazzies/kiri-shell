@@ -1,7 +1,7 @@
 .pragma library
 
-// IconData: the drawings of Greige's custom icon set, copied from design/Main.dc.html and
-// design/Icons.dc.html. Each icon is SVG markup on its own grid (viewBox), kept as markup so
+// IconData: the drawings of Greige's custom icon set, copied from design/Main.dc.html,
+// design/Icons.dc.html, design/Controls.dc.html and design/Popups.dc.html. Each icon is SVG markup on its own grid (viewBox), kept as markup so
 // it can be compared with the design line by line. It has two colour slots instead of
 // colours: @fg@ is the ink (the container, or the tray icon's colour) and @cut@ is the
 // surface colour that shows through the knocked-out glyph. shapes() turns the markup into
@@ -171,6 +171,13 @@ const ICONS = {
         "w": 12,
         "h": 12,
         "body": '<path d="M1.5 4h9L6 9z" fill="@fg@"/>'
+    },
+
+    // The tick of a checked checkbox (12 grid), design/Controls.dc.html "Selection".
+    "tick": {
+        "w": 12,
+        "h": 12,
+        "body": '<path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="@fg@" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
     },
 
     // Calendar month buttons (16 grid), design/Popups.dc.html.

@@ -151,6 +151,21 @@ Singleton {
     readonly property int menuSeparatorMarginY: 4
     /// Inset of a menu separator from the item edges.
     readonly property int menuSeparatorMarginX: 6
+    /// Size of a checkbox or radio button (design/Controls.dc.html "Selection"); menus draw
+    /// their check marks with it.
+    readonly property int selectionSize: 20
+    /// Corner radius of a checkbox.
+    readonly property int selectionCheckboxRadius: 5
+    /// Size of the tick inside a checked checkbox.
+    readonly property int selectionTickSize: 12
+    /// Outline width of an unchecked checkbox or radio button.
+    readonly property real selectionBorderWidth: 1.5
+    /// Ring width of a checked radio button, around its light centre.
+    readonly property int selectionRadioRing: 6
+    /// Gap between a checkbox or radio button and its label.
+    readonly property int selectionGap: 10
+    /// Size of the chevron at a menu entry that opens a submenu, and before "Back".
+    readonly property int menuChevronSize: 12
     /// Height of a segmented-control option.
     readonly property int segmentedHeight: 32
     /// Padding around the options inside the segmented-control track.

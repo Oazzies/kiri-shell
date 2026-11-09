@@ -2,12 +2,19 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import "MenuModel.js" as MenuModel
 import qs.theme
 
 // Menu: the context menu from design/Controls.dc.html. It opens at a point inside an item
 // (usually where the user right-clicked) and drops in like the design's popups. Up/Down
 // move, Enter chooses and Escape closes; a click outside closes it (the compositor dismisses
 // a popup that grabs). Its window exists only while it's open.
+//
+// Entries can also be disabled (soft, skipped by the keys), carry the design's checkbox or
+// radio mark (Controls "Selection"), or open a submenu (a chevron). A submenu entry doesn't
+// close the menu: it emits submenuRequested(), and the owner swaps the entries in place,
+// with a "back" entry first (the tray's menus). Right opens a submenu, Left or Backspace goes
+// back. The keyboard rules are in MenuModel.js.
 //
 // Qt sends the app's key events to an open popup, but the popup window never becomes active,
 // so `focus: true` alone gives no item the keys: the menu forces focus onto itself when it
@@ -17,13 +24,18 @@ Item {
     id: root
 
     /// The entries, in order. Each is a plain object: { text, shortcut, destructive,
-    /// separator }. Only text is required; { separator: true } draws a separator. A var
-    /// because the entries are plain JS objects.
+    /// separator, disabled, check ("", "checkbox" or "radio"), checked, submenu, back }.
+    /// Only text is required; { separator: true } draws a separator. They may change while
+    /// the menu is open. A var because the entries are plain JS objects.
     property var items: []
     /// True while the menu is open.
     readonly property bool opened: loader.active
     /// Index of the highlighted entry, or -1.
     property int current: -1
+    /// True once a key moved the highlight: new entries then get one too.
+    property bool keyed: false
+    /// True while some entry draws a mark or is a back entry: every label makes room.
+    readonly property bool marked: MenuModel.hasMarks(root.items) || root.items.some(e => e.back === true)
 
     /// The item the menu was opened in; set by open().
     property Item anchorItem: null
@@ -32,12 +44,22 @@ Item {
 
     /// Emitted when the user chooses the entry at `index` (the menu has closed by then).
     signal triggered(int index)
+    /// Emitted when the user opens the submenu entry at `index`; the menu stays open.
+    signal submenuRequested(int index)
+    /// Emitted when the user chooses a back entry, or presses Left or Backspace.
+    signal backRequested
+
+    onItemsChanged: {
+        if (!MenuModel.choosable(root.items, root.current))
+            root.current = root.keyed ? MenuModel.step(root.items, -1, 1) : -1;
+    }
 
     /// Opens the menu with its top-left corner at (x, y) inside `item`.
     function open(item: Item, x: real, y: real) {
         root.anchorItem = item;
         root.anchorPoint = Qt.point(x, y);
         root.current = -1;
+        root.keyed = false;
         loader.active = true;
     }
 
@@ -50,27 +72,30 @@ Item {
 
     /// Returns true if the entry at `index` can be highlighted and chosen.
     function choosable(index: int): bool {
-        return index >= 0 && index < root.items.length && !root.items[index].separator;
+        return MenuModel.choosable(root.items, index);
     }
 
-    /// Moves the highlight by `step` entries, skipping separators and wrapping around.
+    /// Moves the highlight by `step` entries, skipping separators and disabled entries and
+    /// wrapping around.
     function move(step: int) {
-        let next = root.current;
-        for (let i = 0; i < root.items.length; i++) {
-            next = (next + step + root.items.length) % root.items.length;
-            if (root.choosable(next)) {
-                root.current = next;
-                return;
-            }
-        }
+        root.keyed = true;
+        root.current = MenuModel.step(root.items, root.current, step);
     }
 
-    /// Closes the menu and reports the entry at `index`.
+    /// Chooses the entry at `index`: a back entry goes back, a submenu entry opens, any other
+    /// closes the menu and is reported.
     function choose(index: int) {
         if (!root.choosable(index))
             return;
-        root.close();
-        root.triggered(index);
+        const entry = root.items[index];
+        if (entry.back === true) {
+            root.backRequested();
+        } else if (entry.submenu === true) {
+            root.submenuRequested(index);
+        } else {
+            root.close();
+            root.triggered(index);
+        }
     }
 
     LazyLoader {
@@ -120,6 +145,17 @@ Item {
                 Keys.onReturnPressed: root.choose(root.current)
                 Keys.onEnterPressed: root.choose(root.current)
                 Keys.onEscapePressed: root.close()
+                Keys.onRightPressed: {
+                    if (root.items[root.current]?.submenu === true)
+                        root.choose(root.current);
+                }
+                Keys.onLeftPressed: root.backRequested()
+                Keys.onPressed: event => {
+                    if (event.key === Qt.Key_Backspace) {
+                        root.backRequested();
+                        event.accepted = true;
+                    }
+                }
 
                 ParallelAnimation {
                     running: true
@@ -165,6 +201,10 @@ Item {
                             readonly property var entryData: root.items[entry.index]
                             readonly property bool separator: entry.entryData?.separator === true
                             readonly property bool highlighted: entry.index === root.current
+                            readonly property bool disabled: entry.entryData?.disabled === true
+                            readonly property string check: entry.entryData?.check ?? ""
+                            readonly property bool checked: entry.entryData?.checked === true
+                            readonly property color ink: entry.highlighted ? Tokens.popup : Tokens.ink
 
                             width: list.width
                             height: entry.separator ? Tokens.borderWidth + 2 * Tokens.menuSeparatorMarginY : Tokens.menuItemHeight
@@ -186,17 +226,66 @@ Item {
                                 Accessible.role: Accessible.MenuItem
                                 Accessible.name: entry.entryData?.text ?? ""
 
-                                Text {
-                                    anchors.left: parent.left
-                                    anchors.leftMargin: Tokens.menuItemPaddingX
+                                // The mark column: the design's checkbox or radio button, or
+                                // the back chevron. Inverted on the highlighted row.
+                                Rectangle {
+                                    x: Tokens.menuItemPaddingX
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: entry.entryData?.text ?? ""
-                                    font.family: Tokens.fontUi
-                                    font.pixelSize: Tokens.fontSizeBody
-                                    color: entry.highlighted ? Tokens.popup : entry.entryData?.destructive === true ? Tokens.dangerText : Tokens.text
+                                    visible: entry.check !== ""
+                                    width: Tokens.selectionSize
+                                    height: Tokens.selectionSize
+                                    radius: entry.check === "radio" ? width / 2 : Tokens.selectionCheckboxRadius
+                                    color: entry.check === "checkbox" && entry.checked ? entry.ink : entry.highlighted ? Tokens.ink : Tokens.popup
+                                    border.width: !entry.checked ? Tokens.selectionBorderWidth : entry.check === "radio" ? Tokens.selectionRadioRing : 0
+                                    border.color: entry.checked ? entry.ink : entry.highlighted ? Tokens.popup : Tokens.borderStrong
+                                    opacity: entry.disabled ? Tokens.disabledOpacity : 1
+
+                                    Icon {
+                                        anchors.centerIn: parent
+                                        visible: entry.check === "checkbox" && entry.checked
+                                        width: Tokens.selectionTickSize
+                                        height: Tokens.selectionTickSize
+                                        name: "tick"
+                                        color: entry.highlighted ? Tokens.ink : Tokens.popup
+                                    }
+                                }
+
+                                Icon {
+                                    x: Tokens.menuItemPaddingX + (Tokens.selectionSize - Tokens.menuChevronSize) / 2
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: entry.entryData?.back === true
+                                    width: Tokens.menuChevronSize
+                                    height: Tokens.menuChevronSize
+                                    name: "chevronLeft"
+                                    color: entry.highlighted ? Tokens.popup : Tokens.text
                                 }
 
                                 Text {
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: Tokens.menuItemPaddingX + (root.marked ? Tokens.selectionSize + Tokens.selectionGap : 0)
+                                    anchors.right: trailing.left
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: entry.entryData?.text ?? ""
+                                    elide: Text.ElideRight
+                                    font.family: Tokens.fontUi
+                                    font.pixelSize: Tokens.fontSizeBody
+                                    color: entry.highlighted ? Tokens.popup : entry.disabled ? Tokens.controlDisabledText : entry.entryData?.destructive === true ? Tokens.dangerText : Tokens.text
+                                }
+
+                                Icon {
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: Tokens.menuItemPaddingX
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: entry.entryData?.submenu === true
+                                    width: Tokens.menuChevronSize
+                                    height: Tokens.menuChevronSize
+                                    name: "chevronRight"
+                                    color: entry.highlighted ? Tokens.popup : entry.disabled ? Tokens.controlDisabledText : Tokens.text
+                                }
+
+                                Text {
+                                    id: trailing
+
                                     anchors.right: parent.right
                                     anchors.rightMargin: Tokens.menuItemPaddingX
                                     anchors.verticalCenter: parent.verticalCenter
@@ -209,7 +298,10 @@ Item {
                                 MouseArea {
                                     anchors.fill: parent
                                     hoverEnabled: true
-                                    onEntered: root.current = entry.index
+                                    onEntered: {
+                                        if (root.choosable(entry.index))
+                                            root.current = entry.index;
+                                    }
                                     onClicked: root.choose(entry.index)
                                 }
                             }
