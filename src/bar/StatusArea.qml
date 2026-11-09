@@ -11,8 +11,8 @@ import qs.theme
 // separator and show desktop. Traffic shows the network device's upload and download. The
 // clipboard opens its history; the updates icon shows only while updates are pending.
 // Volume, brightness, network and display open quick settings; brightness shows only when a
-// monitor answers DDC/CI, network only with NetworkManager. The hidden icons get the tray in
-// Phase 4d; until then they're drawn greyed out and say so in their tooltip.
+// monitor answers DDC/CI, network only with NetworkManager. The hidden-icons arrow shows
+// while some app has a tray icon, and opens them.
 Row {
     id: root
 
@@ -175,8 +175,10 @@ Row {
     BarButton {
         id: hiddenIcons
 
+        // Shown only while some app has a tray icon; they all live in the popup.
+        visible: Tray.available
         label: qsTr("Show hidden icons")
-        available: false
+        onClicked: root.openPopup("tray", hiddenIcons)
 
         Icon {
             anchors.verticalCenter: parent.verticalCenter
