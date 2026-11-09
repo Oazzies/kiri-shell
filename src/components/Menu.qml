@@ -45,6 +45,11 @@ Item {
     property var shownItems: []
     /// Internal: true while the window is closed to be opened again at a new size.
     property bool reopening: false
+    /// Internal: the submenu entries opened, outermost first, so going back highlights the
+    /// one the user came from. A var: a list of indexes.
+    property var trail: []
+    /// Internal: the entry to highlight when the entries next change, or -1.
+    property int returnTo: -1
 
     /// Emitted when the user chooses the entry at `index` (the menu has closed by then).
     signal triggered(int index)
@@ -54,8 +59,11 @@ Item {
     signal backRequested
 
     onItemsChanged: {
-        if (!MenuModel.choosable(root.items, root.current))
+        if (root.returnTo >= 0 && MenuModel.choosable(root.items, root.returnTo))
+            root.current = root.returnTo;
+        else if (!MenuModel.choosable(root.items, root.current))
             root.current = root.keyed ? MenuModel.step(root.items, -1, 1) : -1;
+        root.returnTo = -1;
         // A window that must change height is opened again instead: resized while shown, a
         // grabbing popup stops being drawn (Quickshell 0.3.2 and Qt 6.12 send two reposition
         // requests, labwc 0.20.3 answers the last, and Qt waits on; backlog B-022).
@@ -71,6 +79,8 @@ Item {
         root.anchorPoint = Qt.point(x, y);
         root.current = -1;
         root.keyed = false;
+        root.trail = [];
+        root.returnTo = -1;
         root.shownItems = root.items;
         loader.active = true;
     }
@@ -81,6 +91,13 @@ Item {
         root.reopening = false;
         if (loader.active)
             Qt.callLater(() => loader.active = false);
+    }
+
+    /// Asks the owner to go back from a submenu; the entry it came from is highlighted.
+    function goBack(): void {
+        root.returnTo = root.trail.length > 0 ? root.trail[root.trail.length - 1] : -1;
+        root.trail = root.trail.slice(0, -1);
+        root.backRequested();
     }
 
     // Opens the window again for the current entries (see onItemsChanged). Deferred twice:
@@ -117,8 +134,10 @@ Item {
             return;
         const entry = root.items[index];
         if (entry.back === true) {
-            root.backRequested();
+            root.goBack();
         } else if (entry.submenu === true) {
+            root.trail = root.trail.concat([index]);
+            root.current = -1;
             root.submenuRequested(index);
         } else {
             root.close();
@@ -177,10 +196,10 @@ Item {
                     if (root.items[root.current]?.submenu === true)
                         root.choose(root.current);
                 }
-                Keys.onLeftPressed: root.backRequested()
+                Keys.onLeftPressed: root.goBack()
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_Backspace) {
-                        root.backRequested();
+                        root.goBack();
                         event.accepted = true;
                     }
                 }
