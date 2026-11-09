@@ -29,14 +29,20 @@ Singleton {
     readonly property bool menuOpen: root.openItem !== null
     /// The open menu's entries, as components/Menu.qml takes them; in a submenu, a back
     /// entry comes first. A var: plain objects.
-    readonly property var menuEntries: TrayModel.entries(root.appEntries.map(e => ({
-                "text": e.text,
-                "isSeparator": e.isSeparator,
-                "enabled": e.enabled,
-                "buttonType": e.buttonType,
-                "checkState": e.checkState,
-                "hasChildren": e.hasChildren
-            })), root.nested, qsTr("Back"))
+    readonly property var menuEntries: {
+        // From the path alone, in one binding: built from `nested` and `appEntries`, it
+        // briefly mixed a submenu's back entry with the menu above while both updated.
+        const depth = root.path.length;
+        const shown = depth > 0 ? (root.openers[depth - 1].children?.values ?? []) : [];
+        return TrayModel.entries(shown.map(e => ({
+                    "text": e.text,
+                    "isSeparator": e.isSeparator,
+                    "enabled": e.enabled,
+                    "buttonType": e.buttonType,
+                    "checkState": e.checkState,
+                    "hasChildren": e.hasChildren
+                })), depth > 1, qsTr("Back"));
+    }
 
     // QML has no private properties; only this file writes these.
     /// Internal: the item behind `menuItem`. A destroyed item reads as null.
