@@ -29,3 +29,11 @@ function step(items, current, by) {
 function hasMarks(items) {
     return items.some(e => e.check === "checkbox" || e.check === "radio");
 }
+
+/**
+ * Returns true if `a` and `b` lay out to the same height: the same number of entries, with
+ * separators in the same places. Menu.qml reopens its window when this is false.
+ */
+function sameShape(a, b) {
+    return a.length === b.length && a.every((e, i) => (e.separator === true) === (b[i].separator === true));
+}

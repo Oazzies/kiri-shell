@@ -28,8 +28,8 @@ Item {
     /// Only text is required; { separator: true } draws a separator. They may change while
     /// the menu is open. A var because the entries are plain JS objects.
     property var items: []
-    /// True while the menu is open.
-    readonly property bool opened: loader.active
+    /// True while the menu is open, including the moment its window is being reopened.
+    readonly property bool opened: loader.active || root.reopening
     /// Index of the highlighted entry, or -1.
     property int current: -1
     /// True once a key moved the highlight: new entries then get one too.
@@ -41,6 +41,10 @@ Item {
     property Item anchorItem: null
     /// Where in anchorItem the menu's corner sits; set by open().
     property point anchorPoint: Qt.point(0, 0)
+    /// Internal: the entries the window was laid out for.
+    property var shownItems: []
+    /// Internal: true while the window is closed to be opened again at a new size.
+    property bool reopening: false
 
     /// Emitted when the user chooses the entry at `index` (the menu has closed by then).
     signal triggered(int index)
@@ -52,6 +56,13 @@ Item {
     onItemsChanged: {
         if (!MenuModel.choosable(root.items, root.current))
             root.current = root.keyed ? MenuModel.step(root.items, -1, 1) : -1;
+        // A window that must change height is opened again instead: resized while shown, a
+        // grabbing popup stops being drawn (Quickshell 0.3.2 and Qt 6.12 send two reposition
+        // requests, labwc 0.20.3 answers the last, and Qt waits on; backlog B-022).
+        if (loader.active && !root.reopening && !MenuModel.sameShape(root.shownItems, root.items)) {
+            root.reopening = true;
+            Qt.callLater(root.reopen);
+        }
     }
 
     /// Opens the menu with its top-left corner at (x, y) inside `item`.
@@ -60,14 +71,31 @@ Item {
         root.anchorPoint = Qt.point(x, y);
         root.current = -1;
         root.keyed = false;
+        root.shownItems = root.items;
         loader.active = true;
     }
 
     /// Closes the menu without choosing anything. The window is unloaded on the next turn of
     /// the event loop, because close() is often called from inside the menu's own handlers.
     function close() {
+        root.reopening = false;
         if (loader.active)
             Qt.callLater(() => loader.active = false);
+    }
+
+    // Opens the window again for the current entries (see onItemsChanged). Deferred twice:
+    // the change usually comes from inside the window's own key handler.
+    function reopen(): void {
+        if (!root.reopening)
+            return;
+        loader.active = false;
+        root.shownItems = root.items;
+        Qt.callLater(() => {
+            if (!root.reopening)
+                return;
+            loader.active = true;
+            root.reopening = false;
+        });
     }
 
     /// Returns true if the entry at `index` can be highlighted and chosen.
@@ -127,7 +155,7 @@ Item {
             onWindowConnected: frame.forceActiveFocus()
             // An outside click makes the compositor dismiss the popup (grabFocus).
             onVisibleChanged: {
-                if (!popup.visible)
+                if (!popup.visible && !root.reopening)
                     root.close();
             }
 

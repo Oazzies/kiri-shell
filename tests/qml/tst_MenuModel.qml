@@ -66,6 +66,40 @@ TestCase {
         compare(MenuModel.step([], -1, 1), -1);
     }
 
+    function test_sameShape() {
+        const two = [
+            {
+                "text": "A"
+            },
+            {
+                "separator": true
+            }
+        ];
+        verify(MenuModel.sameShape(two, [
+            {
+                "text": "B",
+                "checked": true
+            },
+            {
+                "separator": true
+            }
+        ]), "new text or marks keep the shape");
+        verify(!MenuModel.sameShape(two, [
+            {
+                "text": "A"
+            }
+        ]), "fewer entries");
+        verify(!MenuModel.sameShape(two, [
+            {
+                "separator": true
+            },
+            {
+                "text": "A"
+            }
+        ]), "a separator moved");
+        verify(MenuModel.sameShape([], []));
+    }
+
     function test_hasMarks() {
         verify(MenuModel.hasMarks(items));
         verify(MenuModel.hasMarks([
