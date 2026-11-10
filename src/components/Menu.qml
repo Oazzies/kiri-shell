@@ -39,7 +39,11 @@ Item {
     /// True once a key moved the highlight: new entries then get one too.
     property bool keyed: false
     /// True while some entry draws a mark or is a back entry: every label makes room.
-    readonly property bool marked: MenuModel.hasMarks(root.items) || root.items.some(e => e.back === true)
+    readonly property bool marked: MenuModel.hasMarks(root.view) || root.view.some(e => e.back === true)
+    /// The entries drawn: `items`, except that an open menu whose entries are passing through
+    /// empty (an owner re-reading them) keeps drawing the ones it was laid out for, so its
+    /// height holds. They can't be chosen meanwhile: choosing reads `items`.
+    readonly property var view: root.items.length === 0 && loader.active ? root.shownItems : root.items
 
     /// The item the menu was opened in; set by open().
     property Item anchorItem: null
@@ -63,6 +67,9 @@ Item {
     signal backRequested
 
     onItemsChanged: {
+        // Passing through empty: the highlight and the way back wait for the entries.
+        if (root.items.length === 0 && loader.active)
+            return;
         if (root.returnTo >= 0 && MenuModel.choosable(root.items, root.returnTo))
             root.current = root.returnTo;
         else if (!MenuModel.choosable(root.items, root.current))
@@ -71,8 +78,6 @@ Item {
         // A window that must change height is opened again instead: resized while shown, a
         // grabbing popup stops being drawn (Quickshell 0.3.2 and Qt 6.12 send two reposition
         // requests, labwc 0.20.3 answers the last, and Qt waits on; backlog B-022).
-        // An empty list is passing (an owner re-reading its entries): the size waits for the
-        // entries to come back.
         if (root.reopenToResize && loader.active && !root.reopening && root.items.length > 0 && !MenuModel.sameShape(root.shownItems, root.items)) {
             root.reopening = true;
             Qt.callLater(root.reopen);
@@ -242,7 +247,7 @@ Item {
                     width: parent.width - 2 * Tokens.menuPadding
 
                     Repeater {
-                        model: root.items.length
+                        model: root.view.length
 
                         delegate: Item {
                             id: entry
@@ -251,7 +256,7 @@ Item {
                             // The items can shrink while the menu is open (a window
                             // closes) before the Repeater drops this row, so every read
                             // below tolerates a missing entry.
-                            readonly property var entryData: root.items[entry.index]
+                            readonly property var entryData: root.view[entry.index]
                             readonly property bool separator: entry.entryData?.separator === true
                             readonly property bool highlighted: entry.index === root.current
                             readonly property bool disabled: entry.entryData?.disabled === true
