@@ -25,9 +25,23 @@ PopupSurface {
     /// Internal: the icon the keys are on.
     property int current: 0
 
+    // Closes a shown menu before another opens, and says whether it did: the new one then
+    // waits a turn, so it opens at its own icon with a fresh window.
+    function closeShownMenu(): bool {
+        if (!menu.opened)
+            return false;
+        menu.close();
+        Tray.closeMenu();
+        return true;
+    }
+
     // Does what a left click on icon `index` does.
     function activate(index: int): void {
         root.dropUnshownMenu();
+        if (root.closeShownMenu()) {
+            Qt.callLater(() => root.activate(index));
+            return;
+        }
         const item = Tray.items[index];
         if (!item)
             return;
@@ -39,6 +53,10 @@ PopupSurface {
     // Opens the menu of icon `index` at its cell.
     function openMenu(index: int): void {
         root.dropUnshownMenu();
+        if (root.closeShownMenu()) {
+            Qt.callLater(() => root.openMenu(index));
+            return;
+        }
         const item = Tray.items[index];
         if (!item)
             return;
