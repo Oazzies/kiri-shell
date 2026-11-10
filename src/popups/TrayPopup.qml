@@ -210,6 +210,8 @@ PopupSurface {
         id: menu
 
         items: Tray.menuEntries
+        // Submenus change its height; it was opened by a key or click here, so it may reopen.
+        reopenToResize: true
         onSubmenuRequested: index => Tray.enter(index)
         onBackRequested: Tray.back()
         onTriggered: index => {

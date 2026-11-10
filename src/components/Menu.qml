@@ -28,6 +28,10 @@ Item {
     /// Only text is required; { separator: true } draws a separator. They may change while
     /// the menu is open. A var because the entries are plain JS objects.
     property var items: []
+    /// Whether a change of height while open reopens the window at its new size (see
+    /// onItemsChanged). Off by default: a menu that never had a key or click of its own
+    /// (the dock's, backlog B-013) may not be allowed to open again.
+    property bool reopenToResize: false
     /// True while the menu is open, including the moment its window is being reopened.
     readonly property bool opened: loader.active || root.reopening
     /// Index of the highlighted entry, or -1.
@@ -69,7 +73,7 @@ Item {
         // requests, labwc 0.20.3 answers the last, and Qt waits on; backlog B-022).
         // An empty list is passing (an owner re-reading its entries): the size waits for the
         // entries to come back.
-        if (loader.active && !root.reopening && root.items.length > 0 && !MenuModel.sameShape(root.shownItems, root.items)) {
+        if (root.reopenToResize && loader.active && !root.reopening && root.items.length > 0 && !MenuModel.sameShape(root.shownItems, root.items)) {
             root.reopening = true;
             Qt.callLater(root.reopen);
         }
