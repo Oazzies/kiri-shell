@@ -332,7 +332,9 @@ Item {
                                 Text {
                                     anchors.left: parent.left
                                     anchors.leftMargin: Tokens.menuItemPaddingX + (root.marked ? Tokens.selectionSize + Tokens.selectionGap : 0)
-                                    anchors.right: trailing.left
+                                    // Short of the chevron or the shortcut, whichever the entry has.
+                                    anchors.right: entry.entryData?.submenu === true ? chevron.left : trailing.left
+                                    anchors.rightMargin: entry.entryData?.submenu === true ? Tokens.selectionGap : 0
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: entry.entryData?.text ?? ""
                                     elide: Text.ElideRight
@@ -342,6 +344,8 @@ Item {
                                 }
 
                                 Icon {
+                                    id: chevron
+
                                     anchors.right: parent.right
                                     anchors.rightMargin: Tokens.menuItemPaddingX
                                     anchors.verticalCenter: parent.verticalCenter
