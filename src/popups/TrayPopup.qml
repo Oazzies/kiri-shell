@@ -27,6 +27,7 @@ PopupSurface {
 
     // Does what a left click on icon `index` does.
     function activate(index: int): void {
+        root.dropUnshownMenu();
         const item = Tray.items[index];
         if (!item)
             return;
@@ -37,11 +38,19 @@ PopupSurface {
 
     // Opens the menu of icon `index` at its cell.
     function openMenu(index: int): void {
+        root.dropUnshownMenu();
         const item = Tray.items[index];
         if (!item)
             return;
         root.menuCell = cells.itemAt(index);
         Tray.openMenu(item);
+    }
+
+    // Lets go of a menu the service opened but whose entries never came (an empty or slow
+    // app menu), so it can't pop up later unasked; the user has moved on.
+    function dropUnshownMenu(): void {
+        if (Tray.menuOpen && !menu.opened)
+            Tray.closeMenu();
     }
 
     // Opens the menu window at the menu's cell, once the service has entries for it.
@@ -97,11 +106,12 @@ PopupSurface {
         // menu reopens at a new size) do nothing, and Escape closes the menu, not the popup.
         Keys.onPressed: event => {
             event.accepted = true;
-            if (Tray.menuOpen) {
+            if (menu.opened) {
                 if (event.key === Qt.Key_Escape)
                     Tray.closeMenu();
                 return;
             }
+            root.dropUnshownMenu();
             if (event.key === Qt.Key_Left)
                 root.move(-1);
             else if (event.key === Qt.Key_Right)
@@ -199,7 +209,7 @@ PopupSurface {
                     Tooltip {
                         target: cell
                         text: Tray.tooltip(cell.modelData)
-                        shown: mouse.containsMouse && !Tray.menuOpen
+                        shown: mouse.containsMouse && !menu.opened
                     }
                 }
             }
