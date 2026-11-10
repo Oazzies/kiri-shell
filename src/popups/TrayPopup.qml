@@ -106,6 +106,11 @@ PopupSurface {
             root.showMenu();
         }
 
+        // An app quit: the keys stay on an icon that's still there.
+        function onItemsChanged() {
+            root.current = Math.max(0, Math.min(root.current, Tray.items.length - 1));
+        }
+
         // The last tray app quit: nothing is left to show, and the arrow is gone.
         function onAvailableChanged() {
             if (!Tray.available && root.shown)
