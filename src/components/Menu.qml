@@ -117,10 +117,12 @@ Item {
         if (!root.reopening)
             return;
         loader.active = false;
-        root.shownItems = root.items;
         Qt.callLater(() => {
             if (!root.reopening)
                 return;
+            // Noted only now, as the window is laid out: the entries may have changed again
+            // since the old one closed.
+            root.shownItems = root.items;
             loader.active = true;
             root.reopening = false;
         });
