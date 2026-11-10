@@ -104,6 +104,15 @@ Item {
             Qt.callLater(() => loader.active = false);
     }
 
+    /// Undoes the last submenuRequested() when the owner can't show that submenu: the
+    /// highlight goes back to its entry.
+    function submenuRefused(): void {
+        if (root.trail.length === 0)
+            return;
+        root.current = root.trail[root.trail.length - 1];
+        root.trail = root.trail.slice(0, -1);
+    }
+
     /// Asks the owner to go back from a submenu; the entry it came from is highlighted.
     function goBack(): void {
         root.returnTo = root.trail.length > 0 ? root.trail[root.trail.length - 1] : -1;

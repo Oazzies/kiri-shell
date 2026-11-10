@@ -107,12 +107,16 @@ Singleton {
         root.path = [item.menu];
     }
 
-    /// Shows the submenu of menu entry `index` in place, up to three submenus deep.
-    function enter(index: int): void {
+    /// Shows the submenu of menu entry `index` in place, up to three submenus deep. Returns
+    /// false if it can't (not a submenu, or one level too deep).
+    function enter(index: int): bool {
         const entry = root.appEntries[TrayModel.appIndex(index, root.nested)];
-        if (!entry?.hasChildren || root.path.length >= root.openers.length)
-            return;
+        if (!entry?.hasChildren || root.path.length >= root.openers.length) {
+            console.info(Log.tray, "a submenu wasn't opened: too deep or gone");
+            return false;
+        }
         root.path = root.path.concat([entry]);
+        return true;
     }
 
     /// Goes back from a submenu to the menu above it.
