@@ -270,3 +270,26 @@ middle of the window. A second run, with no such events, gave the figures above.
 events caused the spike is a guess; it wasn't reproduced on purpose.
 
 **Memory:** +5 MiB PSS, the new services and the clipboard popup's code. Not broken down.
+
+## Phase 4d (2026-12-07)
+
+Phase 4d adds the tray: Quickshell's SystemTray, which also becomes the session's tray watcher
+on D-Bus, and the hidden-icons popup and its menus (windows only while open). Measured in one
+session, the end of 4c against 4d:
+
+| Metric | Phase 4c (`663783c`) | Phase 4d (`85f6ed0`) |
+|---|---|---|
+| Start-up (median of 10) | 186 ms (min 184, max 219) | 197 ms (min 194, max 199) |
+| Idle CPU over 60 s | 0.300 % (180 ms of CPU time) | 0.317 % (190 ms of CPU time) |
+| Wake-ups | 54.07 /s | 46.60 /s |
+| Threads | 14 | 14 |
+| VmRSS | 341 MiB | 341 MiB |
+| Pss | 209 MiB | 209 MiB |
+
+**Start-up +11 ms:** the bar now creates the tray service at start, which registers the tray
+watcher on D-Bus. That's a guess from what changed; it wasn't profiled. **Idle:** unchanged
+within the noise (the traffic figures still dominate, as in 4c); the tray has no timers.
+**Memory:** unchanged.
+
+The 4c figures here differ from the 4c section above (start-up 188 vs 186 ms, wake-ups 44.78
+vs 54.07 /s): same commit family, a different run. Run-to-run spread is about that size.
