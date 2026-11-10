@@ -877,11 +877,19 @@ if python3 -I -c 'import gi; gi.require_version("Gio", "2.0")' 2>/dev/null; then
 	expect "tray HEADLESS-1" "but not the hidden icons" popup
 	wtype -k Escape
 	expect none "a second Escape closes them" popup
-	ipc trayOpenMenu 0
-	ipc trayTrigger 5
-	expect false "the app quits from its menu and the arrow goes" hook_field available tray
+	tray_menu_open
+	wtype -k Up -k Return
+	expect false "Up reaches Quit; the app quits from its menu and the arrow goes" hook_field available tray
+	wait "$tray_app" 2>/dev/null || true
+	# A tray app that goes away while the hidden icons are open takes them with it.
+	"$REPO_ROOT/scripts/lib/fake-tray-item" "$tray_log" &
+	tray_app=$!
+	expect true "a tray app is back" hook_field available tray
+	ipc clickHiddenIcons HEADLESS-1
+	expect "tray HEADLESS-1" "its icons are open" popup
 	kill "$tray_app" 2>/dev/null || true
 	wait "$tray_app" 2>/dev/null || true
+	expect none "the last tray app quitting closes them" popup
 else
 	warn "SKIPPED: tray checks, python-gobject (gi) is missing"
 fi
