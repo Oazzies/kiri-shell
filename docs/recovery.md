@@ -74,6 +74,23 @@ unit is enabled.
 
    labwc starts, its `autostart` starts `greige-session.target`, and the shell appears.
 
+## Greige on the login screen
+
+Once Greige is the everyday desktop, the login screen can offer it next to Plasma, so the TTY
+steps above aren't needed. The entry is `session/greige.desktop`; it runs the same
+`uwsm start` command. Plasma Login Manager reads `/usr/share/wayland-sessions/` (where
+`plasma.desktop` lives) and remembers the session picked last. The file belongs to no
+package, so it's added and removed by hand, with the owner's sudo:
+
+```sh
+sudo install -m 0644 session/greige.desktop /usr/share/wayland-sessions/greige.desktop
+sudo rm /usr/share/wayland-sessions/greige.desktop    # to take it off again
+```
+
+`scripts/uninstall` doesn't remove it (it never writes outside `~/.config` and `~/.local`);
+an entry left behind with Greige uninstalled starts labwc without a shell, so remove it too.
+Plasma's entry is never touched: pick it at the login screen to go back.
+
 ## End a Greige session
 
 1. In a terminal (Super+Return), run `uwsm stop`. labwc and the shell end, and you're back

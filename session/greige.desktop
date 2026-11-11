@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Greige
+Comment=The Greige desktop: labwc and the Greige shell, started by uwsm
+Exec=uwsm start -N Greige -D labwc -C "The Greige desktop: labwc and the Greige shell, started by uwsm" -- labwc
+DesktopNames=labwc
+Type=Application
