@@ -41,6 +41,10 @@ const SCHEMA = {
         "type": "updateHours",
         "fallback": 2
     },
+    "motion.reduced": {
+        "type": "bool",
+        "fallback": false
+    },
     "clipboard.maxItems": {
         "type": "clipboardItems",
         "fallback": 100

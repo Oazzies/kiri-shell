@@ -28,6 +28,8 @@ Singleton {
     readonly property list<string> updatesCommand: root.current.updates.command
     /// Hours between update checks.
     readonly property int updatesInterval: root.current.updates.interval
+    /// Whether every animation is reduced to a short fade (the design's reduced-motion setting).
+    readonly property bool motionReduced: root.current.motion.reduced
     /// How many entries the clipboard history keeps.
     readonly property int clipboardMaxItems: root.current.clipboard.maxItems
     /// The apps pinned to the dock, in order: a list of { app, icon }, where app is a desktop

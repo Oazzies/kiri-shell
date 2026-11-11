@@ -435,6 +435,18 @@ TestCase {
         }
     }
 
+    function test_motion() {
+        compare(Schema.defaults().motion, {
+            "reduced": false
+        });
+        compare(Schema.parse("{\"version\":1,\"motion\":{\"reduced\":true}}").config.motion.reduced, true);
+        for (const bad of ["1", "\"yes\"", "null"]) {
+            const r = Schema.parse("{\"version\":1,\"motion\":{\"reduced\":" + bad + "}}");
+            compare(keysOf(r.warnings), ["motion.reduced"], bad);
+            compare(r.config.motion.reduced, false, bad);
+        }
+    }
+
     function test_nightLightBadValues(data) {
         const r = Schema.parse("{\"version\":1,\"nightLight\":" + data.json + "}");
         compare(keysOf(r.warnings), [data.key]);
