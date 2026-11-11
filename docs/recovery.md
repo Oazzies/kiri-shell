@@ -1,10 +1,30 @@
 # Recovery and the real-session test
 
-> **Status: written, not yet tested.** These steps come from the man pages and from checks on
-> this machine: uwsm 0.27.3, labwc 0.20.3, and the units `systemd-analyze verify`d. Nobody
-> has run them end to end yet. The first real-session test, with the owner's go, runs them,
-> and this note is updated with what happened. Lock-screen work (Phase 6) needs them
-> **tested** first (`CLAUDE.local.md`, hard rules).
+> **Status: install, start and stop tested once; the recovery steps for a frozen session are
+> not.** These steps come from the man pages and from checks on this machine: uwsm 0.27.3,
+> labwc 0.20.3, and the units `systemd-analyze verify`d. Lock-screen work (Phase 6) needs the
+> recovery steps **tested** first (`CLAUDE.local.md`, hard rules).
+>
+> **First real session, 2026-12-07** (Phase 4e, before the dock-menu keys), about four
+> minutes on the owner's machine:
+>
+> - Install, start from a TTY and `uwsm stop` worked. `uwsm stop` returns to the TTY prompt;
+>   the owner didn't know the way back to the login screen from there and restarted the PC,
+>   so "End a Greige session" below now spells it out.
+> - Bar, dock and desktop on both monitors (DP-2, DP-3). DDC/CI brightness on both,
+>   NetworkManager, Bluetooth, the power profile (switched to Performance), the update check
+>   (20 pending) and the tray (Discord, then Steam) all answered. Calendar, quick settings
+>   and the tray opened and closed on both screens. Super taps reached the shell.
+> - **Found:** apps launched from the dock ran inside `greige-shell.service` (the log says
+>   "launching steam", not "… through uwsm"): the shell didn't get `GREIGE_APP_LAUNCHER` or
+>   `GREIGE_SESSION` from `labwc/environment`, though labwc did. A shell restart would take
+>   those apps down with it, and Log out and Power off are hidden. Backlog B-025.
+> - **Found:** Qt logs `WARN qt.qpa.services: Failed to register with host portal … Could not
+>   register app ID` at start. Backlog B-026.
+> - No sound output at start: the owner's earbuds weren't connected, so the dummy output was
+>   the only one. Expected.
+> - Not checked this time: Polkit, KWallet, portals, games, screen sharing, the frozen-session
+>   steps.
 
 A **TTY** (virtual terminal) is a text-only login on the same machine, reached with
 Ctrl+Alt+F1…F6. It works even when no graphical session does, which is why every way back
@@ -53,6 +73,14 @@ unit is enabled.
    ```
 
    labwc starts, its `autostart` starts `greige-session.target`, and the shell appears.
+
+## End a Greige session
+
+1. In a terminal (Super+Return), run `uwsm stop`. labwc and the shell end, and you're back
+   at the text prompt from step 2 above.
+2. Type `exit` to log out of that prompt.
+3. Press **Ctrl+Alt+F1** (or F2) for the graphical login screen, and log into Plasma as
+   usual.
 
 ## What to check (the real-session test)
 
