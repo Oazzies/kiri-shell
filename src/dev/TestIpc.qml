@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import "../services/ClipboardModel.js" as ClipboardModel
 import qs.services
+import qs.theme
 
 // TestIpc: lets scripts/test-ui drive the shell without a pointer, which headless tests
 // don't have. It calls the same service functions the dock and bar call on a click, and
@@ -22,6 +23,17 @@ Scope {
 
     IpcHandler {
         target: "test"
+
+        /// Returns the motion tokens as JSON: { reduced, quick, drop, scale, move }.
+        function motion(): string {
+            return JSON.stringify({
+                "reduced": Tokens.reducedMotion,
+                "quick": Tokens.durationQuick,
+                "drop": Tokens.motionPopupDrop,
+                "scale": Tokens.motionScaleFrom,
+                "move": Tokens.durationMove
+            });
+        }
 
         /// Returns the dock items as JSON: [{ key, pinned, windows, focused }].
         function dock(): string {

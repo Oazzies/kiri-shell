@@ -306,6 +306,13 @@ expect "$WALLPAPER" "hiding the sun in the config shows the wallpaper there" sun
 rm -f "$config"
 expect "$SUN" "removing the config brings back the default sun" sun_colour
 
+# Reduced motion, live: every motion becomes a 120 ms fade that doesn't travel.
+expect '{"reduced":false,"quick":200,"drop":8,"scale":0.94,"move":160}' "full motion by default" ipc motion
+write_config '{ "version": 1, "motion": { "reduced": true } }'
+expect '{"reduced":true,"quick":120,"drop":0,"scale":1,"move":0}' "reduced motion in the config makes every motion a short fade" ipc motion
+rm -f "$config"
+expect '{"reduced":false,"quick":200,"drop":8,"scale":0.94,"move":160}' "and removing it brings full motion back" ipc motion
+
 # The dock's click flow: start the app, minimise it, bring it back.
 ipc click org.kde.kwrite
 expect true "dock click starts KWrite, which gets focus" dock_field org.kde.kwrite focused
