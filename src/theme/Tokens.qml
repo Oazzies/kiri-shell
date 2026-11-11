@@ -563,8 +563,7 @@ Singleton {
     readonly property int durationInstant: root.reducedMotion ? root.durationReducedMotion : root.durationInstantFull
     /// Toggle fill, as animated now.
     readonly property int durationToggle: root.reducedMotion ? root.durationReducedMotion : root.durationToggleFull
-    /// Things that travel (the toggle knob, the clock's digits): with reduced motion they
-    /// don't move, they jump or fade.
+    /// The toggle knob's slide: with reduced motion it doesn't travel, it jumps.
     readonly property int durationMove: root.reducedMotion ? 0 : root.durationToggleFull
     /// Popups, tooltips, menus, as animated now.
     readonly property int durationQuick: root.reducedMotion ? root.durationReducedMotion : root.durationQuickFull

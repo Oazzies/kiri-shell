@@ -51,9 +51,10 @@ Rectangle {
         border.width: root.checked ? 0 : Tokens.borderWidth
         border.color: Tokens.borderStrong
 
+        // The knob travels, so with reduced motion it jumps; the fill still fades.
         Behavior on x {
             NumberAnimation {
-                duration: Tokens.durationToggle
+                duration: Tokens.durationMove
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Tokens.easeEnter
             }
