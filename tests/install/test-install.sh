@@ -70,6 +70,7 @@ expected=(
 	.config/systemd/user/greige-session.target
 	.config/systemd/user/greige-shell.service
 	.local/share/greige/shell/shell.qml
+	.local/share/greige/share-picker
 	.local/share/themes/Greige/labwc/themerc
 	.local/share/themes/Greige/labwc/close-active.svg
 	.local/state/greige/install-manifest
@@ -98,6 +99,9 @@ for app in dolphin lab-sensible-terminal; do
 		fail "installed rc.xml doesn't launch $app through uwsm"
 done
 [[ -x "$fake_home/.config/labwc/autostart" ]] || fail "autostart isn't executable"
+[[ -x "$fake_home/.local/share/greige/share-picker" ]] || fail "the share picker isn't executable"
+grep -qx "chooser_cmd=$fake_home/.local/share/greige/share-picker" "$fake_home/.config/xdg-desktop-portal-wlr/labwc" ||
+	fail "xdpw's chooser isn't the installed share picker"
 [[ -d "$fake_home/.config/greige" ]] || fail "install didn't create the config folder"
 [[ ! -e "$fake_home/.local/share/greige/shell/.qmlls.ini" ]] || fail "editor file .qmlls.ini was installed"
 if grep -qE '@[A-Za-z][A-Za-z0-9]*@' "$fake_home/.config/labwc/rc.xml"; then

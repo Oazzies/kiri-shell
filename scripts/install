@@ -75,6 +75,9 @@ GREIGE_APP_LAUNCHER=uwsm
 GREIGE_SESSION=uwsm
 EOF
 
+# xdpw's chooser is the installed share picker; its config needs the absolute path.
+sed "s|@sharePicker@|$SHARE_PICKER|" "$REPO_ROOT/portals/xdpw-labwc.conf" >"$work/xdpw-labwc.conf"
+
 # Files: "source|target|mode". Every target must be in INSTALL_FILES (scripts/lib/install.sh).
 files=(
 	"$work/gen/config/labwc/rc.xml|$CONFIG_HOME/labwc/rc.xml|0644"
@@ -82,7 +85,8 @@ files=(
 	"$REPO_ROOT/labwc/session/shutdown|$CONFIG_HOME/labwc/shutdown|0755"
 	"$work/environment|$CONFIG_HOME/labwc/environment|0644"
 	"$REPO_ROOT/portals/labwc-portals.conf|$CONFIG_HOME/xdg-desktop-portal/labwc-portals.conf|0644"
-	"$REPO_ROOT/portals/xdpw-labwc.conf|$CONFIG_HOME/xdg-desktop-portal-wlr/labwc|0644"
+	"$work/xdpw-labwc.conf|$CONFIG_HOME/xdg-desktop-portal-wlr/labwc|0644"
+	"$REPO_ROOT/portals/greige-share-picker|$SHARE_PICKER|0755"
 	"$REPO_ROOT/systemd/greige-session.target|$CONFIG_HOME/systemd/user/greige-session.target|0644"
 	"$REPO_ROOT/systemd/greige-shell.service|$CONFIG_HOME/systemd/user/greige-shell.service|0644"
 )

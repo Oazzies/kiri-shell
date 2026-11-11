@@ -10,8 +10,8 @@
 # The install writes the manifest before it changes anything, listing what it's about to do,
 # so an interrupted install can still be undone or finished.
 
-# Sets CONFIG_HOME, DATA_HOME, STATE_HOME, SHELL_DIR, THEME_DIR, MANIFEST, INSTALL_FILES and
-# INSTALL_PARENTS from HOME and the XDG base directory variables.
+# Sets CONFIG_HOME, DATA_HOME, STATE_HOME, SHELL_DIR, SHARE_PICKER, THEME_DIR, MANIFEST,
+# INSTALL_FILES and INSTALL_PARENTS from HOME and the XDG base directory variables.
 # The variables it sets are read by the scripts that source this file, which shellcheck
 # can't see when it checks this file on its own.
 # shellcheck disable=SC2034
@@ -24,6 +24,7 @@ resolve_install_paths() {
 	[[ "$DATA_HOME" == "$HOME/.local/share" ]] ||
 		die "XDG_DATA_HOME='$DATA_HOME' isn't supported: greige-shell.service expects the shell in ~/.local/share/greige/shell"
 	SHELL_DIR="$DATA_HOME/greige/shell"
+	SHARE_PICKER="$DATA_HOME/greige/share-picker"
 	THEME_DIR="$DATA_HOME/themes/Greige"
 	MANIFEST="$STATE_HOME/greige/install-manifest"
 	# Every file an install has ever written. The manifest may name only these, so a damaged
@@ -38,6 +39,7 @@ resolve_install_paths() {
 		"$CONFIG_HOME/xdg-desktop-portal-wlr/labwc"
 		"$CONFIG_HOME/systemd/user/greige-session.target"
 		"$CONFIG_HOME/systemd/user/greige-shell.service"
+		"$DATA_HOME/greige/share-picker"
 	)
 	# Directories an install may create, deepest first so uninstall can remove them in order.
 	INSTALL_PARENTS=(
