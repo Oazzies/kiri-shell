@@ -499,6 +499,12 @@ Singleton {
     /// Grid of tray icons; their drawings use this viewBox.
     readonly property int trayIconGrid: 16
 
+    // Screen-share picker (not in the design; built from the popup card and its buttons,
+    // see docs/design-notes.md).
+
+    /// Width of a share card.
+    readonly property int shareCardWidth: 300
+
     // Window frame (design/Window.dc.html title bar). labwc draws it, so these values reach
     // labwc through scripts/gen-labwc rather than through QML.
 

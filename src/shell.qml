@@ -110,6 +110,13 @@ ShellRoot {
         TrayPopup {}
     }
 
+    // Touching ScreenShare here creates it, so its IPC target exists from the start.
+    LazyLoader {
+        active: ScreenShare.loaded
+
+        SharePicker {}
+    }
+
     // While a popup is open, every other screen gets a click catcher, so a click anywhere
     // closes it. Created after the bars and docks, so it stacks above them on its layer.
     Variants {
