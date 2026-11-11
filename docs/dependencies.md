@@ -53,7 +53,7 @@ version. Breakage would show up in `scripts/check`, the smoke test or the real-s
 | xdg-desktop-portal | 1.22.1-2.1 | Reads `labwc-portals.conf` (portals.conf(5)) |
 | xdg-desktop-portal-wlr | 0.8.4-1.1 | ScreenCast and Screenshot; reads `xdg-desktop-portal-wlr/labwc` |
 | xdg-desktop-portal-gtk | 1.15.3-2.1 | Default portal backend (file chooser and the rest) |
-| zenity | 4.2.2-1.2 | Screen-share output picker, until backlog B-010 |
+| zenity | 4.2.2-1.2 | No longer used: the screen-share picker is Greige's own since Phase 4e (`portals/greige-share-picker`). It can stay installed; nothing needs it |
 | polkit-kde-agent | 6.8.4-1.1 | `plasma-polkit-agent.service`, pulled in by `greige-session.target` |
 | kwallet-pam | 6.8.4-1.1 | `plasma-kwallet-pam.service`, pulled in by `greige-session.target` |
 | dolphin | 26.08.3-1.1 | Super+E |

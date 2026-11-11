@@ -289,3 +289,39 @@ The Phase 2 row for network traffic above ("– b/s") is replaced by this.
 
 The menu reopens its window when a submenu needs a different height, because a shown menu
 that resizes stops being drawn (backlog B-022). It shows as the menu's drop-in again.
+
+## Reduced motion (2026-12-07, Phase 4e)
+
+The design's Motion page says: "Reduced-motion setting: fades only, at 120 ms." The setting
+is `motion.reduced` in the config file ([config.md](config.md)); there's no tile for it,
+since quick settings in the design has none. With it on:
+
+| What | Full motion | Reduced |
+|---|---|---|
+| Popups, menus, tooltips, the volume pill | Drop 8 px and fade in (200 ms); rise 4 px and fade out (140 ms) | Fade in and out in place, 120 ms each way |
+| Notification toasts | Slide 24 px from the right (240 ms) | Fade in place, 120 ms |
+| Dock button press | Scales to 0.92 | No scale |
+| Toggle knob | Slides (160 ms) | Jumps; the fill still fades (120 ms) |
+| Desktop clock digits | Roll up (400 ms), the slot slides | Cross-fade in place (120 ms), the slot jumps |
+| Hover and focus tints | 120 ms fade | Unchanged: already a 120 ms fade |
+
+Exits normally run at 0.7 of the entry time; reduced-motion fades take the same 120 ms both
+ways. The design's own numbers stay in `Tokens.qml` as the `…Full` tokens.
+
+## The screen-share picker (2026-12-07, Phase 4e)
+
+**Decided by the owner:** when an app asks to share a screen, a card appears on **each**
+screen that can be shared, and the user picks by answering on the screen they mean. The
+design doesn't draw it; it's built from the popup card and the design's buttons.
+
+| What | Choice | Why |
+|---|---|---|
+| Card | 300 px wide, centred on its screen, popup colour, 1 px border, 10 px radius, 18 px padding | The quick-settings card's padding; a centred card because nothing on the bar opened it |
+| Text | "Share this screen?" (14 px, semibold), then the screen's name and size in device pixels, such as "DP-3 · 2560 × 1440", in soft ink | The name is what the app will show; the size tells two similar monitors apart |
+| Buttons | Cancel (secondary), Share (primary), right-aligned | The design's button pair |
+| Keyboard | The card on the focused window's screen takes the keyboard: Enter shares, Escape cancels, Tab moves between the buttons. The other cards take it when clicked | One keyboard target; the others still work by pointer |
+| Layer | Top, card-sized: the rest of the screen stays visible, and a fullscreen window stays above it | Never cover fullscreen |
+| Motion | Fades and grows in from 0.94 (200 ms), fades out (140 ms) | Popup timing |
+| Answering | Cancel or Escape on any card declines; a new request declines the one still open; an unplugged screen's card goes; no answer within five minutes declines | Nothing is ever shared without a click or key |
+
+Sharing single windows isn't offered (backlog B-024).

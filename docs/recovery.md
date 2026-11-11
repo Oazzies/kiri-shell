@@ -68,8 +68,9 @@ Record the results in this file, and the measurements in `docs/performance.md`.
 - [ ] **KWallet:** opening an app that stores a secret asks for the wallet password once.
       This is expected after a TTY login (ADR 0006).
 - [ ] **Portals:** `busctl --user tree org.freedesktop.portal.Desktop` answers. A file picker
-      from a Flatpak or browser opens. Screen sharing in a browser shows the zenity output
-      list.
+      from a Flatpak or browser opens. Screen sharing in a browser shows Greige's "Share this
+      screen?" card on each screen, and shares the one chosen. If no card appears,
+      `journalctl --user -u xdg-desktop-portal-wlr -b | grep greige-share-picker` says why.
 - [ ] **Games on NVIDIA:**
   - [ ] A fullscreen game runs without stutter.
   - [ ] Adaptive sync shows in the monitor's on-screen display (refresh rate varies with

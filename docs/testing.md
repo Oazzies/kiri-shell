@@ -347,3 +347,31 @@ show up there: start them from a terminal in the nested session (Super+Return), 
 - [ ] Keys: arrows, Enter, Shift+F10 (or the Menu key), Escape (the menu first, then the
       icons). A click outside closes everything.
 - [ ] A middle click and the wheel reach the app (for apps that use them).
+
+### Reduced motion (Phase 4e)
+
+In `scripts/dev`, with `{ "version": 1, "motion": { "reduced": true } }` in the dev
+session's config file (the path is in the shell's first log line):
+
+- [ ] Popups (calendar, quick settings, clipboard, the tray) fade in and out in place; they
+      don't drop or rise.
+- [ ] A notification fades in where it stops, without sliding from the right.
+- [ ] A toggle's knob jumps to its new side; the fill still fades.
+- [ ] When the minute turns, the desktop clock's changed digits cross-fade in place.
+- [ ] Removing the setting brings the full motion back without a restart.
+
+### The screen-share picker (Phase 4e)
+
+The nested session has its own D-Bus and no portal, so in `scripts/dev` the picker is
+driven by its script, from a terminal in the nested session (Super+Return):
+`printf 'WL-1\n' | ~/path/to/repo/portals/greige-share-picker` (the output names are in
+`wlr-randr`).
+
+- [ ] A card appears centred on each screen named, with the screen's name and size.
+- [ ] Enter shares (the script prints the name), Escape and Cancel decline (it prints
+      nothing). Tab moves between the buttons, with a focus ring.
+- [ ] Clicking Share on another screen's card shares that one.
+- [ ] Ctrl+C on the script takes the cards down.
+- [ ] In the installed session: sharing a screen from Firefox (or OBS, or Discord) shows the
+      cards, and the screen chosen is the one shared. Not testable nested; record the
+      result the first time.
