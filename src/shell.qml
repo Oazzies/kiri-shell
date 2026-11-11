@@ -11,6 +11,7 @@ import qs.launcher
 import qs.notifications
 import qs.popups
 import qs.services
+import qs.theme
 
 // shell.qml: Greige's entry point (`qs -p src`). It creates a desktop, a top bar and a dock
 // per screen, and windows follow monitors as they're added and removed. It also starts the
@@ -25,6 +26,14 @@ ShellRoot {
     // Touching Config here creates the singleton, so the config loads at start-up rather than
     // on first use.
     Component.onCompleted: console.info(Log.shell, "started, config " + Config.path)
+
+    // The theme can't read the config itself (services import the theme), so the reduced
+    // motion setting reaches the motion tokens from here, live.
+    Binding {
+        target: Tokens
+        property: "reducedMotion"
+        value: Config.motionReduced
+    }
 
     LauncherIpc {}
 

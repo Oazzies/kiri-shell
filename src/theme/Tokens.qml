@@ -522,37 +522,72 @@ Singleton {
     readonly property int fontWeightTitle: 600
 
     // Motion (design/Motion.dc.html): calm and quick, no bounce, exits faster than entries.
+    // The design's reduced-motion setting makes everything a fade of durationReducedMotion:
+    // the motion tokens below follow reducedMotion, and the design's own numbers stay in the
+    // ...Full tokens.
+
+    /// Whether the user asked for reduced motion (config `motion.reduced`). Set by shell.qml
+    /// from the Config service: the theme can't import services, which import it.
+    property bool reducedMotion: false
+    /// With reduced motion, everything becomes a fade of this length.
+    readonly property int durationReducedMotion: 120
 
     /// Hover, press, focus ring.
-    readonly property int durationInstant: 120
+    readonly property int durationInstantFull: 120
     /// Toggle knob and fill. The design's example value; see docs/design-notes.md.
-    readonly property int durationToggle: 160
+    readonly property int durationToggleFull: 160
     /// Popups, tooltips, menus.
-    readonly property int durationQuick: 200
+    readonly property int durationQuickFull: 200
     /// Notification slide-in. The design's example value; see docs/design-notes.md.
-    readonly property int durationNotification: 240
+    readonly property int durationNotificationFull: 240
     /// Launcher open and close.
-    readonly property int durationBase: 280
+    readonly property int durationBaseFull: 280
     /// Minimise (compositor-side, not available on labwc; kept for reference).
     readonly property int durationMinimise: 320
     /// Workspace switch, lock and desktop transitions, clock digit roll.
-    readonly property int durationSlow: 400
+    readonly property int durationSlowFull: 400
     /// Exit animations run at this fraction of the entry duration.
-    readonly property real exitFactor: 0.7
-    /// With reduced motion, everything becomes a fade of this length.
-    readonly property int durationReducedMotion: 120
+    readonly property real exitFactorFull: 0.7
+    /// Popups drop this far from their bar on entry.
+    readonly property int motionPopupDropFull: 8
+    /// Popups rise this far as they close (the "Popup from top bar" example's exit).
+    readonly property int motionPopupLiftFull: 4
+    /// Notifications slide in this far from the right.
+    readonly property int motionNotificationSlideFull: 24
+    /// Smallest scale used by entry animations.
+    readonly property real motionScaleFromFull: 0.94
+    /// Scale of a pressed dock button.
+    readonly property real motionPressScaleFull: 0.92
+
+    /// Hover, press, focus ring, as animated now.
+    readonly property int durationInstant: root.reducedMotion ? root.durationReducedMotion : root.durationInstantFull
+    /// Toggle fill, as animated now.
+    readonly property int durationToggle: root.reducedMotion ? root.durationReducedMotion : root.durationToggleFull
+    /// Things that travel (the toggle knob, the clock's digits): with reduced motion they
+    /// don't move, they jump or fade.
+    readonly property int durationMove: root.reducedMotion ? 0 : root.durationToggleFull
+    /// Popups, tooltips, menus, as animated now.
+    readonly property int durationQuick: root.reducedMotion ? root.durationReducedMotion : root.durationQuickFull
+    /// Notification entry, as animated now.
+    readonly property int durationNotification: root.reducedMotion ? root.durationReducedMotion : root.durationNotificationFull
+    /// Launcher open and close, as animated now.
+    readonly property int durationBase: root.reducedMotion ? root.durationReducedMotion : root.durationBaseFull
+    /// Slow transitions, as animated now.
+    readonly property int durationSlow: root.reducedMotion ? root.durationReducedMotion : root.durationSlowFull
+    /// Exit fraction, as animated now: reduced-motion fades take the same time both ways.
+    readonly property real exitFactor: root.reducedMotion ? 1 : root.exitFactorFull
+    /// Popup entry drop, as animated now.
+    readonly property int motionPopupDrop: root.reducedMotion ? 0 : root.motionPopupDropFull
+    /// Popup exit rise, as animated now.
+    readonly property int motionPopupLift: root.reducedMotion ? 0 : root.motionPopupLiftFull
+    /// Notification slide distance, as animated now.
+    readonly property int motionNotificationSlide: root.reducedMotion ? 0 : root.motionNotificationSlideFull
+    /// Entry scale start, as animated now.
+    readonly property real motionScaleFrom: root.reducedMotion ? 1 : root.motionScaleFromFull
+    /// Pressed dock button scale, as animated now.
+    readonly property real motionPressScale: root.reducedMotion ? 1 : root.motionPressScaleFull
     /// Delay before a tooltip appears.
     readonly property int tooltipDelay: 500
-    /// Popups drop this far from their bar on entry.
-    readonly property int motionPopupDrop: 8
-    /// Popups rise this far as they close (the "Popup from top bar" example's exit).
-    readonly property int motionPopupLift: 4
-    /// Notifications slide in this far from the right.
-    readonly property int motionNotificationSlide: 24
-    /// Smallest scale used by entry animations.
-    readonly property real motionScaleFrom: 0.94
-    /// Scale of a pressed dock button.
-    readonly property real motionPressScale: 0.92
     /// Entry easing, cubic-bezier(.2, .8, .2, 1), as an Easing.BezierSpline curve.
     readonly property list<real> easeEnter: [0.2, 0.8, 0.2, 1, 1, 1]
     /// Exit easing, cubic-bezier(.4, 0, 1, 1).
