@@ -293,6 +293,16 @@ Scope {
             Tray.trigger(index);
         }
 
+        /// Returns the screen-share request as JSON: { pending, loaded, offered, keyScreen }.
+        function share(): string {
+            return JSON.stringify({
+                "pending": ScreenShare.pending,
+                "loaded": ScreenShare.loaded,
+                "offered": ScreenShare.offered,
+                "keyScreen": ScreenShare.keyScreen
+            });
+        }
+
         /// Checks for updates now (in test sessions, the fake checkupdates).
         function checkUpdates(): void {
             Updates.check();

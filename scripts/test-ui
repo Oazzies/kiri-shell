@@ -901,6 +901,74 @@ else
 	warn "SKIPPED: tray checks, python-gobject (gi) is missing"
 fi
 
+# The screen-share picker, through the real chooser script xdg-desktop-portal-wlr runs: the
+# screens on stdin, the chosen one on stdout, nothing to decline.
+share_pick() {
+	local out="$1"
+	shift
+	printf '%s\n' "$@" | QS_CONFIG_PATH="$REPO_ROOT/src" timeout 60 "$REPO_ROOT/portals/greige-share-picker" >"$run_dir/$out" 2>>"$run_dir/share.err"
+}
+share_said() { cat "$run_dir/$1" 2>/dev/null; }
+share_pick share1.out HEADLESS-1 HEADLESS-2 &
+share_job=$!
+expect true "a share request shows the picker" hook_field pending share
+expect '["HEADLESS-1", "HEADLESS-2"]' "with a card for each screen offered" hook_field offered share
+key_screen="$(hook_field keyScreen share)"
+key_screen="${key_screen^^}"
+sleep 0.5
+shot HEADLESS-1 share-card
+wtype -k Shift_L -s 300 -k Return
+wait "$share_job" || true
+expect "$key_screen" "Enter shares the screen whose card has the keyboard" share_said share1.out
+expect false "and the cards close" hook_field loaded share
+share_pick share2.out HEADLESS-1 HEADLESS-2 &
+share_job=$!
+expect true "another request" hook_field pending share
+wtype -k Shift_L -s 300 -k Escape
+wait "$share_job" || true
+expect "" "Escape declines: nothing is shared" share_said share2.out
+expect false "and the cards close" hook_field loaded share
+share_pick share3.out HEADLESS-1 &
+share_job=$!
+expect true "a request for one screen" hook_field pending share
+wtype -k Shift_L -s 300 -k Tab -k Return
+wait "$share_job" || true
+expect "" "Tab reaches Cancel, which declines" share_said share3.out
+share_pick share4.out HEADLESS-1 &
+first_job=$!
+expect true "a request" hook_field pending share
+share_pick share5.out HEADLESS-2 &
+share_job=$!
+wait "$first_job" || true
+expect "" "a second request declines the first" share_said share4.out
+expect '["HEADLESS-2"]' "and asks about its own screens" hook_field offered share
+wtype -k Shift_L -s 300 -k Return
+wait "$share_job" || true
+expect HEADLESS-2 "which can be shared" share_said share5.out
+# The portal ending a request stops the script with a signal; the shell takes the cards down.
+QS_CONFIG_PATH="$REPO_ROOT/src" "$REPO_ROOT/portals/greige-share-picker" < <(printf 'HEADLESS-1\n') >"$run_dir/share8.out" 2>>"$run_dir/share.err" &
+share_job=$!
+expect true "a request" hook_field pending share
+kill -TERM "$share_job"
+wait "$share_job" || true
+expect false "stopping the picker script withdraws it" hook_field loaded share
+expect "" "and nothing is shared" share_said share8.out
+share_pick share6.out NOT-A-SCREEN
+expect "" "a request offering no known screen is declined at once" share_said share6.out
+QS_CONFIG_PATH="$REPO_ROOT/src" qs ipc call share pick HEADLESS-1 "$run_dir/not-a-pipe" >/dev/null 2>&1 || true
+expect false "an answer path outside the runtime folder is refused" hook_field pending share
+if [[ -e "$run_dir/not-a-pipe" ]]; then fail "and nothing is written there"; else pass "and nothing is written there"; fi
+if printf 'HEADLESS-1\n' | QS_CONFIG_PATH="$run_dir/no-shell" timeout 10 "$REPO_ROOT/portals/greige-share-picker" >"$run_dir/share7.out" 2>/dev/null; then
+	fail "the picker script fails when there's no shell to ask"
+else
+	expect "" "the picker script shares nothing when there's no shell to ask" share_said share7.out
+fi
+# Warnings the checks above provoke on purpose; the log scan at the end excuses only these.
+provoked=("a share request offered no screen this shell has" "a share request with an answer path outside the runtime folder was refused")
+for line in "${provoked[@]}"; do
+	expect 1 "the shell warns: $line" grep -c "$line" "$run_dir/qs.log"
+done
+
 # Hot-plug.
 if command -v wlr-randr >/dev/null 2>&1; then
 	removed() { grep -c "$1 removed from HEADLESS-2" "$run_dir/qs.log" || true; }
@@ -943,7 +1011,7 @@ expect True "and comes back on after a reload" notes doNotDisturb
 ipc setDoNotDisturb false
 expect false "turning it off is written too" state_field doNotDisturb
 
-mapfile -t problems < <(shell_log_problems "$run_dir/qs.log")
+mapfile -t problems < <(shell_log_problems "$run_dir/qs.log" | grep -vF "${provoked[@]/#/-e}" || true)
 if [[ ${#problems[@]} -gt 0 ]]; then
 	fail "shell log has ${#problems[@]} warning/error line(s):"
 	printf '    %s\n' "${problems[@]}" >&2
