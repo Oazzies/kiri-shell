@@ -20,6 +20,11 @@ Singleton {
     property list<string> offered: []
     /// The offered screen whose card holds the keyboard.
     property string keyScreen: ""
+    /// True while the picker plays its closing fade after an answer; it stays loaded until
+    /// it calls closed().
+    property bool closing: false
+    /// Whether the picker should exist: a request is open, or its cards are fading out.
+    readonly property bool loaded: root.pending || root.closing
     /// Internal: the pipe the open request waits on, or "".
     property string reply: ""
     /// Internal: answers waiting to be written, as { text, path }. A var: plain objects.
@@ -39,6 +44,23 @@ Singleton {
             return;
         console.info(Log.share, "declined");
         root.answer("");
+    }
+
+    /// Called by the picker when its closing fade has finished.
+    function closed(): void {
+        root.closing = false;
+    }
+
+    // Ends the request answered at `path` without writing an answer: the picker script stopped
+    // waiting (its time ran out, or the portal ended the request), so its cards go.
+    function withdraw(path: string): void {
+        if (!root.pending || root.reply !== path)
+            return;
+        console.info(Log.share, "the request was withdrawn");
+        root.closing = root.offered.length > 0;
+        root.reply = "";
+        root.offered = [];
+        root.keyScreen = "";
     }
 
     // Opens a request for the screens named in `outputs` (one per line), answered at `path`.
@@ -71,6 +93,7 @@ Singleton {
                 "path": root.reply
             }
         ]);
+        root.closing = root.offered.length > 0;
         root.reply = "";
         root.offered = [];
         root.keyScreen = "";
@@ -136,6 +159,11 @@ Singleton {
         /// declining, if none of the screens exist.
         function pick(outputs: string, reply: string): void {
             root.open(outputs, reply);
+        }
+
+        /// Withdraws the request answered at `reply`: the picker script is no longer waiting.
+        function withdraw(reply: string): void {
+            root.withdraw(reply);
         }
 
         target: "share"
