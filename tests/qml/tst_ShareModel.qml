@@ -1,0 +1,96 @@
+// Unit tests for src/services/ShareModel.js: the output list from the portal, where an
+// answer may be written, and the card labels. Made-up names and paths only.
+import QtQuick
+import QtTest
+import "../../src/services/ShareModel.js" as ShareModel
+
+TestCase {
+    function test_names() {
+        compare(ShareModel.names("DP-3\nHDMI-A-1\n"), ["DP-3", "HDMI-A-1"]);
+        compare(ShareModel.names(" DP-3 \r\n\n\nDP-3\nHDMI-A-1"), ["DP-3", "HDMI-A-1"]);
+        compare(ShareModel.names(""), []);
+        compare(ShareModel.names(undefined), []);
+    }
+
+    function test_replyAllowed_data() {
+        return [
+            {
+                "tag": "inside",
+                "path": "/run/user/1000/greige/share.Ab12",
+                "ok": true
+            },
+            {
+                "tag": "trailing slash on the folder",
+                "path": "/run/user/1000/greige/share.x",
+                "dir": "/run/user/1000/",
+                "ok": true
+            },
+            {
+                "tag": "the folder itself",
+                "path": "/run/user/1000/greige/",
+                "ok": false
+            },
+            {
+                "tag": "a subfolder",
+                "path": "/run/user/1000/greige/a/b",
+                "ok": false
+            },
+            {
+                "tag": "climbing out",
+                "path": "/run/user/1000/greige/../x",
+                "ok": false
+            },
+            {
+                "tag": "dots",
+                "path": "/run/user/1000/greige/..",
+                "ok": false
+            },
+            {
+                "tag": "elsewhere",
+                "path": "/home/me/.bashrc",
+                "ok": false
+            },
+            {
+                "tag": "a lookalike folder",
+                "path": "/run/user/1000/greige-x/share",
+                "ok": false
+            },
+            {
+                "tag": "no runtime folder",
+                "path": "/greige/share",
+                "dir": "",
+                "ok": false
+            },
+            {
+                "tag": "empty",
+                "path": "",
+                "ok": false
+            }
+        ];
+    }
+
+    function test_replyAllowed(data) {
+        compare(ShareModel.replyAllowed(data.path, data.dir ?? "/run/user/1000"), data.ok);
+    }
+
+    function test_present() {
+        compare(ShareModel.present(["HDMI-A-1", "X-9", "DP-3"], ["DP-3", "HDMI-A-1"]), ["HDMI-A-1", "DP-3"]);
+        compare(ShareModel.present(["X-9"], ["DP-3"]), []);
+    }
+
+    function test_keyScreen() {
+        compare(ShareModel.keyScreen(["DP-3", "HDMI-A-1"], "HDMI-A-1"), "HDMI-A-1");
+        compare(ShareModel.keyScreen(["DP-3", "HDMI-A-1"], "X-9"), "DP-3");
+        compare(ShareModel.keyScreen(["DP-3"], ""), "DP-3");
+        compare(ShareModel.keyScreen([], "DP-3"), "");
+    }
+
+    function test_sizeLabel() {
+        compare(ShareModel.sizeLabel(2560, 1440, 1), "2560 × 1440");
+        compare(ShareModel.sizeLabel(1280, 720, 2), "2560 × 1440");
+        compare(ShareModel.sizeLabel(1707, 960, 1.5), "2561 × 1440");
+        compare(ShareModel.sizeLabel(1920, 1080, 0), "1920 × 1080");
+    }
+
+    name: "ShareModel"
+}

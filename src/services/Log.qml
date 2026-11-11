@@ -101,6 +101,12 @@ Singleton {
         defaultLogLevel: LoggingCategory.Info
     }
 
+    /// The screen-share picker. Screen names and outcomes only.
+    readonly property LoggingCategory share: LoggingCategory {
+        name: "greige.services.share"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
     /// The bar's network traffic figures.
     readonly property LoggingCategory traffic: LoggingCategory {
         name: "greige.services.traffic"

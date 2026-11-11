@@ -1,0 +1,143 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "ShareModel.js" as ShareModel
+
+// ScreenShare: asks which screen to share when an app wants one. xdg-desktop-portal-wlr runs
+// portals/greige-share-picker, which calls `qs ipc call share pick` with the screens offered
+// and the path of a pipe it waits on; the picker cards (popups/SharePicker.qml) show while a
+// request is pending, and the chosen name, or an empty line to decline, is written into the
+// pipe. IPC signals would avoid the pipe, but Quickshell 0.3.2 warns about every one at start.
+// Only one request is open at a time: a new one declines the one before.
+Singleton {
+    id: root
+
+    /// True while a request waits for the user.
+    readonly property bool pending: root.reply !== ""
+    /// The names of the screens offered that the shell has, in the portal's order.
+    property list<string> offered: []
+    /// The offered screen whose card holds the keyboard.
+    property string keyScreen: ""
+    /// Internal: the pipe the open request waits on, or "".
+    property string reply: ""
+    /// Internal: answers waiting to be written, as { text, path }. A var: plain objects.
+    property var queue: []
+
+    /// Shares screen `name`, one of `offered`.
+    function share(name: string): void {
+        if (!root.pending || root.offered.indexOf(name) < 0)
+            return;
+        console.info(Log.share, "sharing " + name);
+        root.answer(name);
+    }
+
+    /// Declines the open request: nothing is shared.
+    function decline(): void {
+        if (!root.pending)
+            return;
+        console.info(Log.share, "declined");
+        root.answer("");
+    }
+
+    // Opens a request for the screens named in `outputs` (one per line), answered at `path`.
+    function open(outputs: string, path: string): void {
+        if (!ShareModel.replyAllowed(path, Quickshell.env("XDG_RUNTIME_DIR") ?? "")) {
+            console.warn(Log.share, "a share request with an answer path outside the runtime folder was refused");
+            return;
+        }
+        if (root.pending) {
+            console.info(Log.share, "a new request replaces the open one, which is declined");
+            root.answer("");
+        }
+        const names = ShareModel.present(ShareModel.names(outputs), Quickshell.screens.map(s => s.name));
+        root.reply = path;
+        if (names.length === 0) {
+            console.warn(Log.share, "a share request offered no screen this shell has; declined");
+            root.answer("");
+            return;
+        }
+        root.offered = names;
+        root.keyScreen = ShareModel.keyScreen(names, Windows.active?.screens[0]?.name ?? "");
+        console.info(Log.share, "asking which screen to share: " + names.join(", "));
+    }
+
+    // Ends the open request with `text` (a screen name, or "" to decline).
+    function answer(text: string): void {
+        root.queue = root.queue.concat([
+            {
+                "text": text,
+                "path": root.reply
+            }
+        ]);
+        root.reply = "";
+        root.offered = [];
+        root.keyScreen = "";
+        root.next();
+    }
+
+    // Writes the next queued answer, unless one is being written.
+    function next(): void {
+        if (writer.running || root.queue.length === 0)
+            return;
+        const job = root.queue[0];
+        root.queue = root.queue.slice(1);
+        writer.shared = job.text !== "";
+        // The pipe must still be a pipe (never a file the shell would overwrite); timeout ends
+        // the write if the picker script is gone and nobody reads.
+        writer.command = ["timeout", "5", "sh", "-c", "[ -p \"$2\" ] || exit 3; printf '%s\\n' \"$1\" > \"$2\"", "sh", job.text, job.path];
+        writer.running = true;
+    }
+
+    Connections {
+        // An offered screen unplugged: its card goes; with none left, the request is declined.
+        function onScreensChanged() {
+            if (!root.pending)
+                return;
+            const names = ShareModel.present(root.offered, Quickshell.screens.map(s => s.name));
+            if (names.length === 0) {
+                console.warn(Log.share, "every offered screen is gone; declined");
+                root.answer("");
+                return;
+            }
+            root.offered = names;
+            if (names.indexOf(root.keyScreen) < 0)
+                root.keyScreen = names[0];
+        }
+
+        target: Quickshell
+    }
+
+    Process {
+        id: writer
+
+        /// Whether the answer being written shares a screen.
+        property bool shared: false
+
+        stdout: StdioCollector {}
+        stderr: StdioCollector {
+            id: writeErr
+        }
+        onExited: code => {
+            if (code !== 0) {
+                const why = code === 124 ? "the picker script stopped waiting" : code === 3 ? "the answer path isn't a pipe" : writeErr.text.trim().split("\n")[0] || "exit " + code;
+                console.warn(Log.share, "couldn't answer the share request: " + why);
+                if (writer.shared)
+                    Notifications.post(qsTr("Couldn't share the screen"), qsTr("The app's request had already ended."), "display");
+            }
+            root.next();
+        }
+    }
+
+    IpcHandler {
+        /// Asks which of `outputs` (screen names, one per line) to share, and writes the answer
+        /// into the pipe at `reply`, which must be in $XDG_RUNTIME_DIR/greige. Answers at once,
+        /// declining, if none of the screens exist.
+        function pick(outputs: string, reply: string): void {
+            root.open(outputs, reply);
+        }
+
+        target: "share"
+    }
+}
