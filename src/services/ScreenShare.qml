@@ -6,7 +6,7 @@ import Quickshell.Io
 import "ShareModel.js" as ShareModel
 
 // ScreenShare: asks which screen to share when an app wants one. xdg-desktop-portal-wlr runs
-// portals/greige-share-picker, which calls `qs ipc call share pick` with the screens offered
+// portals/kiri-share-picker, which calls `qs ipc call share pick` with the screens offered
 // and the path of a pipe it waits on; the picker cards (popups/SharePicker.qml) show while a
 // request is pending, and the chosen name, or an empty line to decline, is written into the
 // pipe. IPC signals would avoid the pipe, but Quickshell 0.3.2 warns about every one at start.

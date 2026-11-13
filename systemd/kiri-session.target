@@ -1,4 +1,4 @@
-# greige-session.target: everything the Greige desktop needs, started together. labwc's
+# kiri-session.target: everything the Greige desktop needs, started together. labwc's
 # autostart starts it in the Greige session only (labwc/session/autostart). Plasma shares
 # this systemd user manager and also reaches graphical-session.target, so nothing of Greige's
 # may hang off that target directly, or it would start inside Plasma too (ADR 0006).
@@ -8,4 +8,4 @@ BindsTo=graphical-session.target
 After=graphical-session.target
 # The polkit agent and the KWallet unlock helper come from Plasma's packages. Their units
 # have no [Install] section, so they're pulled in here without editing them.
-Wants=greige-shell.service plasma-polkit-agent.service plasma-kwallet-pam.service
+Wants=kiri-shell.service plasma-polkit-agent.service plasma-kwallet-pam.service

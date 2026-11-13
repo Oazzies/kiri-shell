@@ -21,14 +21,14 @@ Usage: scripts/install [--dry-run] [--no-reload] [--allow-dirty]
                  scripts/gen-labwc) has uncommitted changes.
 
 Installs:
-  ~/.local/share/greige/shell/          the shell (a copy of src/)
+  ~/.local/share/kiri-shell/shell/          the shell (a copy of src/)
   ~/.local/share/themes/Greige/labwc/   the window theme
   ~/.config/labwc/                      rc.xml, autostart, shutdown, environment
   ~/.config/xdg-desktop-portal/labwc-portals.conf
   ~/.config/xdg-desktop-portal-wlr/labwc
-  ~/.config/systemd/user/               greige-session.target, greige-shell.service
-  ~/.config/greige/                     created empty if missing, for the user's config.json
-The manifest goes to ~/.local/state/greige/install-manifest.
+  ~/.config/systemd/user/               kiri-session.target, kiri-shell.service
+  ~/.config/kiri-shell/                     created empty if missing, for the user's config.json
+The manifest goes to ~/.local/state/kiri-shell/install-manifest.
 EOF
 }
 
@@ -86,9 +86,9 @@ files=(
 	"$work/environment|$CONFIG_HOME/labwc/environment|0644"
 	"$REPO_ROOT/portals/labwc-portals.conf|$CONFIG_HOME/xdg-desktop-portal/labwc-portals.conf|0644"
 	"$work/xdpw-labwc.conf|$CONFIG_HOME/xdg-desktop-portal-wlr/labwc|0644"
-	"$REPO_ROOT/portals/greige-share-picker|$SHARE_PICKER|0755"
-	"$REPO_ROOT/systemd/greige-session.target|$CONFIG_HOME/systemd/user/greige-session.target|0644"
-	"$REPO_ROOT/systemd/greige-shell.service|$CONFIG_HOME/systemd/user/greige-shell.service|0644"
+	"$REPO_ROOT/portals/kiri-share-picker|$SHARE_PICKER|0755"
+	"$REPO_ROOT/systemd/kiri-session.target|$CONFIG_HOME/systemd/user/kiri-session.target|0644"
+	"$REPO_ROOT/systemd/kiri-shell.service|$CONFIG_HOME/systemd/user/kiri-shell.service|0644"
 )
 # The shell: the tracked files of src/, so editor files and local junk stay out.
 mkdir -p "$work/shell"
@@ -131,7 +131,7 @@ for entry in "${files[@]}"; do
 		fi
 	fi
 	if present "$target" && ! $ours; then
-		copy="$target.greige-backup"
+		copy="$target.kiri-backup"
 		if present "$copy"; then
 			die "'$target' exists and so does '$copy'; move one of them away first"
 		fi
@@ -189,11 +189,11 @@ done
 for path in "${!PREV_DIRS[@]}"; do
 	[[ -n "${new_dirs[$path]:-}" ]] || act rm -rf "${path:?}"
 done
-# The shell watches ~/.config/greige/ for config.json, and Quickshell can't watch a folder that
+# The shell watches ~/.config/kiri-shell/ for config.json, and Quickshell can't watch a folder that
 # doesn't exist yet (docs/config.md). An empty folder lets a config file created later be
 # picked up live. Uninstall removes it only if the install created it and it's still empty.
-if [[ ! -d "$CONFIG_HOME/greige" ]]; then
-	act mkdir -p "$CONFIG_HOME/greige"
+if [[ ! -d "$CONFIG_HOME/kiri-shell" ]]; then
+	act mkdir -p "$CONFIG_HOME/kiri-shell"
 fi
 
 # 4. The final record: what this install shipped, the backups, and the folders it created.

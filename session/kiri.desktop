@@ -1,4 +1,4 @@
-# greige.desktop: the login-screen entry (docs/recovery.md, "Greige on the login screen").
+# kiri.desktop: the login-screen entry (docs/recovery.md, "Greige on the login screen").
 # No argument in Exec may contain a space: Plasma Login Manager runs it through its
 # wayland-session script as an unquoted `exec $@`, which splits quoted words apart.
 [Desktop Entry]

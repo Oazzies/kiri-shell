@@ -3,4 +3,4 @@
 # labwc 0.20.3). Under uwsm, Greige's units already stop with graphical-session.target; this
 # stops them too if labwc exits some other way. Installed with autostart; the nested dev
 # session never uses it.
-systemctl --user stop greige-session.target
+systemctl --user stop kiri-session.target

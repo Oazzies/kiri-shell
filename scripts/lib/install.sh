@@ -20,13 +20,13 @@ resolve_install_paths() {
 	CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 	DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 	STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
-	# greige-shell.service starts the shell from %h/.local/share/greige/shell.
+	# kiri-shell.service starts the shell from %h/.local/share/kiri-shell/shell.
 	[[ "$DATA_HOME" == "$HOME/.local/share" ]] ||
-		die "XDG_DATA_HOME='$DATA_HOME' isn't supported: greige-shell.service expects the shell in ~/.local/share/greige/shell"
-	SHELL_DIR="$DATA_HOME/greige/shell"
-	SHARE_PICKER="$DATA_HOME/greige/share-picker"
+		die "XDG_DATA_HOME='$DATA_HOME' isn't supported: kiri-shell.service expects the shell in ~/.local/share/kiri-shell/shell"
+	SHELL_DIR="$DATA_HOME/kiri-shell/shell"
+	SHARE_PICKER="$DATA_HOME/kiri-shell/share-picker"
 	THEME_DIR="$DATA_HOME/themes/Greige"
-	MANIFEST="$STATE_HOME/greige/install-manifest"
+	MANIFEST="$STATE_HOME/kiri-shell/install-manifest"
 	# Every file an install has ever written. The manifest may name only these, so a damaged
 	# manifest can't make uninstall delete anything else. A file a later version stops
 	# shipping stays in this list, so the next install can still remove it.
@@ -37,9 +37,9 @@ resolve_install_paths() {
 		"$CONFIG_HOME/labwc/environment"
 		"$CONFIG_HOME/xdg-desktop-portal/labwc-portals.conf"
 		"$CONFIG_HOME/xdg-desktop-portal-wlr/labwc"
-		"$CONFIG_HOME/systemd/user/greige-session.target"
-		"$CONFIG_HOME/systemd/user/greige-shell.service"
-		"$DATA_HOME/greige/share-picker"
+		"$CONFIG_HOME/systemd/user/kiri-session.target"
+		"$CONFIG_HOME/systemd/user/kiri-shell.service"
+		"$DATA_HOME/kiri-shell/share-picker"
 	)
 	# Directories an install may create, deepest first so uninstall can remove them in order.
 	INSTALL_PARENTS=(
@@ -48,10 +48,10 @@ resolve_install_paths() {
 		"$CONFIG_HOME/labwc"
 		"$CONFIG_HOME/xdg-desktop-portal"
 		"$CONFIG_HOME/xdg-desktop-portal-wlr"
-		"$CONFIG_HOME/greige"
-		"$DATA_HOME/greige"
+		"$CONFIG_HOME/kiri-shell"
+		"$DATA_HOME/kiri-shell"
 		"$DATA_HOME/themes"
-		"$STATE_HOME/greige"
+		"$STATE_HOME/kiri-shell"
 	)
 }
 
@@ -73,7 +73,7 @@ assert_managed_path() {
 	case "$kind" in
 	file) is_one_of "$path" "${INSTALL_FILES[@]}" ||
 		die "manifest names file '$path', which Greige doesn't install; refusing to touch it" ;;
-	copy) is_one_of "${path%.greige-backup}" "${INSTALL_FILES[@]}" && [[ "$path" == *.greige-backup ]] ||
+	copy) is_one_of "${path%.kiri-backup}" "${INSTALL_FILES[@]}" && [[ "$path" == *.kiri-backup ]] ||
 		die "manifest names backup '$path', which isn't a Greige backup; refusing to touch it" ;;
 	dir) [[ "$path" == "$SHELL_DIR" || "$path" == "$THEME_DIR" ]] ||
 		die "manifest names directory '$path', which Greige doesn't own; refusing to touch it" ;;

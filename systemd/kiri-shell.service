@@ -1,18 +1,18 @@
-# greige-shell.service: runs the Greige shell (Quickshell) as a supervised user service.
+# kiri-shell.service: runs the Greige shell (Quickshell) as a supervised user service.
 # systemd restarts it if it crashes, and its log goes to the journal
-# (journalctl --user -u greige-shell). greige-session.target starts it.
+# (journalctl --user -u kiri-shell). kiri-session.target starts it.
 [Unit]
 Description=Greige desktop shell
-PartOf=greige-session.target graphical-session.target
+PartOf=kiri-session.target graphical-session.target
 After=graphical-session.target
 Requisite=graphical-session.target
 
 [Service]
 Type=exec
-# A second guard on top of greige-session.target: never run outside a labwc session,
+# A second guard on top of kiri-session.target: never run outside a labwc session,
 # whatever starts this unit. ($$ passes a literal $ through systemd to sh.)
 ExecCondition=/bin/sh -c 'case ":$${XDG_CURRENT_DESKTOP}:" in *:labwc:*) exit 0 ;; esac; exit 1'
 # scripts/install copies the shell to this folder (ADR 0004).
-ExecStart=/usr/bin/qs --no-color -p %h/.local/share/greige/shell
+ExecStart=/usr/bin/qs --no-color -p %h/.local/share/kiri-shell/shell
 Restart=on-failure
 Slice=session.slice

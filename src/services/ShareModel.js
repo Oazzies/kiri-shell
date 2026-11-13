@@ -2,7 +2,7 @@
 
 // ShareModel: the screen-share picker's rules, kept as plain JS so qmltestrunner can test
 // them. xdg-desktop-portal-wlr hands its chooser the outputs one per line; the chooser
-// (portals/greige-share-picker) passes them on, with the path of a pipe for the answer.
+// (portals/kiri-share-picker) passes them on, with the path of a pipe for the answer.
 
 /** Returns the output names in `text` (one per line), trimmed, without blanks or repeats. */
 function names(text) {

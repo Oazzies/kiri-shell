@@ -49,8 +49,8 @@ act() {
 	fi
 }
 
-if $reload && systemctl --user is-active --quiet greige-session.target 2>/dev/null; then
-	warn "greige-session.target is running; its processes keep running until the session ends"
+if $reload && systemctl --user is-active --quiet kiri-session.target 2>/dev/null; then
+	warn "kiri-session.target is running; its processes keep running until the session ends"
 fi
 
 for path in "${!PREV_FILES[@]}"; do

@@ -906,7 +906,7 @@ fi
 share_pick() {
 	local out="$1"
 	shift
-	printf '%s\n' "$@" | QS_CONFIG_PATH="$REPO_ROOT/src" timeout 60 "$REPO_ROOT/portals/greige-share-picker" >"$run_dir/$out" 2>>"$run_dir/share.err"
+	printf '%s\n' "$@" | QS_CONFIG_PATH="$REPO_ROOT/src" timeout 60 "$REPO_ROOT/portals/kiri-share-picker" >"$run_dir/$out" 2>>"$run_dir/share.err"
 }
 share_said() { cat "$run_dir/$1" 2>/dev/null; }
 share_pick share1.out HEADLESS-1 HEADLESS-2 &
@@ -946,7 +946,7 @@ wtype -k Shift_L -s 300 -k Return
 wait "$share_job" || true
 expect HEADLESS-2 "which can be shared" share_said share5.out
 # The portal ending a request stops the script with a signal; the shell takes the cards down.
-QS_CONFIG_PATH="$REPO_ROOT/src" "$REPO_ROOT/portals/greige-share-picker" < <(printf 'HEADLESS-1\n') >"$run_dir/share8.out" 2>>"$run_dir/share.err" &
+QS_CONFIG_PATH="$REPO_ROOT/src" "$REPO_ROOT/portals/kiri-share-picker" < <(printf 'HEADLESS-1\n') >"$run_dir/share8.out" 2>>"$run_dir/share.err" &
 share_job=$!
 expect true "a request" hook_field pending share
 kill -TERM "$share_job"
@@ -958,7 +958,7 @@ expect "" "a request offering no known screen is declined at once" share_said sh
 QS_CONFIG_PATH="$REPO_ROOT/src" qs ipc call share pick HEADLESS-1 "$run_dir/not-a-pipe" >/dev/null 2>&1 || true
 expect false "an answer path outside the runtime folder is refused" hook_field pending share
 if [[ -e "$run_dir/not-a-pipe" ]]; then fail "and nothing is written there"; else pass "and nothing is written there"; fi
-if printf 'HEADLESS-1\n' | QS_CONFIG_PATH="$run_dir/no-shell" timeout 10 "$REPO_ROOT/portals/greige-share-picker" >"$run_dir/share7.out" 2>/dev/null; then
+if printf 'HEADLESS-1\n' | QS_CONFIG_PATH="$run_dir/no-shell" timeout 10 "$REPO_ROOT/portals/kiri-share-picker" >"$run_dir/share7.out" 2>/dev/null; then
 	fail "the picker script fails when there's no shell to ask"
 else
 	expect "" "the picker script shares nothing when there's no shell to ask" share_said share7.out
