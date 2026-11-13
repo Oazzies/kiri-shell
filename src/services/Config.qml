@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Io
 import "../config/ConfigSchema.js" as Schema
 
-// Config: the user's settings, read from $XDG_CONFIG_HOME/greige/config.json (ADR 0004).
+// Config: the user's settings, read from $XDG_CONFIG_HOME/kiri-shell/config.json (ADR 0004).
 // It reads asynchronously, watches the file and applies changes live. A missing file means
 // defaults. Invalid values are logged with their key and reason, then replaced by defaults
 // (logic in config/ConfigSchema.js). The shell only reads this file; it never writes it.
@@ -41,7 +41,7 @@ Singleton {
     /// Emitted after every (re)load, with the number of problems that were logged.
     signal reloaded(int warningCount)
 
-    /// Returns the config file path: KIRI_CONFIG_FILE, else $XDG_CONFIG_HOME/greige/config.json.
+    /// Returns the config file path: KIRI_CONFIG_FILE, else $XDG_CONFIG_HOME/kiri-shell/config.json.
     function resolvePath(): string {
         const override = Quickshell.env("KIRI_CONFIG_FILE");
         if (override)
@@ -49,7 +49,7 @@ Singleton {
         // The XDG spec says to ignore a relative XDG_CONFIG_HOME.
         const xdg = Quickshell.env("XDG_CONFIG_HOME");
         const base = (xdg && xdg.startsWith("/")) ? xdg : Quickshell.env("HOME") + "/.config";
-        return base + "/greige/config.json";
+        return base + "/kiri-shell/config.json";
     }
 
     /// Validates file `text`, logs each problem with its key, and makes the result current.

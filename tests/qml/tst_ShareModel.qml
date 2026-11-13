@@ -16,33 +16,33 @@ TestCase {
         return [
             {
                 "tag": "inside",
-                "path": "/run/user/1000/greige/share.Ab12",
+                "path": "/run/user/1000/kiri-shell/share.Ab12",
                 "ok": true
             },
             {
                 "tag": "trailing slash on the folder",
-                "path": "/run/user/1000/greige/share.x",
+                "path": "/run/user/1000/kiri-shell/share.x",
                 "dir": "/run/user/1000/",
                 "ok": true
             },
             {
                 "tag": "the folder itself",
-                "path": "/run/user/1000/greige/",
+                "path": "/run/user/1000/kiri-shell/",
                 "ok": false
             },
             {
                 "tag": "a subfolder",
-                "path": "/run/user/1000/greige/a/b",
+                "path": "/run/user/1000/kiri-shell/a/b",
                 "ok": false
             },
             {
                 "tag": "climbing out",
-                "path": "/run/user/1000/greige/../x",
+                "path": "/run/user/1000/kiri-shell/../x",
                 "ok": false
             },
             {
                 "tag": "dots",
-                "path": "/run/user/1000/greige/..",
+                "path": "/run/user/1000/kiri-shell/..",
                 "ok": false
             },
             {
@@ -52,12 +52,12 @@ TestCase {
             },
             {
                 "tag": "a lookalike folder",
-                "path": "/run/user/1000/greige-x/share",
+                "path": "/run/user/1000/kiri-shell-x/share",
                 "ok": false
             },
             {
                 "tag": "no runtime folder",
-                "path": "/greige/share",
+                "path": "/kiri-shell/share",
                 "dir": "",
                 "ok": false
             },

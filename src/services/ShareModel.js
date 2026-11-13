@@ -16,14 +16,14 @@ function names(text) {
 }
 
 /**
- * Returns true if `path` names a file directly inside `runtimeDir`/greige: the only place the
+ * Returns true if `path` names a file directly inside `runtimeDir`/kiri-shell: the only place the
  * shell will write an answer to. `runtimeDir` is $XDG_RUNTIME_DIR, which only the user can
  * reach.
  */
 function replyAllowed(path, runtimeDir) {
     if (!runtimeDir || !runtimeDir.startsWith("/") || !path)
         return false;
-    const folder = runtimeDir.replace(/\/+$/, "") + "/greige/";
+    const folder = runtimeDir.replace(/\/+$/, "") + "/kiri-shell/";
     if (!path.startsWith(folder))
         return false;
     return /^[A-Za-z0-9._-]+$/.test(path.slice(folder.length)) && !/^\.+$/.test(path.slice(folder.length));

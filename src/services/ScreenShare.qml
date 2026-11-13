@@ -155,7 +155,7 @@ Singleton {
 
     IpcHandler {
         /// Asks which of `outputs` (screen names, one per line) to share, and writes the answer
-        /// into the pipe at `reply`, which must be in $XDG_RUNTIME_DIR/greige. Answers at once,
+        /// into the pipe at `reply`, which must be in $XDG_RUNTIME_DIR/kiri-shell. Answers at once,
         /// declining, if none of the screens exist.
         function pick(outputs: string, reply: string): void {
             root.open(outputs, reply);

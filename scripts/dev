@@ -13,7 +13,7 @@ usage() {
 Usage: scripts/dev [--outputs N] [--config FILE] [--gallery]
 
   --outputs N    Number of nested outputs (monitors) to simulate. Default: 1.
-  --config FILE  Use FILE as the Greige config instead of ~/.config/greige/config.json.
+  --config FILE  Use FILE as the Greige config instead of ~/.config/kiri-shell/config.json.
   --gallery      Also open the controls gallery, to check controls against the design.
 
 Logs are also written to .dev/dev.log. Debug output: QT_LOGGING_RULES="greige.*.debug=true".

@@ -22,7 +22,7 @@ names="$(cat)"
 	say "XDG_RUNTIME_DIR isn't set; nothing shared"
 	exit 1
 }
-dir="$XDG_RUNTIME_DIR/greige"
+dir="$XDG_RUNTIME_DIR/kiri-shell"
 [[ -d "$dir" ]] || mkdir -m 0700 "$dir" || {
 	say "couldn't make $dir; nothing shared"
 	exit 1
