@@ -46,7 +46,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Background
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     // Lets labwc window rules and screenshots identify the desktop's surfaces.
-    WlrLayershell.namespace: "greige-desktop"
+    WlrLayershell.namespace: "kiri-desktop"
     Component.onCompleted: {
         root.screenName = root.modelData.name;
         console.info(Log.desktop, "desktop created on " + root.screenName);

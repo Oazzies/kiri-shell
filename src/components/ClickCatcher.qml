@@ -19,7 +19,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    WlrLayershell.namespace: "greige-popup-catcher"
+    WlrLayershell.namespace: "kiri-popup-catcher"
 
     anchors {
         top: true

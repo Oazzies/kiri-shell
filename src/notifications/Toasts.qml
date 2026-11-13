@@ -57,7 +57,7 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-            WlrLayershell.namespace: "greige-toasts"
+            WlrLayershell.namespace: "kiri-toasts"
 
             anchors {
                 top: true

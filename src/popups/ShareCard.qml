@@ -35,7 +35,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: !root.asking ? WlrKeyboardFocus.None : ScreenShare.keyScreen === root.modelData.name ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
     // Lets labwc window rules and screenshots identify the picker.
-    WlrLayershell.namespace: "greige-share"
+    WlrLayershell.namespace: "kiri-share"
     onAskingChanged: {
         if (root.asking) {
             // A new request came while the card was fading out.

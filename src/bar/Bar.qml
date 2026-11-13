@@ -29,7 +29,7 @@ PanelWindow {
     aboveWindows: true
     focusable: false
     // Lets labwc window rules (Phase 1) and screenshots identify the bar's surfaces.
-    WlrLayershell.namespace: "greige-bar"
+    WlrLayershell.namespace: "kiri-bar"
     Component.onCompleted: {
         root.screenName = root.modelData.name;
         console.info(Log.bar, "bar created on " + root.screenName);

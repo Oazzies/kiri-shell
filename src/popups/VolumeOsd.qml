@@ -30,7 +30,7 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-            WlrLayershell.namespace: "greige-osd"
+            WlrLayershell.namespace: "kiri-osd"
             // An empty input region: clicks pass through to the window below.
             mask: Region {}
 

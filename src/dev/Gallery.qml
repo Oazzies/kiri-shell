@@ -193,7 +193,7 @@ FloatingWindow {
 
             SegmentedControl {
                 width: content.width
-                options: ["Greige", "Dusk", "Auto"]
+                options: ["Kiri", "Dusk", "Auto"]
                 currentIndex: root.theme
                 onActivated: index => root.theme = index
             }

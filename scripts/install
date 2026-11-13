@@ -22,7 +22,7 @@ Usage: scripts/install [--dry-run] [--no-reload] [--allow-dirty]
 
 Installs:
   ~/.local/share/kiri-shell/shell/          the shell (a copy of src/)
-  ~/.local/share/themes/Greige/labwc/   the window theme
+  ~/.local/share/themes/Kiri/labwc/   the window theme
   ~/.config/labwc/                      rc.xml, autostart, shutdown, environment
   ~/.config/xdg-desktop-portal/labwc-portals.conf
   ~/.config/xdg-desktop-portal-wlr/labwc
@@ -99,7 +99,7 @@ done < <(git -C "$REPO_ROOT" ls-files -z -- src)
 # Directories Greige owns entirely: "source|target".
 dirs=(
 	"$work/shell|$SHELL_DIR"
-	"$work/gen/data/themes/Greige|$THEME_DIR"
+	"$work/gen/data/themes/Kiri|$THEME_DIR"
 )
 
 # Runs a command, or prints it in dry-run mode.

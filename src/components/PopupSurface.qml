@@ -40,7 +40,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: root.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     // Lets labwc window rules and screenshots identify popups.
-    WlrLayershell.namespace: "greige-popup"
+    WlrLayershell.namespace: "kiri-popup"
     onShownChanged: {
         if (root.shown) {
             // Break the binding to the service while open, then keep the value while closing.

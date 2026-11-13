@@ -25,7 +25,7 @@ resolve_install_paths() {
 		die "XDG_DATA_HOME='$DATA_HOME' isn't supported: kiri-shell.service expects the shell in ~/.local/share/kiri-shell/shell"
 	SHELL_DIR="$DATA_HOME/kiri-shell/shell"
 	SHARE_PICKER="$DATA_HOME/kiri-shell/share-picker"
-	THEME_DIR="$DATA_HOME/themes/Greige"
+	THEME_DIR="$DATA_HOME/themes/Kiri"
 	MANIFEST="$STATE_HOME/kiri-shell/install-manifest"
 	# Every file an install has ever written. The manifest may name only these, so a damaged
 	# manifest can't make uninstall delete anything else. A file a later version stops

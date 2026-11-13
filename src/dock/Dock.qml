@@ -30,7 +30,7 @@ PanelWindow {
     exclusiveZone: Tokens.dockWidth
     color: Tokens.panel
     aboveWindows: true
-    WlrLayershell.namespace: "greige-dock"
+    WlrLayershell.namespace: "kiri-dock"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     Component.onCompleted: {
         root.screenName = root.modelData.name;

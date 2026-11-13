@@ -71,8 +71,8 @@ expected=(
 	.config/systemd/user/kiri-shell.service
 	.local/share/kiri-shell/shell/shell.qml
 	.local/share/kiri-shell/share-picker
-	.local/share/themes/Greige/labwc/themerc
-	.local/share/themes/Greige/labwc/close-active.svg
+	.local/share/themes/Kiri/labwc/themerc
+	.local/share/themes/Kiri/labwc/close-active.svg
 	.local/state/kiri-shell/install-manifest
 )
 
@@ -117,7 +117,7 @@ run install --allow-dirty || fail "second install exited non-zero: $(tail -n1 "$
 # 4. A directory Greige doesn't own is never replaced, and the refusal comes before any
 # change: the user's rc.xml isn't backed up and no manifest is written.
 other_home="$(new_home other)"
-mkdir -p "$other_home/.local/share/themes/Greige" "$other_home/.config/labwc"
+mkdir -p "$other_home/.local/share/themes/Kiri" "$other_home/.config/labwc"
 echo "my own rc.xml" >"$other_home/.config/labwc/rc.xml"
 before="$(snapshot "$other_home")"
 if run_in "$other_home" install --allow-dirty; then
