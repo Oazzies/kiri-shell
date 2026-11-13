@@ -157,8 +157,8 @@ kill_headless_session() {
 wait_for_shell_ready() {
 	local run_dir="$1" outputs="$2" timeout_s="$3" waited=0 bars
 	while ((waited < timeout_s * 10)); do
-		if [[ -f "$run_dir/qs.log" ]] && grep -q 'greige.shell: started' "$run_dir/qs.log"; then
-			bars="$(grep -c 'greige.bar: bar created on' "$run_dir/qs.log" || true)"
+		if [[ -f "$run_dir/qs.log" ]] && grep -q 'kiri.shell: started' "$run_dir/qs.log"; then
+			bars="$(grep -c 'kiri.bar: bar created on' "$run_dir/qs.log" || true)"
 			((bars >= outputs)) && return 0
 		fi
 		kill -0 "$LABWC_RUN_PID" 2>/dev/null || return 1

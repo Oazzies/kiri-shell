@@ -16,7 +16,7 @@ Usage: scripts/measure [--runs N] [--idle SECONDS] [--outputs N]
   --outputs N     Virtual outputs. Default: 2 (the owner's monitor count).
 
 Method (keep it identical between phases):
-  start-up  time from just before 'qs' is executed to its "greige.shell: started" log line
+  start-up  time from just before 'qs' is executed to its "kiri.shell: started" log line
             (qs --log-times, millisecond resolution); median of N fresh runs
   idle CPU  utime+stime of the qs process from /proc/PID/stat over the idle window,
             starting 10 s after start-up; also context switches per second, all threads (wake-ups)
@@ -62,7 +62,7 @@ env_before="$(snapshot_user_env)"
 startup_ms() {
 	local run_dir="$1" start stamp started
 	start="$(<"$run_dir/qs.start")"
-	stamp="$(grep -m1 'greige.shell: started' "$run_dir/qs.log" | grep -oE '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:.]+')"
+	stamp="$(grep -m1 'kiri.shell: started' "$run_dir/qs.log" | grep -oE '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:.]+')"
 	started="$(date -d "$stamp" +%s.%N)"
 	awk -v a="$start" -v b="$started" 'BEGIN { printf "%d\n", (b - a) * 1000 + 0.5 }'
 }

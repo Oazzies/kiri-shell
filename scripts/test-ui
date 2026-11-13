@@ -267,7 +267,7 @@ mkdir -p "$shots" "$app_home"
 export XDG_CONFIG_HOME="$app_home/config" XDG_CACHE_HOME="$app_home/cache" XDG_STATE_HOME="$app_home/state"
 export GREIGE_DEV_TEST=1
 # The desktop logs its clock roll pausing and resuming at debug level.
-export QT_LOGGING_RULES="greige.desktop.debug=true"
+export QT_LOGGING_RULES="kiri.desktop.debug=true"
 start_headless_session 2 "$run_dir"
 wait_for_shell_ready "$run_dir" 2 20 || die "shell did not start; see ${run_dir#"$REPO_ROOT"/}/qs.log"
 export WAYLAND_DISPLAY
@@ -275,13 +275,13 @@ WAYLAND_DISPLAY="$(<"$run_dir/wayland-display")"
 sleep 1
 
 # Docks and desktops.
-docks="$(grep -c 'greige.dock: dock created on' "$run_dir/qs.log" || true)"
+docks="$(grep -c 'kiri.dock: dock created on' "$run_dir/qs.log" || true)"
 if [[ "$docks" == 2 ]]; then
 	pass "one dock per output"
 else
 	fail "expected 2 docks, log shows $docks"
 fi
-desktops="$(grep -c 'greige.desktop: desktop created on' "$run_dir/qs.log" || true)"
+desktops="$(grep -c 'kiri.desktop: desktop created on' "$run_dir/qs.log" || true)"
 if [[ "$desktops" == 2 ]]; then
 	pass "one desktop per output"
 else
@@ -374,7 +374,7 @@ expect true "KWrite goes fullscreen" window_field org.kde.kwrite fullscreen
 expect covered "a fullscreen window covers the bar and dock" shell_state "$output"
 expect shown "the other output keeps its bar and dock" shell_state "$other"
 # Counts the desktop's log lines saying its clock roll $1 ("paused" or "resumed") on output $2.
-rolls() { grep -c "greige.desktop: clock roll $1 on $2" "$run_dir/qs.log" || true; }
+rolls() { grep -c "kiri.desktop: clock roll $1 on $2" "$run_dir/qs.log" || true; }
 expect 1 "the desktop under it pauses its clock's roll" rolls paused "$output"
 expect 0 "the other output's desktop doesn't" rolls paused "$other"
 ipc setFullscreen org.kde.kwrite false
@@ -977,13 +977,13 @@ if command -v wlr-randr >/dev/null 2>&1; then
 	expect "calendar HEADLESS-2" "the calendar opens on HEADLESS-2" popup
 	wlr-randr --output HEADLESS-2 --off
 	expect none "switching HEADLESS-2 off closes the calendar on it" popup
-	expect 1 "switching HEADLESS-2 off removes its bar" removed "greige.bar: bar"
-	expect 1 "and its dock" removed "greige.dock: dock"
-	expect 1 "and its desktop" removed "greige.desktop: desktop"
+	expect 1 "switching HEADLESS-2 off removes its bar" removed "kiri.bar: bar"
+	expect 1 "and its dock" removed "kiri.dock: dock"
+	expect 1 "and its desktop" removed "kiri.desktop: desktop"
 	wlr-randr --output HEADLESS-2 --on
-	expect 2 "switching it on again recreates its bar" created "greige.bar: bar"
-	expect 2 "and its dock" created "greige.dock: dock"
-	expect 2 "and its desktop" created "greige.desktop: desktop"
+	expect 2 "switching it on again recreates its bar" created "kiri.bar: bar"
+	expect 2 "and its dock" created "kiri.dock: dock"
+	expect 2 "and its desktop" created "kiri.desktop: desktop"
 
 	# Other output sizes and scales, with the windows minimised so the desktop shows.
 	# HEADLESS-2 is off, so nothing moves to it.

@@ -79,7 +79,7 @@ fi
 if WAYLAND_DISPLAY="$(<"$run_dir/wayland-display")" QS_CONFIG_PATH="$REPO_ROOT/src" \
 	qs ipc call launcher toggle >"$run_dir/ipc.log" 2>&1; then
 	sleep 0.5
-	grep -q 'greige.launcher: toggle requested' "$run_dir/qs.log" ||
+	grep -q 'kiri.launcher: toggle requested' "$run_dir/qs.log" ||
 		fail "launcher ipc call succeeded but the shell logged nothing"
 else
 	fail "qs ipc call launcher toggle failed: $(head -n1 "$run_dir/ipc.log")"
@@ -89,7 +89,7 @@ fi
 # shell once, and a Super+key combination must not. wtype sends keys over the
 # virtual-keyboard protocol; it needs a real key event for Super_L (-P/-p) and a modifier
 # (-M/-m) for the combination.
-toggles() { grep -c 'greige.launcher: toggle requested' "$run_dir/qs.log" || true; }
+toggles() { grep -c 'kiri.launcher: toggle requested' "$run_dir/qs.log" || true; }
 before="$(toggles)"
 WAYLAND_DISPLAY="$(<"$run_dir/wayland-display")" wtype -P Super_L -p Super_L
 sleep 1
@@ -99,21 +99,21 @@ WAYLAND_DISPLAY="$(<"$run_dir/wayland-display")" wtype -P Super_L -M logo -k Lef
 sleep 1
 [[ "$(toggles)" -eq "$before" ]] || fail "Super+Left reached the launcher handler"
 
-bars="$(grep -c 'greige.bar: bar created on' "$run_dir/qs.log" 2>/dev/null || true)"
+bars="$(grep -c 'kiri.bar: bar created on' "$run_dir/qs.log" 2>/dev/null || true)"
 if [[ "$bars" == "$outputs" ]]; then
 	info "$bars bar(s) for $outputs output(s)"
 else
 	fail "expected $outputs bar(s), log shows ${bars:-0}"
 fi
 
-docks="$(grep -c 'greige.dock: dock created on' "$run_dir/qs.log" 2>/dev/null || true)"
+docks="$(grep -c 'kiri.dock: dock created on' "$run_dir/qs.log" 2>/dev/null || true)"
 if [[ "$docks" == "$outputs" ]]; then
 	info "$docks dock(s) for $outputs output(s)"
 else
 	fail "expected $outputs dock(s), log shows ${docks:-0}"
 fi
 
-desktops="$(grep -c 'greige.desktop: desktop created on' "$run_dir/qs.log" 2>/dev/null || true)"
+desktops="$(grep -c 'kiri.desktop: desktop created on' "$run_dir/qs.log" 2>/dev/null || true)"
 if [[ "$desktops" == "$outputs" ]]; then
 	info "$desktops desktop(s) for $outputs output(s)"
 else
