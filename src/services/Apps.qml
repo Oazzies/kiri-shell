@@ -10,7 +10,7 @@ import "DockModel.js" as DockModel
 // each open window to its desktop entry and builds the dock list from the pinned apps in the
 // config plus every app with an open window (logic in DockModel.js).
 //
-// Launching: in the real session (GREIGE_APP_LAUNCHER=uwsm, set by the installed labwc
+// Launching: in the real session (KIRI_APP_LAUNCHER=uwsm, set by the installed labwc
 // environment file) apps start through `uwsm app -t service`, so each runs in its own
 // systemd unit and a shell restart can't take them down (ADR 0006, B-011). A service rather
 // than uwsm's default scope, because with a scope the uwsm process becomes the app and would
@@ -20,7 +20,7 @@ Singleton {
     id: root
 
     /// True when apps are launched through uwsm (the real session).
-    readonly property bool viaUwsm: Quickshell.env("GREIGE_APP_LAUNCHER") === "uwsm"
+    readonly property bool viaUwsm: Quickshell.env("KIRI_APP_LAUNCHER") === "uwsm"
     /// The pinned apps that are installed, in order: a list of { app, icon }. A var because
     /// it's a list of plain objects.
     property var pinned: []

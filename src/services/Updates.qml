@@ -12,7 +12,7 @@ import qs.theme
 // updates.interval hours, and half a minute after pacman last wrote its log, so the icon
 // clears soon after an update. When the count goes up, it posts the card; "Update now" runs
 // updates.command (a terminal with an interactive updater), and the shell itself never runs
-// sudo. Checks wait while a window is fullscreen. Test sessions point GREIGE_CHECKUPDATES at a fake, so tests never touch the network.
+// sudo. Checks wait while a window is fullscreen. Test sessions point KIRI_CHECKUPDATES at a fake, so tests never touch the network.
 // What the card names is in UpdatesModel.js.
 Singleton {
     id: root
@@ -42,7 +42,7 @@ Singleton {
     /// Internal: a check was asked for while one ran, or while a window was fullscreen.
     property bool checkAgain: false
     /// Internal: the program run for the check.
-    readonly property string program: Quickshell.env("GREIGE_CHECKUPDATES") || "checkupdates"
+    readonly property string program: Quickshell.env("KIRI_CHECKUPDATES") || "checkupdates"
 
     /// Checks for updates now. Asked while a check runs, or while a window is fullscreen
     /// (checkupdates downloads and works the disk, which a game shouldn't pay for), it runs

@@ -265,7 +265,7 @@ mkdir -p "$shots" "$app_home"
 # Everything started in the session, including the apps the dock launches, keeps its config,
 # cache and state here instead of the user's home.
 export XDG_CONFIG_HOME="$app_home/config" XDG_CACHE_HOME="$app_home/cache" XDG_STATE_HOME="$app_home/state"
-export GREIGE_DEV_TEST=1
+export KIRI_DEV_TEST=1
 # The desktop logs its clock roll pausing and resuming at debug level.
 export QT_LOGGING_RULES="kiri.desktop.debug=true"
 start_headless_session 2 "$run_dir"

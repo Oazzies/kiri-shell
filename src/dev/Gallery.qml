@@ -6,7 +6,7 @@ import qs.theme
 
 // Gallery: a development-only window that shows every shared control, so they can be
 // checked against design/Controls.dc.html before a real surface uses them. shell.qml creates
-// it only when GREIGE_DEV_GALLERY=1 (scripts/dev --gallery); it never exists otherwise. It's
+// it only when KIRI_DEV_GALLERY=1 (scripts/dev --gallery); it never exists otherwise. It's
 // an ordinary window, so it takes keyboard focus like an app and Tab walks the controls.
 FloatingWindow {
     id: root

@@ -69,10 +69,10 @@ cat >"$work/environment" <<EOF
 QS_CONFIG_PATH=$SHELL_DIR
 # Tells the shell to start apps through \`uwsm app\`, so each gets its own systemd unit and
 # outlives a shell restart (src/services/Apps.qml).
-GREIGE_APP_LAUNCHER=uwsm
+KIRI_APP_LAUNCHER=uwsm
 # Tells the shell it runs the real session, started by uwsm: Log out runs \`uwsm stop\` and
 # Power off is offered. Development sessions don't set it (src/services/Session.qml).
-GREIGE_SESSION=uwsm
+KIRI_SESSION=uwsm
 EOF
 
 # xdpw's chooser is the installed share picker; its config needs the absolute path.

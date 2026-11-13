@@ -17,8 +17,8 @@ import qs.theme
 // per screen, and windows follow monitors as they're added and removed. It also starts the
 // config service and the IPC entry points for the launcher and popups, and puts a click
 // catcher on the other screens while a popup is open, and the notification toasts (which
-// start the notification server). In development, GREIGE_DEV_GALLERY=1
-// also opens the controls gallery, and GREIGE_DEV_TEST=1 the IPC hooks scripts/test-ui
+// start the notification server). In development, KIRI_DEV_GALLERY=1
+// also opens the controls gallery, and KIRI_DEV_TEST=1 the IPC hooks scripts/test-ui
 // drives the shell with.
 ShellRoot {
     id: root
@@ -49,14 +49,14 @@ ShellRoot {
 
     // Created only on request, so a normal session never loads the gallery's code.
     LazyLoader {
-        active: Quickshell.env("GREIGE_DEV_GALLERY") === "1"
+        active: Quickshell.env("KIRI_DEV_GALLERY") === "1"
 
         Gallery {}
     }
 
     // Only for scripts/test-ui, which has no pointer to click with.
     LazyLoader {
-        active: Quickshell.env("GREIGE_DEV_TEST") === "1"
+        active: Quickshell.env("KIRI_DEV_TEST") === "1"
 
         TestIpc {}
     }

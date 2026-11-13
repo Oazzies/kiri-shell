@@ -12,7 +12,7 @@ import "../config/ConfigSchema.js" as Schema
 Singleton {
     id: root
 
-    /// Absolute path of the config file. GREIGE_CONFIG_FILE overrides it for development.
+    /// Absolute path of the config file. KIRI_CONFIG_FILE overrides it for development.
     readonly property string path: root.resolvePath()
     /// Whether the wallpaper sun is drawn.
     readonly property bool sunVisible: root.current.desktop.sun.visible
@@ -41,9 +41,9 @@ Singleton {
     /// Emitted after every (re)load, with the number of problems that were logged.
     signal reloaded(int warningCount)
 
-    /// Returns the config file path: GREIGE_CONFIG_FILE, else $XDG_CONFIG_HOME/greige/config.json.
+    /// Returns the config file path: KIRI_CONFIG_FILE, else $XDG_CONFIG_HOME/greige/config.json.
     function resolvePath(): string {
-        const override = Quickshell.env("GREIGE_CONFIG_FILE");
+        const override = Quickshell.env("KIRI_CONFIG_FILE");
         if (override)
             return override;
         // The XDG spec says to ignore a relative XDG_CONFIG_HOME.

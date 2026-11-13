@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # fake-checkupdates: stands in for checkupdates(8) in headless test sessions, so tests never
-# sync package databases or touch the network. It answers from the file GREIGE_FAKE_UPDATES,
+# sync package databases or touch the network. It answers from the file KIRI_FAKE_UPDATES,
 # which scripts/test-ui writes: missing or empty means no updates (exit 2), a first line of
 # FAIL a failed check (exit 1), anything else the updates to report (exit 0), in
 # checkupdates' own "name old -> new" lines.
 set -euo pipefail
 
-file="${GREIGE_FAKE_UPDATES:-}"
+file="${KIRI_FAKE_UPDATES:-}"
 if [[ -z "$file" || ! -s "$file" ]]; then
 	exit 2
 fi

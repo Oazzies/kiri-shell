@@ -35,7 +35,7 @@ while [[ $# -gt 0 ]]; do
 		shift 2
 		;;
 	--gallery)
-		export GREIGE_DEV_GALLERY=1
+		export KIRI_DEV_GALLERY=1
 		shift
 		;;
 	-h | --help)
@@ -55,7 +55,7 @@ check_quickshell_version
 export_nested_labwc_env
 export WLR_WL_OUTPUTS="$outputs"
 if [[ -n "$config_file" ]]; then
-	export GREIGE_CONFIG_FILE="$config_file"
+	export KIRI_CONFIG_FILE="$config_file"
 fi
 
 mkdir -p "$DEV_DIR"
@@ -66,10 +66,10 @@ generate_labwc
 export XDG_DATA_HOME="$LABWC_GEN_DIR/data"
 # The shell's state file (Do Not Disturb, night light) for development, kept between dev
 # runs but away from the real session's.
-export GREIGE_STATE_FILE="$DEV_DIR/state.json"
+export KIRI_STATE_FILE="$DEV_DIR/state.json"
 # The clipboard history of the nested session, which has a clipboard of its own, away from
 # the real session's (~/.cache/cliphist/db).
-export GREIGE_CLIPHIST_DB="$DEV_DIR/cliphist.db"
+export KIRI_CLIPHIST_DB="$DEV_DIR/cliphist.db"
 # Tells `qs ipc` (run by labwc keybinds, such as the Super key) which shell instance to call.
 export QS_CONFIG_PATH="$REPO_ROOT/src"
 env_before="$(snapshot_user_env)"

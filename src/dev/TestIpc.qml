@@ -7,7 +7,7 @@ import qs.theme
 
 // TestIpc: lets scripts/test-ui drive the shell without a pointer, which headless tests
 // don't have. It calls the same service functions the dock and bar call on a click, and
-// reports state as JSON. shell.qml creates it only when GREIGE_DEV_TEST=1; a normal session
+// reports state as JSON. shell.qml creates it only when KIRI_DEV_TEST=1; a normal session
 // never has it. Use: `qs ipc call test <function> [args]`.
 Scope {
     id: root

@@ -7,7 +7,7 @@ import "StateModel.js" as StateModel
 
 // ShellState: what the shell remembers by itself between runs, as opposed to the user's settings
 // in config.json, which the shell never writes: Do Not Disturb and the night light switch.
-// It lives in $XDG_STATE_HOME/greige/state.json (GREIGE_STATE_FILE overrides it, so test and
+// It lives in $XDG_STATE_HOME/greige/state.json (KIRI_STATE_FILE overrides it, so test and
 // development sessions never touch the real one). Read once at start, asynchronously; written
 // atomically on each change. A missing file means defaults; a bad one is logged and replaced
 // by defaults on the next write. The format is in StateModel.js.
@@ -29,9 +29,9 @@ Singleton {
     /// the file's values once it has, then written. A var: a plain object.
     property var early: ({})
 
-    /// Returns the state file path: GREIGE_STATE_FILE, else $XDG_STATE_HOME/greige/state.json.
+    /// Returns the state file path: KIRI_STATE_FILE, else $XDG_STATE_HOME/greige/state.json.
     function resolvePath(): string {
-        const override = Quickshell.env("GREIGE_STATE_FILE");
+        const override = Quickshell.env("KIRI_STATE_FILE");
         if (override)
             return override;
         // The XDG spec says to ignore a relative XDG_STATE_HOME.

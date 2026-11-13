@@ -4,12 +4,12 @@
 # the host's systemd user manager. It starts Greige's units (systemd/greige-session.target).
 
 # Hands labwc's environment (labwc reads ~/.config/labwc/environment) to the systemd user
-# session first, so the shell's unit gets GREIGE_APP_LAUNCHER and GREIGE_SESSION. uwsm's labwc
+# session first, so the shell's unit gets KIRI_APP_LAUNCHER and KIRI_SESSION. uwsm's labwc
 # plugin queues the names of that file's variables; `uwsm finalize` exports their values
 # (uwsm(1), "finalize"); Greige's own are named too, so they don't depend on that queue.
 # Without it only what labwc exports itself, such as WAYLAND_DISPLAY, reached the units, and
 # apps started from the dock ran inside the shell's unit (backlog B-025, seen in the first
 # real session).
-uwsm finalize QS_CONFIG_PATH GREIGE_APP_LAUNCHER GREIGE_SESSION ||
+uwsm finalize QS_CONFIG_PATH KIRI_APP_LAUNCHER KIRI_SESSION ||
 	echo "autostart: uwsm finalize failed; the shell may lack its session settings" >&2
 systemctl --user --no-block start greige-session.target

@@ -6,7 +6,7 @@ import Quickshell.Io
 import qs.theme
 
 // Session: the footer of quick settings: who is logged in, and logging out or powering off.
-// The real session is the one scripts/install sets up, which marks it with GREIGE_SESSION=uwsm
+// The real session is the one scripts/install sets up, which marks it with KIRI_SESSION=uwsm
 // in labwc's environment; uwsm (the tool that runs labwc as a systemd user session) ends it
 // with `uwsm stop`. Anywhere else is a development session inside the owner's desktop:
 // Log out quits the shell and ends only its own labwc (`labwc --exit`, which signals
@@ -17,9 +17,9 @@ Singleton {
     id: root
 
     /// True in the installed session, false in a development one. The dev scripts mark their
-    /// sessions with GREIGE_DEV=1 (scripts/lib/common.sh), which wins over an inherited
-    /// GREIGE_SESSION, so a nested session can never end or power off the real one.
-    readonly property bool realSession: Quickshell.env("GREIGE_SESSION") === "uwsm" && Quickshell.env("GREIGE_DEV") !== "1"
+    /// sessions with KIRI_DEV=1 (scripts/lib/common.sh), which wins over an inherited
+    /// KIRI_SESSION, so a nested session can never end or power off the real one.
+    readonly property bool realSession: Quickshell.env("KIRI_SESSION") === "uwsm" && Quickshell.env("KIRI_DEV") !== "1"
     /// True when Log out can work: the real session, or a labwc that started the shell.
     readonly property bool canLogOut: root.realSession || (Quickshell.env("LABWC_PID") ?? "") !== ""
     /// True when Power off is offered: the real session only.

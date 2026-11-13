@@ -74,15 +74,15 @@ require_nested_host() {
 #   Qt's portal registration activates fresh portal backends (kde, gtk, kwallet) that talk to
 #   the host compositor, and it fails with "Connection already associated with an
 #   application ID". The nested shell doesn't need portals before Phase 1.
-# - GREIGE_DEV=1: marks a development session. The shell never takes it for the installed
+# - KIRI_DEV=1: marks a development session. The shell never takes it for the installed
 #   session, so Log out never runs `uwsm stop` and Power off is never offered (Session.qml).
 # The backend is set separately by each caller (wayland for scripts/dev, headless for runs);
 # never the DRM backend.
-readonly NESTED_ENV=(LABWC_UPDATE_ACTIVATION_ENV=0 QT_NO_XDG_DESKTOP_PORTAL=1 GREIGE_DEV=1)
+readonly NESTED_ENV=(LABWC_UPDATE_ACTIVATION_ENV=0 QT_NO_XDG_DESKTOP_PORTAL=1 KIRI_DEV=1)
 # Variables removed for any nested labwc: the installed session's markers (scripts/install).
 # A terminal in the installed session has them, and a nested session started from it would
 # otherwise inherit them and pass for the real one.
-readonly NESTED_UNSET=(GREIGE_SESSION GREIGE_APP_LAUNCHER)
+readonly NESTED_UNSET=(KIRI_SESSION KIRI_APP_LAUNCHER)
 
 # Exports NESTED_ENV and the wayland backend, so labwc runs as a window in the host session
 # and can never take over the real display.
@@ -128,9 +128,9 @@ start_headless_session() {
 		unset_args+=(-u "$name")
 	done
 	setsid env "${unset_args[@]}" "${NESTED_ENV[@]}" WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS="$outputs" \
-		GREIGE_CONFIG_FILE="$run_dir/no-config.json" GREIGE_STATE_FILE="$run_dir/state.json" \
-		GREIGE_CHECKUPDATES="$REPO_ROOT/scripts/lib/fake-checkupdates" GREIGE_FAKE_UPDATES="$run_dir/updates.txt" \
-		GREIGE_CLIPHIST_DB="$run_dir/cliphist.db" \
+		KIRI_CONFIG_FILE="$run_dir/no-config.json" KIRI_STATE_FILE="$run_dir/state.json" \
+		KIRI_CHECKUPDATES="$REPO_ROOT/scripts/lib/fake-checkupdates" KIRI_FAKE_UPDATES="$run_dir/updates.txt" \
+		KIRI_CLIPHIST_DB="$run_dir/cliphist.db" \
 		XDG_DATA_HOME="$LABWC_GEN_DIR/data" \
 		QS_CONFIG_PATH="$REPO_ROOT/src" \
 		dbus-run-session -- labwc -C "$LABWC_GEN_DIR/config/labwc" \

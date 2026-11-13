@@ -10,7 +10,7 @@ import qs.theme
 // the clipboard itself, so `wl-paste --watch cliphist store` does: wl-paste (wl-clipboard)
 // sees each copy through the compositor's data-control protocol and hands it to cliphist,
 // which keeps the newest clipboard.maxItems entries in its database (~/.cache/cliphist/db;
-// GREIGE_CLIPHIST_DB in development and tests). cliphist skips what password managers mark
+// KIRI_CLIPHIST_DB in development and tests). cliphist skips what password managers mark
 // as sensitive. Picking an entry decodes it back onto the clipboard with wl-copy. The watcher
 // is restarted if it stops, but not in a loop. What was copied is never logged, not even its
 // length; only the watcher's lifecycle is. The list format is in ClipboardModel.js.
@@ -40,7 +40,7 @@ Singleton {
     /// done }]. A var: plain objects.
     property var queue: []
     /// Internal: cliphist's database flag, if a database is set: ["-db-path", path] or [].
-    readonly property list<string> dbArgs: Quickshell.env("GREIGE_CLIPHIST_DB") ? ["-db-path", Quickshell.env("GREIGE_CLIPHIST_DB")] : []
+    readonly property list<string> dbArgs: Quickshell.env("KIRI_CLIPHIST_DB") ? ["-db-path", Quickshell.env("KIRI_CLIPHIST_DB")] : []
 
     /// Reads the history again, as the popup does when it opens.
     function refresh(): void {

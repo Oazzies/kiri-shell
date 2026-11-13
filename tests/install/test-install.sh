@@ -92,7 +92,7 @@ done
 	fail "existing rc.xml wasn't backed up"
 grep -q "^QS_CONFIG_PATH=$fake_home/.local/share/greige/shell$" "$fake_home/.config/labwc/environment" ||
 	fail "environment doesn't point QS_CONFIG_PATH at the installed shell"
-grep -qx 'GREIGE_APP_LAUNCHER=uwsm' "$fake_home/.config/labwc/environment" ||
+grep -qx 'KIRI_APP_LAUNCHER=uwsm' "$fake_home/.config/labwc/environment" ||
 	fail "environment doesn't tell the shell to launch apps through uwsm"
 for app in dolphin lab-sensible-terminal; do
 	grep -q "command=\"uwsm app -t service -- $app\"" "$fake_home/.config/labwc/rc.xml" ||
