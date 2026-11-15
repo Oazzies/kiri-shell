@@ -321,3 +321,8 @@ the figures above.
 
 These 4d figures are lower than the 4d section's (163 vs 197 ms): a different session, after
 a reboot. Compare figures only within one table.
+
+**After the review fixes** (`b70f04a`: the share folder sweep at start, among others), three
+runs: start-up 169, 169 and 171 ms; idle CPU 0.200, 0.250 and 0.250 %; PSS 222, 207 and
+209 MiB. The 222 MiB run is out of line with the other two and with every earlier run, and
+wasn't reproduced; its cause wasn't found. Read as unchanged from `891abb0`.
