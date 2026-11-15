@@ -5,6 +5,9 @@
 # - the desktop draws the wallpaper, the sun and the big clock where the design's layout rule
 #   puts them, and follows the sun settings in the config file live;
 # - the dock's click flow on KWrite: start, minimise, bring back;
+# - the dock's right-click menu, opened by a real right click: it takes Down, Enter and
+#   Escape, closes on a click outside, and gives the keyboard back to KWrite when it closes
+#   (needs python-pywayland; skipped with a warning without it);
 # - the window keybinds: Super+arrows through halves, quarters, maximise and minimise;
 # - a fullscreen window covers the bar, dock and desktop, which come back afterwards
 #   (fullscreen is requested over the window-management protocol, as a game's request would
@@ -51,7 +54,8 @@
 # - the shell log stays free of warnings;
 # - last, Log out quits the shell cleanly and ends the test session's own labwc.
 # Clicks go through the dev-only `test` IPC hooks (src/dev/TestIpc.qml), which call the same
-# service functions a click does, because a headless session has no pointer. Keys go through
+# service functions a click does, because a headless session has no pointer of its own; the
+# dock menu's right clicks are real ones, from scripts/lib/virtual-pointer. Keys go through
 # wtype. Apps run with their own config folders under .dev/, never the user's.
 set -euo pipefail
 
@@ -546,6 +550,62 @@ expect none "Super+Escape closes it" popup
 ipc clickClock "$output"
 ipc clickClock "$output"
 expect none "a second click on the clock closes it" popup
+
+# The dock's right-click menu, opened by a real right click: Qt asks for the popup's grab
+# with that click's serial, and the grab gives the menu the keyboard though the dock takes
+# none. It gives the keyboard back when the menu closes.
+DOCK_BUTTON="$(token dockButtonSize)"
+DOCK_GAP="$(token dockGap)"
+MENU_W="$(token menuWidth)"
+MENU_FILL="$(token popup)"
+pointer() { "$REPO_ROOT/scripts/lib/virtual-pointer" "$@"; }
+# Prints the middle of dock item $1's tile, top to bottom, as Dock.qml lays it out: the list
+# and the night light switch centred down the dock, which starts below the bar; a list too
+# tall for it scrolls and starts at its top. Prints "hidden" if the tile is scrolled away.
+dock_tile_y() {
+	ipc dock | python3 -I -c 'import json,sys
+keys = [i["key"] for i in json.load(sys.stdin)]
+size, gap, top, height = map(int, sys.argv[2:6])
+n, i = len(keys), keys.index(sys.argv[1])
+shown = min(n * size + (n - 1) * gap, height - size - gap)
+y = top + (height - shown - gap - size) / 2 + i * (size + gap) + size / 2
+print(int(y) if (i + 1) * (size + gap) - gap <= shown else "hidden")' \
+		"$1" "$DOCK_BUTTON" "$DOCK_GAP" "$BAR_HEIGHT" "$((OUT_H - BAR_HEIGHT))"
+}
+# Prints "shown" if a menu is drawn right of the dock on output $1, "hidden" if not.
+dock_menu() {
+	shot "$1" dock-menu
+	if [[ "$(png bbox "$shots/dock-menu.png" "$MENU_FILL" $((DOCK_WIDTH + 2)) $((BAR_HEIGHT + 1)) $((DOCK_WIDTH + MENU_W / 2)) $((OUT_H - 1)))" == none ]]; then
+		echo hidden
+	else
+		echo shown
+	fi
+}
+if python3 -I -c 'import pywayland' 2>/dev/null; then
+	kwrite_y="$(dock_tile_y org.kde.kwrite)"
+	[[ "$kwrite_y" != hidden ]] || die "KWrite's dock tile is scrolled out of sight"
+	kwrite_menu() { pointer "$output" $((DOCK_WIDTH / 2)) "$kwrite_y" right; }
+	expect hidden "no menu by the dock to begin with" dock_menu "$output"
+	kwrite_menu
+	expect shown "a right click on KWrite's tile opens its menu" dock_menu "$output"
+	wtype -k Shift_L -s 300 -k Down -k Return
+	expect 2 "Down and Enter choose its first entry, a new KWrite window" kwrites
+	expect hidden "and the menu closes" dock_menu "$output"
+	kwrite_menu
+	expect shown "the menu opens again" dock_menu "$output"
+	wtype -k Shift_L -s 300 -k Escape
+	expect hidden "Escape closes it" dock_menu "$output"
+	ctrl_key q
+	expect 1 "the keyboard is KWrite's again: Ctrl+Q quits the new window" kwrites
+	kwrite_menu
+	expect shown "and once more" dock_menu "$output"
+	pointer "$output" $((OUT_W - 40)) $((OUT_H - 40)) left
+	expect hidden "a click outside closes it" dock_menu "$output"
+	[[ "$(dock_field org.kde.kwrite focused)" == true ]] || ipc click org.kde.kwrite
+	expect true "KWrite has the focus again" dock_field org.kde.kwrite focused
+else
+	warn "SKIPPED: dock menu checks, python-pywayland is missing"
+fi
 
 # Fullscreen closes the calendar, and holds notifications until it ends.
 ipc clickClock "$output"
