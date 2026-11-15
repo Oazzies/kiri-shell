@@ -364,14 +364,19 @@ session's config file (the path is in the shell's first log line):
 ### The screen-share picker (Phase 4e)
 
 The nested session has its own D-Bus and no portal, so in `scripts/dev` the picker is
-driven by its script, from a terminal in the nested session (Super+Return):
-`printf 'WL-1\n' | ~/path/to/repo/portals/kiri-share-picker` (the output names are in
-`wlr-randr`).
+driven by its script, from a terminal in the nested session (Super+Return), with the
+labels xdg-desktop-portal-wlr 0.8.4 writes:
+`printf 'Monitor: WL-1 Test\n' | ~/path/to/repo/portals/kiri-share-picker` (the output
+names are in `wlr-randr`).
 
 - [ ] A card appears centred on each screen named, with the screen's name and size.
-- [ ] Enter shares (the script prints the name), Escape and Cancel decline (it prints
-      nothing). Tab moves between the buttons, with a focus ring.
-- [ ] Clicking Share on another screen's card shares that one.
+- [ ] Enter shares (the script prints the label it was given, `Monitor: WL-1 Test`), Escape
+      and Cancel decline (it prints nothing). Tab moves between the buttons, with a focus
+      ring.
+- [ ] Clicking Share on another screen's card shares that one (by pointer; the keyboard
+      stays with the first card).
+- [ ] With a fullscreen window on the focused screen, the card there takes no keyboard: keys
+      still reach the window.
 - [ ] Ctrl+C on the script takes the cards down.
 - [ ] In the installed session: sharing a screen from Firefox (or OBS, or Discord) shows the
       cards, and the screen chosen is the one shared. Not testable nested; record the

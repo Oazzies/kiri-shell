@@ -321,9 +321,9 @@ design doesn't draw it; it's built from the popup card and the design's buttons.
 | Card | 300 px wide, centred on its screen, popup colour, 1 px border, 10 px radius, 18 px padding | The quick-settings card's padding; a centred card because nothing on the bar opened it |
 | Text | "Share this screen?" (14 px, semibold), then the screen's name and size in device pixels, such as "DP-3 · 2560 × 1440", in soft ink | The name is what the app will show; the size tells two similar monitors apart |
 | Buttons | Cancel (secondary), Share (primary), right-aligned | The design's button pair |
-| Keyboard | The card on the focused window's screen takes the keyboard: Enter shares, Escape cancels, Tab moves between the buttons. The other cards take it when clicked | One keyboard target; the others still work by pointer |
+| Keyboard | The card on the focused window's screen takes the keyboard, like a dialog, until the request ends: Enter shares, Escape cancels, Tab moves between the buttons. The other cards answer to clicks only (labwc keeps the keyboard with the card that holds it). Under a fullscreen window no card takes the keyboard | One keyboard target; the others still work by pointer; a game keeps its keys |
 | Layer | Top, card-sized: the rest of the screen stays visible, and a fullscreen window stays above it | Never cover fullscreen |
 | Motion | Fades and grows in from 0.94 (200 ms), fades out (140 ms) | Popup timing |
-| Answering | Cancel or Escape on any card declines; a new request declines the one still open; an unplugged screen's card goes; no answer within five minutes declines | Nothing is ever shared without a click or key |
+| Answering | Cancel or Escape on any card declines; a new request declines the one still open; an unplugged screen's card goes; no answer within five minutes declines; a shell that restarts declines what the old one was asking | Nothing is ever shared without a click or key |
 
 Sharing single windows isn't offered (backlog B-024).
