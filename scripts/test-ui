@@ -276,6 +276,9 @@ start_headless_session 2 "$run_dir"
 wait_for_shell_ready "$run_dir" 2 20 || die "shell did not start; see ${run_dir#"$REPO_ROOT"/}/qs.log"
 export WAYLAND_DISPLAY
 WAYLAND_DISPLAY="$(<"$run_dir/wayland-display")"
+# The share picker script runs from here, outside the session; it must use the session's
+# pipe folder (start_headless_session), never the real session's.
+export KIRI_RUNTIME_DIR="$run_dir/runtime"
 sleep 1
 
 # Docks and desktops.
@@ -961,12 +964,21 @@ else
 	warn "SKIPPED: tray checks, python-gobject (gi) is missing"
 fi
 
-# The screen-share picker, through the real chooser script xdg-desktop-portal-wlr runs: the
-# screens on stdin, the chosen one on stdout, nothing to decline.
+# The screen-share picker, through the real chooser script xdg-desktop-portal-wlr runs, fed
+# as xdpw 0.8.4 feeds a dmenu chooser: a "Monitor: <name> <description>" label per screen and a
+# "Window: <title> (<id>)" label per window on stdin; the chosen label, exactly, on stdout, or
+# nothing to decline.
+share_label() { printf 'Monitor: %s Test output %s' "$1" "$1"; }
 share_pick() {
-	local out="$1"
+	local out="$1" name
 	shift
-	printf '%s\n' "$@" | QS_CONFIG_PATH="$REPO_ROOT/src" timeout 60 "$REPO_ROOT/portals/kiri-share-picker" >"$run_dir/$out" 2>>"$run_dir/share.err"
+	{
+		for name in "$@"; do
+			share_label "$name"
+			echo
+		done
+		echo "Window: KWrite (test-window-1)"
+	} | QS_CONFIG_PATH="$REPO_ROOT/src" timeout 60 "$REPO_ROOT/portals/kiri-share-picker" >"$run_dir/$out" 2>>"$run_dir/share.err"
 }
 share_said() { cat "$run_dir/$1" 2>/dev/null; }
 share_pick share1.out HEADLESS-1 HEADLESS-2 &
@@ -979,7 +991,7 @@ sleep 0.5
 shot HEADLESS-1 share-card
 wtype -k Shift_L -s 300 -k Return
 wait "$share_job" || true
-expect "$key_screen" "Enter shares the screen whose card has the keyboard" share_said share1.out
+expect "$(share_label "$key_screen")" "Enter shares the screen whose card has the keyboard, printing its label" share_said share1.out
 expect false "and the cards close" hook_field loaded share
 share_pick share2.out HEADLESS-1 HEADLESS-2 &
 share_job=$!
@@ -994,6 +1006,7 @@ expect true "a request for one screen" hook_field pending share
 wtype -k Shift_L -s 300 -k Tab -k Return
 wait "$share_job" || true
 expect "" "Tab reaches Cancel, which declines" share_said share3.out
+# xdpw waits for the script before it takes another request, but the shell copes if two come.
 share_pick share4.out HEADLESS-1 &
 first_job=$!
 expect true "a request" hook_field pending share
@@ -1004,21 +1017,49 @@ expect "" "a second request declines the first" share_said share4.out
 expect '["HEADLESS-2"]' "and asks about its own screens" hook_field offered share
 wtype -k Shift_L -s 300 -k Return
 wait "$share_job" || true
-expect HEADLESS-2 "which can be shared" share_said share5.out
-# The portal ending a request stops the script with a signal; the shell takes the cards down.
-QS_CONFIG_PATH="$REPO_ROOT/src" "$REPO_ROOT/portals/kiri-share-picker" < <(printf 'HEADLESS-1\n') >"$run_dir/share8.out" 2>>"$run_dir/share.err" &
+expect "$(share_label HEADLESS-2)" "which can be shared" share_said share5.out
+# Under a fullscreen window the card takes no keyboard: the window (a game, say) keeps it.
+kwrite_screen="$(ipc windows | python3 -I -c 'import json,sys; print(next((w["screen"] for w in json.load(sys.stdin) if w["appId"] == "org.kde.kwrite"), ""))')"
+if [[ -n "$kwrite_screen" ]]; then
+	ipc setFullscreen org.kde.kwrite true
+	expect true "KWrite goes fullscreen for the next request" window_field org.kde.kwrite fullscreen
+	# The script itself in the background, not share_pick's subshell, so the signal reaches it.
+	QS_CONFIG_PATH="$REPO_ROOT/src" "$REPO_ROOT/portals/kiri-share-picker" < <(share_label "$kwrite_screen") >"$run_dir/share10.out" 2>>"$run_dir/share.err" &
+	share_job=$!
+	expect true "a request for the fullscreen window's screen" hook_field pending share
+	wtype -k Shift_L -s 300 -k Escape
+	sleep 1
+	expect true "its card doesn't take the keys: Escape doesn't decline it" hook_field pending share
+	kill -TERM "$share_job"
+	wait "$share_job" || true
+	expect false "and stopping the script takes it down" hook_field loaded share
+	ipc setFullscreen org.kde.kwrite false
+	expect false "KWrite leaves fullscreen" window_field org.kde.kwrite fullscreen
+else
+	fail "KWrite's window is gone before the fullscreen share check"
+fi
+# A signal (the session ending) stops the script; the shell takes the cards down.
+QS_CONFIG_PATH="$REPO_ROOT/src" "$REPO_ROOT/portals/kiri-share-picker" < <(share_label HEADLESS-1) >"$run_dir/share8.out" 2>>"$run_dir/share.err" &
 share_job=$!
 expect true "a request" hook_field pending share
 kill -TERM "$share_job"
 wait "$share_job" || true
 expect false "stopping the picker script withdraws it" hook_field loaded share
 expect "" "and nothing is shared" share_said share8.out
+if compgen -G "$KIRI_RUNTIME_DIR/share.*" >/dev/null; then
+	fail "and its pipe and answer file are gone"
+else
+	pass "and its pipe and answer file are gone"
+fi
+started=$SECONDS
 share_pick share6.out NOT-A-SCREEN
-expect "" "a request offering no known screen is declined at once" share_said share6.out
-QS_CONFIG_PATH="$REPO_ROOT/src" qs ipc call share pick HEADLESS-1 "$run_dir/not-a-pipe" >/dev/null 2>&1 || true
-expect false "an answer path outside the runtime folder is refused" hook_field pending share
+expect "" "a request offering no known screen is declined" share_said share6.out
+if ((SECONDS - started < 5)); then pass "at once"; else fail "at once (took $((SECONDS - started)) s)"; fi
+expect declined "an answer path outside the runtime folder is refused" \
+	env QS_CONFIG_PATH="$REPO_ROOT/src" qs ipc call share pick HEADLESS-1 "$run_dir/not-a-pipe"
+expect false "with no request opened" hook_field pending share
 if [[ -e "$run_dir/not-a-pipe" ]]; then fail "and nothing is written there"; else pass "and nothing is written there"; fi
-if printf 'HEADLESS-1\n' | QS_CONFIG_PATH="$run_dir/no-shell" timeout 10 "$REPO_ROOT/portals/kiri-share-picker" >"$run_dir/share7.out" 2>/dev/null; then
+if share_label HEADLESS-1 | QS_CONFIG_PATH="$run_dir/no-shell" timeout 10 "$REPO_ROOT/portals/kiri-share-picker" >"$run_dir/share7.out" 2>/dev/null; then
 	fail "the picker script fails when there's no shell to ask"
 else
 	expect "" "the picker script shares nothing when there's no shell to ask" share_said share7.out
@@ -1064,10 +1105,24 @@ fi
 
 # The state file: Do Not Disturb is written to it and read back after a reload, which starts
 # every service again. Last, because a reload recreates the bars the hot-plug checks count.
+# A share request waiting through the reload is declined by the new shell, whose cards are
+# gone, so the portal isn't held for the script's five minutes.
 ipc setDoNotDisturb true
 expect true "Do Not Disturb is written to the state file" state_field doNotDisturb
+share_pick share9.out HEADLESS-1 &
+share_job=$!
+expect true "a share request waits" hook_field pending share
+started=$SECONDS
 ipc reload
 expect True "and comes back on after a reload" notes doNotDisturb
+wait "$share_job" || true
+if ((SECONDS - started < 15)); then
+	pass "the reloaded shell declines the waiting share request"
+else
+	fail "the reloaded shell declines the waiting share request (the script waited $((SECONDS - started)) s)"
+fi
+expect "" "and nothing is shared" share_said share9.out
+expect false "with no cards left" hook_field loaded share
 ipc setDoNotDisturb false
 expect false "turning it off is written too" state_field doNotDisturb
 
