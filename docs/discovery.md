@@ -129,7 +129,7 @@ Tooling facts:
   import Quickshell, and `qmltestrunner` runs it. Confirmed from source and the package
   file list.
 - **Logs go to stdout**, plus log files in the instance's runtime directory. Quickshell
-  installs its own message handler, and `QT_LOGGING_RULES` applies to our `greige.*`
+  installs its own message handler, and `QT_LOGGING_RULES` applies to our `kiri.*`
   categories. Confirmed from source (`src/core/logging.cpp`). The QML `LoggingCategory`
   type comes from QtQml and is **inferred** to work inside `qs`. Step 7 tests it.
 - **Log format:** `<LEVEL> <category>: <message>`, where the level is ` DEBUG`, `  INFO`,
@@ -180,7 +180,7 @@ Sources: <https://github.com/Vladimir-csp/uwsm> (README) and `uwsm-plugins/labwc
 | gnome-keyring would clash with KWallet | Both claim `org.freedesktop.secrets`; this could break secrets in the Plasma fallback | **Decided:** use KWallet in both sessions (ADR 0005). Portal `Secret=kwallet`. |
 | Tearing, VRR, HDR and direct scanout can't be tested nested | The game-safety settings can only be checked in a real session on NVIDIA | Configure in Phase 1. Test once in a real session after Phase 1, only with the owner's go and with TTY recovery documented first. |
 | HDR needs labwc's Vulkan renderer | Unproven on NVIDIA; could destabilise the session | `<hdr>` off by default. An optional experiment later. |
-| Plasma's notification service is D-Bus activatable | In a Greige session, a notification sent before the shell starts could start Plasma's daemon | **Resolved in Phase 1 (§7):** the activation file only runs `plasma_waitforname`, which starts nothing. No shadowing needed. |
+| Plasma's notification service is D-Bus activatable | In a Kiri session, a notification sent before the shell starts could start Plasma's daemon | **Resolved in Phase 1 (§7):** the activation file only runs `plasma_waitforname`, which starts nothing. No shadowing needed. |
 | Quickshell has no clipboard history | The clipboard button needs an external tool | `wl-clipboard` + `cliphist` (optional package, Phase 4) |
 | Night light | Needs a gamma client | `wlsunset` or `gammastep` (optional, owner picks in Phase 4) |
 | Display configuration button | Needs an output-management client | `wlr-randr` (optional, Phase 4) |
@@ -208,7 +208,7 @@ Sources: <https://github.com/Vladimir-csp/uwsm> (README) and `uwsm-plugins/labwc
 | Brightness slider | external DP monitors | Hidden unless a backend exists (decision above) |
 | Night light tile / dock "Night mode" | needs a gamma tool | Greyed out until the optional tool is installed |
 | "Update now" (notification) | the shell never runs root commands | Opens a terminal running `sudo pacman -Syu`, so the user types their password there |
-| Theme radio "Greige / Dusk / Auto" (Controls) | Dusk and Auto aren't designed | Only Greige for now; the others go in the backlog |
+| Theme radio "Kiri / Dusk / Auto" (Controls) | Dusk and Auto aren't designed | Only Kiri for now; the others go in the backlog |
 | Layouts drawn at 1920×1080 | the owner's screens are ≈2649×1490 and 2560×1440 logical | Phase 3 proposes a scaling rule (for example, sun and clock positioned relative to screen size) for approval |
 | KWin effect notes (Motion) | apply to KDE, not labwc | Not applicable |
 | Design export runtime | pages reference `./support.js`, which isn't in the export, so they don't open in a browser | Values are read from the HTML source. A fresh export with its runtime is only needed for viewing. |
@@ -265,7 +265,7 @@ without the owner asking. The options:
    ```
    NoExtract = usr/share/wayland-sessions/labwc.desktop
    ```
-   The line keeps upgrades from bringing the entry back. A proper Greige session entry is
+   The line keeps upgrades from bringing the entry back. A proper Kiri session entry is
    added later through uwsm, when the owner asks for it.
 2. **Accept the entry.** Install normally; the owner explicitly allows the plain "labwc"
    entry.
@@ -307,10 +307,10 @@ What building the session and the window theme turned up, beyond §2:
 | **labwc font sizes are in points, not pixels** | labwc-config(5) says pixels, but `src/common/font.c` passes the size to `pango_font_description_set_size(size * PANGO_SCALE)`, which is points. A size of 13 gave a 43 px title bar instead of 38. **Only whole points:** `src/config/rcxml.c` reads the size with `atoi()` into an `int`, so 9.75 is silently cut to 9. | `scripts/gen-labwc` derives `fontSize*Pt` = px × 72 / 96 from each font token, rounded to the nearest whole point: the design's 13 px becomes 10 pt, which is 13.3 px. Checked on screen: the title text is 10/9 as wide as the truncated 9 pt version. Worth reporting upstream as a man page fix. |
 | **Privileged protocols are open by default** | labwc restricts layer-shell, foreign-toplevel, session-lock, data-control and the rest only when `rc.xml` has a `<privilegedInterfaces>` block. Without one, every non-sandboxed client gets them. | Nothing to configure. If a block is ever added, the shell's protocols must be listed in it. |
 | **Plasma's notification activation file starts nothing** | `org.kde.plasma.Notifications.service` runs only `plasma_waitforname`. | No shadow file needed (§3). |
-| **GTK apps draw their own title bars** | GTK 3/4 apps use client-side decorations, so the Greige window theme only shows on Qt and X11 apps (and on GTK apps that ask for server-side decorations). | The GTK theme (Phase 7) styles their header bars to match. |
+| **GTK apps draw their own title bars** | GTK 3/4 apps use client-side decorations, so the Kiri window theme only shows on Qt and X11 apps (and on GTK apps that ask for server-side decorations). | The GTK theme (Phase 7) styles their header bars to match. |
 | **No line under the title bar** | `Window.dc.html` draws a 1 px line between title bar and content. labwc has no theme key for it. | Not drawn; recorded in `design-notes.md`. |
 | **The app icon sits a little further in** | labwc centres the app icon in a button-sized (20 px) slot, so it starts a few pixels further from the left edge than the design's 14 px icon at 12 px. | Accepted; no labwc option changes it. |
 | **`qs ipc` only sees instances on its own Wayland display** | Looking an instance up by config path filters by `WAYLAND_DISPLAY` (`--any-display` turns that off). A call from outside the session finds nothing. | labwc keybinds run inside the session, so they match. `scripts/smoke` sets the session's display for its IPC check. |
-| **XDG autostart entries in a uwsm session** | uwsm runs `/etc/xdg/autostart` through systemd's generator. Under labwc, `kdeconnectd`, `arch-update-tray`, the limine notifiers and `xdg-user-dirs` start. The KDE polkit agent (`OnlyShowIn=KDE`) and `pam_kwallet_init` (`X-systemd-skip`) don't. | `greige-session.target` pulls in Plasma's polkit and KWallet units directly (ADR 0006). |
+| **XDG autostart entries in a uwsm session** | uwsm runs `/etc/xdg/autostart` through systemd's generator. Under labwc, `kdeconnectd`, `arch-update-tray`, the limine notifiers and `xdg-user-dirs` start. The KDE polkit agent (`OnlyShowIn=KDE`) and `pam_kwallet_init` (`X-systemd-skip`) don't. | `kiri-session.target` pulls in Plasma's polkit and KWallet units directly (ADR 0006). |
 | **`uwsm check may-start` guards against a running Plasma** | It fails while a compositor or `graphical-session*` target is active, which is exactly the shared-manager case. | Step 3 of the real-session procedure (`recovery.md`). |
 | **A Super tap can follow a mouse action** | The Super key's bind fires on release unless another key, or a mouse binding, ran in between: `actions_run()` cancels pending release binds (`src/action.c`, `src/input/keyboard.c` in 0.20.3). labwc's default Super+Left and Super+Right click and drag on a window are mouse bindings, so they cancel it. Super with a scroll, a middle click, or a click on the desktop or bar has no binding, so releasing Super afterwards still opens the launcher. Source reading only; `wtype` can't send mouse input. | Accepted for now; backlog B-012 revisits it when the launcher exists (Phase 5). |

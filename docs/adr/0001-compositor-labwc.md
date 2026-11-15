@@ -5,9 +5,9 @@
 
 ## Context
 
-Greige is a desktop shell, meaning the panels, dock, launcher and popups. The compositor is
+Kiri is a desktop shell, meaning the panels, dock, launcher and popups. The compositor is
 the program that owns the screen and the windows. On Wayland a shell can only do what the
-compositor lets it do through protocols. Greige needs four things from the compositor:
+compositor lets it do through protocols. Kiri needs four things from the compositor:
 
 - **Floating windows like on Windows.** Windows overlap freely, with no tiling and no
   scrolling.

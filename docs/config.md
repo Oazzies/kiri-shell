@@ -1,12 +1,12 @@
 # Configuration
 
-User settings live in `$XDG_CONFIG_HOME/greige/config.json`, which by default is
-`~/.config/greige/config.json` (see [ADR 0004](adr/0004-config-and-state-locations.md)).
+User settings live in `$XDG_CONFIG_HOME/kiri-shell/config.json`, which by default is
+`~/.config/kiri-shell/config.json` (see [ADR 0004](adr/0004-config-and-state-locations.md)).
 
 - **The file is optional.** The shell runs with defaults when it's missing.
 - **The shell never writes this file.**
 - **Changes apply live.** The file is watched and reloaded when it's saved, replaced,
-  deleted or created. There's one exception: if the `greige/` folder itself doesn't exist
+  deleted or created. There's one exception: if the `kiri-shell/` folder itself doesn't exist
   when the shell starts, creating it and the file later isn't noticed until the shell
   restarts, because Quickshell can't watch a missing folder. `scripts/install` creates the
   empty folder, so this only affects a folder deleted after the install.
@@ -16,7 +16,7 @@ User settings live in `$XDG_CONFIG_HOME/greige/config.json`, which by default is
 - **The `version` field says which schema the file follows.** Older versions are migrated in
   memory on load. A newer version than the shell knows is read as best it can: known keys are
   used, and the rest are logged and ignored.
-- **`GREIGE_CONFIG_FILE`** overrides the path. Development uses it.
+- **`KIRI_CONFIG_FILE`** overrides the path. Development uses it.
 
 ## Schema, version 1
 
@@ -81,7 +81,7 @@ Each `dock.pinned` entry:
 - **`app`** is a desktop entry ID: the file name of the app's `.desktop` file without
   `.desktop`, such as `firefox` or `org.kde.kate`. A trailing `.desktop` is accepted. The
   files live in `/usr/share/applications` and `~/.local/share/applications`.
-- **`icon`** is optional: the name of one of Greige's own icons. The app icons are
+- **`icon`** is optional: the name of one of Kiri's own icons. The app icons are
   `settings`, `monitor`, `mixer`, `games`, `files`, `terminal`, `notes`, `browser`, `code`,
   `music`, `screenshot`, `night` and `app`. Any other name in `src/theme/IconData.js` is
   accepted too, but those are the bar's small glyphs. Left out, the dock shows the app's icon
@@ -105,7 +105,7 @@ A key the schema doesn't know is logged and ignored, so typos show up in the log
 - `src/config/ConfigSchema.js` is pure and unit tested (`tests/qml/tst_ConfigSchema.qml`).
   It holds the defaults, validation and migrations (`MIGRATIONS[n]` turns version *n*
   into *n + 1*).
-- `src/services/Config.qml` reads the file and logs under `greige.services.config`.
+- `src/services/Config.qml` reads the file and logs under `kiri.services.config`.
 
 ## Changing the format
 

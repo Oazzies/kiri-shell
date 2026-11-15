@@ -1,4 +1,4 @@
-# ADR 0006: how the Greige session starts its parts
+# ADR 0006: how the Kiri session starts its parts
 
 - Status: accepted (Phase 1 plan, approved 2026-12-06)
 - Date: 2026-12-06
@@ -17,7 +17,7 @@ need starting:
 
 None of them may ever start inside the owner's Plasma session.
 
-The constraint that shapes everything: **Plasma and Greige share one systemd user manager**
+The constraint that shapes everything: **Plasma and Kiri share one systemd user manager**
 (one per user, not one per session). Plasma also reaches `graphical-session.target`. A unit
 installed with `WantedBy=graphical-session.target` would therefore start the next time Plasma
 logs in, and the shell would draw a second bar over Plasma's.
@@ -42,19 +42,19 @@ Checked on this machine (uwsm 0.27.3, labwc 0.20.3, Plasma 6):
 
 ## Decision
 
-- **`greige-session.target`** groups Greige's parts. Nothing enables it. labwc's `autostart`
+- **`kiri-session.target`** groups Kiri's parts. Nothing enables it. labwc's `autostart`
   file, which is installed only into the real labwc config, starts it with
-  `systemctl --user --no-block start greige-session.target`, and labwc's `shutdown` file
+  `systemctl --user --no-block start kiri-session.target`, and labwc's `shutdown` file
   stops it. labwc runs these files only in a labwc session, so Plasma never starts the
   target.
 - The target has `BindsTo=graphical-session.target` and `After=graphical-session.target`, so
   it stops when uwsm ends the session. It `Wants=`:
-  - `greige-shell.service`;
+  - `kiri-shell.service`;
   - `plasma-polkit-agent.service`;
   - `plasma-kwallet-pam.service`.
 
   Plasma's units are reused as installed and never edited.
-- **`greige-shell.service`** runs `qs -p ~/.local/share/greige/shell`:
+- **`kiri-shell.service`** runs `qs -p ~/.local/share/kiri-shell/shell`:
   - `Restart=on-failure`, logging to the journal;
   - `PartOf=` both targets;
   - `Requisite=graphical-session.target`;
@@ -66,7 +66,7 @@ Checked on this machine (uwsm 0.27.3, labwc 0.20.3, Plasma 6):
   - `kwallet` for Secret;
   - Inhibit disabled.
 
-  Screen sharing picks its output through a zenity list until Greige has its own picker
+  Screen sharing picks its output through a zenity list until Kiri has its own picker
   (backlog B-010).
 - **`~/.config/labwc/environment`** sets `QS_CONFIG_PATH` to the installed shell. labwc gives
   it to keybind commands, so `qs ipc call launcher toggle` finds the right instance, and
@@ -76,16 +76,16 @@ Checked on this machine (uwsm 0.27.3, labwc 0.20.3, Plasma 6):
 
 ## Consequences
 
-- **Plasma never starts a Greige unit.** Nothing is enabled, and the only thing that starts
+- **Plasma never starts a Kiri unit.** Nothing is enabled, and the only thing that starts
   the target is a labwc session.
-- **Never start `greige-session.target` by hand outside a Greige session.** `BindsTo=` pulls
+- **Never start `kiri-session.target` by hand outside a Kiri session.** `BindsTo=` pulls
   `graphical-session.target` in, so starting it from a TTY or from Plasma would activate a
   graphical session with no compositor, and confuse the next real one. `Requisite=` would
   avoid the pull, but it fails if `graphical-session.target` isn't yet active. labwc's
   autostart can run before uwsm declares the session reached, and that timing can only be
   checked in a real session. Revisit after the real-session test.
-- **Greige and Plasma must not run at the same time.** Because they share a user manager,
-  starting Greige from a TTY while Plasma is logged in would stop or confuse
+- **Kiri and Plasma must not run at the same time.** Because they share a user manager,
+  starting Kiri from a TTY while Plasma is logged in would stop or confuse
   `graphical-session.target` for both. `docs/recovery.md` says to log out of Plasma first.
 - **A TTY login doesn't unlock KWallet by itself.** `pam_kwallet5` is only in the Plasma
   Login Manager's PAM stack, so the first app that needs a secret asks for the wallet
@@ -106,7 +106,7 @@ Checked on this machine (uwsm 0.27.3, labwc 0.20.3, Plasma 6):
   revisited after the real-session test.
 - **Starting everything from labwc's `autostart` directly:** no supervision, no restart on
   crash, no per-unit journal. This is what ADR 0003 rejected.
-- **Copying Plasma's polkit and KWallet units under Greige names:** duplicates files that
+- **Copying Plasma's polkit and KWallet units under Kiri names:** duplicates files that
   Plasma's packages keep up to date. `Wants=` on the originals needs no copy.
 
 ## Amendment (Phase 2): apps in their own units
@@ -115,7 +115,7 @@ The consequence "Apps aren't sorted into scopes" no longer holds. Since the dock
 apps, a shell restart would otherwise take down every app it started, because they would
 share the shell service's unit.
 
-- The installed `~/.config/labwc/environment` sets `GREIGE_APP_LAUNCHER=uwsm`. The shell
+- The installed `~/.config/labwc/environment` sets `KIRI_APP_LAUNCHER=uwsm`. The shell
   (`src/services/Apps.qml`) then starts apps with `uwsm app -t service -a <app> -- <id>.desktop`
   (or an action's command), and logs a non-zero exit with uwsm's error output.
 - The installed `rc.xml` puts `uwsm app -t service -- ` before keybind commands (Super+E,

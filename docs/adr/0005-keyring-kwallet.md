@@ -19,12 +19,12 @@ depend on start order and activation files, and secrets could break in Plasma.
 
 ## Decision
 
-Use **KWallet** (`ksecretd`) as the secret service in the Greige session too. Install no
+Use **KWallet** (`ksecretd`) as the secret service in the Kiri session too. Install no
 gnome-keyring.
 
-- The Greige portal config (Phase 1) routes `org.freedesktop.impl.portal.Secret` to
+- The Kiri portal config (Phase 1) routes `org.freedesktop.impl.portal.Secret` to
   `kwallet`.
-- The Phase 1 session setup makes sure `ksecretd` is available in the Greige session through
+- The Phase 1 session setup makes sure `ksecretd` is available in the Kiri session through
   D-Bus activation, and that `kwallet-pam` unlocks it at login. Both get checked in the real
   session, with the owner's go.
 

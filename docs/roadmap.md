@@ -1,6 +1,6 @@
 # Roadmap
 
-Greige is built one phase at a time. Each phase goes through the same steps:
+Kiri is built one phase at a time. Each phase goes through the same steps:
 
 1. Plan it.
 2. Get the owner's approval.
@@ -39,7 +39,7 @@ everything else builds on.
 - `scripts/smoke` passes.
 - The minimal shell has these pieces:
   - A tokens singleton holding the design's values.
-  - `greige.*` logging categories.
+  - `kiri.*` logging categories.
   - A config loader with defaults, validation and migration, covered by unit tests.
   - An empty top bar in the panel colour and the right height on every monitor.
 - The baseline idle CPU, RSS and startup time, and how they were measured, are in
@@ -71,7 +71,7 @@ supporting service started by a systemd user session.
 - Portals:
   - `wlr` handles screencast and screenshot, `gtk` handles file pickers.
   - Secret goes to `kwallet` (see ADR 0005).
-  - Notifications are handled by the Greige notification server.
+  - Notifications are handled by the Kiri notification server.
   - Plasma's D-Bus-activatable notification service can't start in this session.
 - A polkit agent, the KWallet secret service and the uwsm environment are all in place.
 - A systemd user unit for the shell with restart-on-failure, logging to the journal.

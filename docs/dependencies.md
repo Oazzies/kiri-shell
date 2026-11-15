@@ -1,6 +1,6 @@
 # Dependencies
 
-These are the pinned versions Greige is developed and tested against. Upgrading any of them
+These are the pinned versions Kiri is developed and tested against. Upgrading any of them
 is its own task with its own commit. Check the upstream changelog, re-run `scripts/check`,
 `scripts/smoke` and `scripts/measure`, then update this table.
 
@@ -43,19 +43,19 @@ The full package list, with reasons, is in [discovery.md](discovery.md) §5.
 
 ## Used but not pinned (Phase 1)
 
-These are already installed. Greige relies on their behaviour without depending on an exact
+These are already installed. Kiri relies on their behaviour without depending on an exact
 version. Breakage would show up in `scripts/check`, the smoke test or the real-session test.
 
-| Package | Installed | What Greige uses |
+| Package | Installed | What Kiri uses |
 |---|---|---|
 | libxml2 | 2.15.4-1.1 | `xmllint` in `scripts/check`, to validate the generated labwc XML and SVG files |
 | systemd | (system) | `systemd-analyze verify` in `scripts/check`; the user units |
 | xdg-desktop-portal | 1.22.1-2.1 | Reads `labwc-portals.conf` (portals.conf(5)) |
 | xdg-desktop-portal-wlr | 0.8.4-1.1 | ScreenCast and Screenshot; reads `xdg-desktop-portal-wlr/labwc` |
 | xdg-desktop-portal-gtk | 1.15.3-2.1 | Default portal backend (file chooser and the rest) |
-| zenity | 4.2.2-1.2 | No longer used: the screen-share picker is Greige's own since Phase 4e (`portals/greige-share-picker`). It can stay installed; nothing needs it |
-| polkit-kde-agent | 6.8.4-1.1 | `plasma-polkit-agent.service`, pulled in by `greige-session.target` |
-| kwallet-pam | 6.8.4-1.1 | `plasma-kwallet-pam.service`, pulled in by `greige-session.target` |
+| zenity | 4.2.2-1.2 | No longer used: the screen-share picker is Kiri's own since Phase 4e (`portals/kiri-share-picker`). It can stay installed; nothing needs it |
+| polkit-kde-agent | 6.8.4-1.1 | `plasma-polkit-agent.service`, pulled in by `kiri-session.target` |
+| kwallet-pam | 6.8.4-1.1 | `plasma-kwallet-pam.service`, pulled in by `kiri-session.target` |
 | dolphin | 26.08.3-1.1 | Super+E |
 | wtype | 0.4-2.2 | Sends keys into the headless session for `scripts/smoke` and `scripts/test-ui` |
 | grim | 1.5.0-2.1 | Screenshots in `scripts/smoke --screenshot` and `scripts/test-ui` |
@@ -69,7 +69,7 @@ version. Breakage would show up in `scripts/check`, the smoke test or the real-s
 Quick settings and the volume pill talk to these system services. Each is optional: without
 it, its part of quick settings hides and the shell logs one line (see `docs/design-notes.md`).
 
-| Package | Installed | What Greige uses |
+| Package | Installed | What Kiri uses |
 |---|---|---|
 | pipewire, wireplumber | 1.6.12-1, 0.5.19-1.1 | The sound output, through Quickshell's PipeWire service; `wpctl` for the volume keys (labwc) and in `scripts/test-ui` |
 | networkmanager | 1.58.1-3 | The network tile and bar icon, through Quickshell's NetworkManager backend; `nmcli` in `scripts/test-ui` |
@@ -81,7 +81,7 @@ it, its part of quick settings hides and the shell logs one line (see `docs/desi
 
 ## Used but not pinned (Phase 4c)
 
-| Package | Installed | What Greige uses |
+| Package | Installed | What Kiri uses |
 |---|---|---|
 | wl-clipboard | 2.3.0-1.1 | `wl-paste --watch` to see each copy, `wl-copy` to put an entry back. Also in `scripts/test-ui` |
 | cliphist | 0.7.0-2.1 | Stores the clipboard history (`store`, `list`, `decode`, `delete`, `wipe`, `-db-path`, `-max-items`) |

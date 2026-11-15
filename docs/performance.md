@@ -11,7 +11,7 @@ on a private D-Bus bus, with no user config. Every phase measures under the same
 
 | Metric | How |
 |---|---|
-| Start-up | Time from just before `qs` is executed (`scripts/lib/session.sh`) to its `greige.shell: started` log line (`qs --log-times`, millisecond resolution). Median of 10 fresh runs. |
+| Start-up | Time from just before `qs` is executed (`scripts/lib/session.sh`) to its `kiri.shell: started` log line (`qs --log-times`, millisecond resolution). Median of 10 fresh runs. |
 | Idle CPU | `utime + stime` of the `qs` process from `/proc/PID/stat`, over 60 s, starting 10 s after start-up. Resolution: 1 clock tick (10 ms), so "0" means under 10 ms per minute. |
 | Wake-ups | Voluntary plus involuntary context switches per second, summed over **all threads** of `qs` (`/proc/PID/task/*/status`; the process-level file counts only the main thread), over the same window. Threads that start or exit during the window are skipped. This is a proxy for timers and polling. |
 | Memory | `VmRSS` (`/proc/PID/status`) and `Pss` (`/proc/PID/smaps_rollup`) at the end of the idle window. PSS shares shared libraries fairly between processes, so it's the better number to compare. RSS counts the NVIDIA GL libraries in full. |
@@ -45,7 +45,7 @@ each output.
   requires. Later phases must keep idle CPU at about 0 %. A clock ticking each minute will
   show up as a small, explainable number of wake-ups.
 - Most of the memory is a fixed cost: Qt Quick, the scene graph and NVIDIA's EGL driver
-  libraries, not Greige's code. Later phases report the change against 109 MiB PSS.
+  libraries, not Kiri's code. Later phases report the change against 109 MiB PSS.
 - Run-to-run noise seen so far: start-up ±5 ms on the median, PSS ±2 MiB. Idle CPU sometimes
   reads one clock tick (10 ms per 60 s), with no wake-ups. Repeat runs read 0, so this is the
   limit of the method's resolution.
@@ -227,9 +227,9 @@ A probe that touches one service at a time puts all of the D-Bus ones on Network
 `gdbus monitor` shows why: NetworkManager broadcasts the wired device's traffic counters
 (`Device.Statistics`) every 500 ms, and Quickshell's backend receives every property change
 on its devices. Quickshell never sets that rate (no `RefreshRateMs` in its binary). It was
-500 ms with no Greige running, so another client set it: almost certainly Plasma's network
+500 ms with no Kiri running, so another client set it: almost certainly Plasma's network
 monitor in the session the tests run inside (a guess: Plasma wasn't stopped to confirm). In
-the real Greige session, without Plasma, the rate should be NetworkManager's default (off).
+the real Kiri session, without Plasma, the rate should be NetworkManager's default (off).
 To check there: `busctl --system get-property org.freedesktop.NetworkManager
 /org/freedesktop/NetworkManager/Devices/2 org.freedesktop.NetworkManager.Device.Statistics
 RefreshRateMs`. CPU is unchanged.

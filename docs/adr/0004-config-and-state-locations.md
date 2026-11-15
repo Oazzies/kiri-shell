@@ -28,16 +28,16 @@ The XDG Base Directory spec defines where each kind belongs.
 
 | What | Where | Written by |
 |---|---|---|
-| Shell code | the repo's `src/` in development; `/usr/share/greige/` when packaged; run with `qs -p <dir>` | the developer or the package |
-| User settings | `$XDG_CONFIG_HOME/greige/config.json` (default `~/.config/greige/config.json`) | the user; the shell only reads it |
-| Persistent state | `$XDG_STATE_HOME/greige/` (default `~/.local/state/greige/`) | the shell |
-| Caches | `$XDG_CACHE_HOME/greige/` (default `~/.cache/greige/`) | the shell; safe to delete |
+| Shell code | the repo's `src/` in development; `/usr/share/kiri-shell/` when packaged; run with `qs -p <dir>` | the developer or the package |
+| User settings | `$XDG_CONFIG_HOME/kiri-shell/config.json` (default `~/.config/kiri-shell/config.json`) | the user; the shell only reads it |
+| Persistent state | `$XDG_STATE_HOME/kiri-shell/` (default `~/.local/state/kiri-shell/`) | the shell |
+| Caches | `$XDG_CACHE_HOME/kiri-shell/` (default `~/.cache/kiri-shell/`) | the shell; safe to delete |
 | labwc config | the repo's `labwc/`; installed to `$XDG_CONFIG_HOME/labwc/` | only the install script, when the owner asks for an install |
 | systemd user units | the repo's `systemd/`; installed to `$XDG_CONFIG_HOME/systemd/user/` (later `/usr/lib/systemd/user/` when packaged) | the install script or the package |
 
 There are two development overrides:
 
-- **`GREIGE_CONFIG_FILE`** points the shell at another config file, so a test config never
+- **`KIRI_CONFIG_FILE`** points the shell at another config file, so a test config never
   touches `~/.config`.
 - The nested dev session uses the repo's labwc config through `labwc -C ./labwc`.
 
@@ -63,7 +63,7 @@ The config rules are:
 
 ## Alternatives rejected
 
-- **`~/.config/quickshell/greige/` for code (Quickshell's `qs -c greige` convention):** this
+- **`~/.config/quickshell/kiri/` for code (Quickshell's `qs -c kiri` convention):** this
   mixes code with user config and doesn't fit a system package.
 - **Settings inside the shell directory:** packaged files are read-only, and settings would be
   lost on upgrade.
@@ -77,12 +77,12 @@ case, an install for one user, with no root and no package:
 
 | What | Installed to | Why |
 |---|---|---|
-| Shell code | `~/.local/share/greige/shell/`, a copy of the tracked files in `src/` | A snapshot, not the repo, so a half-edited file can't break the real session. `greige-shell.service` runs `qs -p %h/.local/share/greige/shell`, so `XDG_DATA_HOME` must be the default; the script refuses otherwise. |
-| labwc window theme | `~/.local/share/themes/Greige/labwc/` | labwc looks for themes only in `$XDG_DATA_HOME/themes`, `~/.themes` and `/usr/share/themes`. |
+| Shell code | `~/.local/share/kiri-shell/shell/`, a copy of the tracked files in `src/` | A snapshot, not the repo, so a half-edited file can't break the real session. `kiri-shell.service` runs `qs -p %h/.local/share/kiri-shell/shell`, so `XDG_DATA_HOME` must be the default; the script refuses otherwise. |
+| labwc window theme | `~/.local/share/themes/Kiri/labwc/` | labwc looks for themes only in `$XDG_DATA_HOME/themes`, `~/.themes` and `/usr/share/themes`. |
 | labwc config | `~/.config/labwc/`: `rc.xml`, `autostart`, `shutdown`, `environment` | As above. `autostart` and `shutdown` exist only in the installed config (ADR 0006). |
 | Portal config | `~/.config/xdg-desktop-portal/labwc-portals.conf`, `~/.config/xdg-desktop-portal-wlr/labwc` | Read only when `XDG_CURRENT_DESKTOP` contains `labwc`. |
 | systemd user units | `~/.config/systemd/user/` | As above. Nothing is enabled. |
-| Install manifest | `~/.local/state/greige/install-manifest` | Lists every file written and every file backed up, so `scripts/uninstall` removes exactly that. |
+| Install manifest | `~/.local/state/kiri-shell/install-manifest` | Lists every file written and every file backed up, so `scripts/uninstall` removes exactly that. |
 
 There are two further changes:
 
@@ -92,6 +92,6 @@ There are two further changes:
   output in `.dev/labwc/` through `labwc -C` and `XDG_DATA_HOME`, instead of `labwc -C ./labwc`
   as written above.
 - **An existing file is never overwritten silently.** A file the install would replace, and
-  that an earlier install didn't write, is moved to `<name>.greige-backup`, and uninstall
-  restores it. The two directories Greige owns entirely (the shell and the theme) are
+  that an earlier install didn't write, is moved to `<name>.kiri-backup`, and uninstall
+  restores it. The two directories Kiri owns entirely (the shell and the theme) are
   replaced only if an earlier install made them.

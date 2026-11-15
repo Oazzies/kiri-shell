@@ -4,6 +4,9 @@ The design files in `design/` are the source of truth for visual values. This fi
 where they conflict with each other, or leave something open, and what was decided. Every
 entry gives the date and who decided.
 
+> The design files call the product "Greige" (its working name). The product is Kiri
+> (ADR 0007); where the design says "Greige", read Kiri.
+
 ## Motion durations: the examples win (2026-12-06, owner delegated the choice)
 
 The two parts of `Motion.dc.html` give different durations for three components:
@@ -35,7 +38,7 @@ its own surfaces. These were picked from the same palette:
 | Inactive window | Same title bar fill. Title text `inkSoft`, buttons `borderStrong` | Unfocused windows read as muted without changing the frame's shape |
 | Minimise and maximise hover | Button fill `inkSoft` | The design gives only the close button a hover colour, but every button needs some feedback. Close keeps its `dangerFill` hover. |
 | Restore button (maximised window) | The maximise chevron turned down | The design only draws maximise |
-| Window menu, desktop menu | `popup` fill, `borderStrong` outline, `hoverOnPopup` highlight | Same as Greige's own popup menus |
+| Window menu, desktop menu | `popup` fill, `borderStrong` outline, `hoverOnPopup` highlight | Same as Kiri's own popup menus |
 | Alt+Tab switcher | `popup` fill, `border` outline; the selected row is `hoverOnPopup` with a `borderStrong` outline; the previewed window gets a 2 px `ink` outline | Popup look. labwc's switcher can't round its corners. |
 | Snap preview | 2 px `ink` outline, no fill | A filled overlay would need a translucent colour, and the design uses flat opaque fills |
 | Toggled-keybind indicator | `borderStrong` instead of labwc's red | Red is reserved for the sun, today and warnings |
@@ -165,10 +168,10 @@ The clock matches the design within antialiasing: compared with Firefox's render
 | Shell reload (development) | The history comes back without toasts | Quickshell announces kept notifications again after a reload |
 | History size | 50; older ones expire | Plan |
 | Notification text | Plain text only, never markup or links. A card shows 4 lines of body, a toast 1 | Safer, and the cards stay compact |
-| A notification's icon | Its own picture, else the Greige icon of its app if pinned to the dock, else its app icon from the icon theme, else the generic app icon | Greige's icons where there are any |
+| A notification's icon | Its own picture, else the Kiri icon of its app if pinned to the dock, else its app icon from the icon theme, else the generic app icon | Kiri's icons where there are any |
 | Today in the calendar | `#C23A30` (`dangerFill`), as the popups file draws it | The roadmap mentions the sun's red; the design file wins |
 | Paging months | The two chevron buttons, or PageUp/PageDown | Keyboard users get it for free |
-| App launch failure (B-016) | A toast from "Greige": "*App* didn't start", with the reason | The design's toast |
+| App launch failure (B-016) | A toast from "Kiri": "*App* didn't start", with the reason | The design's toast |
 
 What can't be built as drawn: nothing in 4a. The design's toast has a media button
 ("Pause"); notifications with actions show buttons as on the history cards instead.
@@ -186,7 +189,7 @@ What can't be built as drawn: nothing in 4a. The design's toast has a media butt
 - **The night light is a schedule** run by `wlsunset`: warm (4000 K) from 20:00 to 07:00,
   easing in and out. The times and warmth are in `config.json` (`docs/config.md`).
 - **Do Not Disturb and the night light switch are remembered** in the shell's state file,
-  `~/.local/state/greige/state.json` (ADR 0004's state folder). The shell writes it
+  `~/.local/state/kiri-shell/state.json` (ADR 0004's state folder). The shell writes it
   atomically. It never writes `config.json`.
 - **The volume keys are labwc keybinds running `wpctl`**, so they work even with the shell
   down. The pill shows whenever the output's volume or mute changes, from anywhere, except
@@ -229,10 +232,10 @@ session: in the test and nested sessions wlsunset runs on their own outputs.
 
 **Decided by the owner:**
 
-- **Updates:** Greige checks for updates itself and posts the card `design/Popups.dc.html`
+- **Updates:** Kiri checks for updates itself and posts the card `design/Popups.dc.html`
   draws: "14 updates available", the notable packages, "Restart needed after." when it
   applies, and "Update now" / "Later". CachyOS's own updater (cachy-update) also sends a
-  daily "updates available" notification. In the Greige session that one goes to the history
+  daily "updates available" notification. In the Kiri session that one goes to the history
   without a toast, so there's never a second card. Its other notices toast as usual, and
   Plasma is untouched.
 - **The clipboard popup**, which the design doesn't draw, is built like the notification

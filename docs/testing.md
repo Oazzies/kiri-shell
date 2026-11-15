@@ -42,7 +42,7 @@ layers:
    - a fullscreen window covers the bar and dock on its output and not on the other, and
      both come back afterwards. The desktop on that output pauses its clock's roll and the
      other doesn't, seen in the desktop's own debug log lines (the test turns on
-     `greige.desktop.debug`), and it resumes afterwards;
+     `kiri.desktop.debug`), and it resumes afterwards;
    - show desktop minimises KWrite and Kate and brings back the same windows, with Kate
      focused again;
    - Alt+Tab switches windows;
@@ -71,7 +71,7 @@ layers:
    - the log stays free of warnings.
 
    A headless session has no pointer, so clicks go through dev-only IPC hooks
-   (`src/dev/TestIpc.qml`, loaded only with `GREIGE_DEV_TEST=1`). They call the same service
+   (`src/dev/TestIpc.qml`, loaded only with `KIRI_DEV_TEST=1`). They call the same service
    functions a click calls, so only the pointer delivery itself is left to the manual
    checks. Keys are real key events from `wtype`. The first key `wtype` sends after the
    keyboard moves to another surface can be lost, so the test sends a throwaway Shift first,
@@ -136,7 +136,7 @@ In `scripts/dev`, with two or three windows open:
 - [ ] Super+E opens Dolphin. Super+Return opens a terminal. Alt+F4 closes the window.
 - [ ] Dragging a window to a screen edge shows the snap outline (2 px `Tokens.ink`, no fill)
       and snaps on release. Dragging to the top edge maximises.
-- [ ] Tapping Super on its own logs `greige.launcher: toggle requested` in the dev terminal.
+- [ ] Tapping Super on its own logs `kiri.launcher: toggle requested` in the dev terminal.
       Super+Left (or any other Super combination) doesn't, nor does Super+click or Super+drag
       on a window. Known limitation: Super+scroll, or Super+click on the desktop or bar, does
       (`discovery.md` §7, backlog B-012).
@@ -233,7 +233,7 @@ Run `scripts/dev --outputs 2` and check against `design/Main.dc.html`:
 - [ ] Changing `desktop.sun.color` or `desktop.sun.visible` in the config changes the sun
       without a restart.
 - [ ] Without Montserrat ExtraBold or Bold (test by setting `fontDisplay` to a missing family
-      in a scratch copy), the log has one `greige.services.fonts` warning naming the
+      in a scratch copy), the log has one `kiri.services.fonts` warning naming the
       missing faces, however many screens there are.
 - [ ] Unplugging a monitor removes its desktop without warnings, and plugging it in brings
       it back. `scripts/test-ui` also checks the layout at 1920×1080, 2560×1440 and
@@ -268,7 +268,7 @@ a terminal inside the nested session (`notify-send`, with `-A`, `-u critical`,
       leaves fullscreen. The calendar closes when a window goes fullscreen.
 - [ ] A failed app start shows the "didn't start" toast. The dock only lists installed
       apps, so trigger it through the test hook: start the session with
-      `GREIGE_DEV_TEST=1 scripts/dev`, then run
+      `KIRI_DEV_TEST=1 scripts/dev`, then run
       `QS_CONFIG_PATH=src qs ipc call test launch no-such-app` from the repo.
 - [ ] Unplugging a monitor with the calendar open on it closes the calendar without warnings.
 
@@ -364,7 +364,7 @@ session's config file (the path is in the shell's first log line):
 
 The nested session has its own D-Bus and no portal, so in `scripts/dev` the picker is
 driven by its script, from a terminal in the nested session (Super+Return):
-`printf 'WL-1\n' | ~/path/to/repo/portals/greige-share-picker` (the output names are in
+`printf 'WL-1\n' | ~/path/to/repo/portals/kiri-share-picker` (the output names are in
 `wlr-randr`).
 
 - [ ] A card appears centred on each screen named, with the screen's name and size.

@@ -29,7 +29,7 @@ Use **Quickshell**, pinned to **0.3.2**, the version in Arch `extra`.
 
 ## Consequences
 
-- Every module Greige needs exists in 0.3.2: PanelWindow/WlrLayershell, ToplevelManager,
+- Every module Kiri needs exists in 0.3.2: PanelWindow/WlrLayershell, ToplevelManager,
   WindowManager (ext-workspace), WlSessionLock, Pam, Pipewire, Notifications, SystemTray,
   Mpris, UPower, Bluetooth, Networking, IdleMonitor/IdleInhibitor, FileView, Process,
   LazyLoader and Polkit.
