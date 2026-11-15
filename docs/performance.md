@@ -293,3 +293,31 @@ within the noise (the traffic figures still dominate, as in 4c); the tray has no
 
 The 4c figures here differ from the 4c section above (start-up 188 vs 186 ms, wake-ups 44.78
 vs 54.07 /s): same commit family, a different run. Run-to-run spread is about that size.
+
+## Phase 4e (2026-12-07)
+
+Phase 4e adds the reduced-motion setting (a binding into the tokens) and the screen-share
+picker: the `ScreenShare` service with its IPC handler, and the cards (windows only while a
+request is open). The dock menu's keys needed no shell change. Measured in one session, the
+end of 4d against 4e:
+
+| Metric | Phase 4d (`9ea587b`) | Phase 4e (`891abb0`) |
+|---|---|---|
+| Start-up (median of 10) | 163 ms (min 161, max 166) | 169 ms (min 169, max 171) |
+| Idle CPU over 60 s | 0.250 % (150 ms of CPU time) | 0.233 % (140 ms of CPU time) |
+| Wake-ups | 45.58 /s | 48.57 /s |
+| Threads | 14 | 14 |
+| VmRSS | 340 MiB | 340 MiB |
+| Pss | 207 MiB | 206 MiB |
+
+**Start-up +6 ms:** the share picker's loader reads `ScreenShare.loaded` at start, which
+creates the service and registers its IPC handler. That's a guess from what changed; it
+wasn't profiled. **Idle and memory:** unchanged within the noise; nothing new runs while no
+share request is open.
+
+**The real session** (first login, `docs/recovery.md`): 289 MiB in `kiri-shell.service`
+two minutes in, and 0.39 % CPU over 30 s while the owner typed in a terminal, in line with
+the figures above.
+
+These 4d figures are lower than the 4d section's (163 vs 197 ms): a different session, after
+a reboot. Compare figures only within one table.
