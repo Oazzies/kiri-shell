@@ -1,9 +1,9 @@
 # Recovery and the real-session test
 
-> **Status: install, start and stop tested once; the recovery steps for a frozen session are
-> not.** These steps come from the man pages and from checks on this machine: uwsm 0.27.3,
-> labwc 0.20.3, and the units `systemd-analyze verify`d. Lock-screen work (Phase 6) needs the
-> recovery steps **tested** first (`CLAUDE.local.md`, hard rules).
+> **Status: install, start, stop and the login-screen entry tested; the recovery steps for a
+> frozen session are not.** These steps come from the man pages and from checks on this
+> machine: uwsm 0.27.3, labwc 0.20.3, and the units `systemd-analyze verify`d. Lock-screen
+> work (Phase 6) needs the recovery steps **tested** first (`CLAUDE.local.md`, hard rules).
 >
 > **First real session, 2026-12-07** (Phase 4e, before the dock-menu keys), about four
 > minutes on the owner's machine:
@@ -25,6 +25,22 @@
 >   the only one. Expected.
 > - Not checked this time: Polkit, KWallet, portals, games, screen sharing, the frozen-session
 >   steps.
+>
+> **First login from the login screen, 2026-12-07** (after the rename to Kiri):
+>
+> - Picking **Kiri** in Plasma Login Manager started labwc through uwsm, and the shell
+>   came up on DP-2 and DP-3 with no restarts.
+> - **B-025 fixed:** the systemd user environment has `KIRI_APP_LAUNCHER=uwsm`,
+>   `KIRI_SESSION=uwsm` and `QS_CONFIG_PATH`. The shell logs "launching Alacritty through
+>   uwsm", and the terminal runs in its own `app-labwc-Alacritty@….service`, not in
+>   `kiri-shell.service`.
+> - **Memory:** `kiri-shell.service` held 289 MiB (peak 334 MiB) two minutes in. The first
+>   session's 14.9 GB peak was the apps running inside the shell's unit (B-025), not the
+>   shell.
+> - **CPU while the owner worked in a terminal:** 116 ms over 30 s (0.39 %). That matches
+>   the nested 0.317 %, which is mostly the bar's network-speed text updating once a second.
+> - Two warnings: B-026 (the Qt portal warning, as before), and "no sound output", because
+>   no output device was connected.
 
 A **TTY** (virtual terminal) is a text-only login on the same machine, reached with
 Ctrl+Alt+F1…F6. It works even when no graphical session does, which is why every way back
