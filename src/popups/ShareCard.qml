@@ -10,8 +10,11 @@ import qs.theme
 // name and size, Cancel and Share. Only the card is a surface, centred on its screen on the
 // Top layer, so the rest of the screen stays visible and a fullscreen window stays above it.
 // The card on the focused window's screen holds the keyboard (Enter shares, Escape cancels,
-// Tab moves); the others take it when clicked. It fades and grows in like a popup, and fades
-// out once the request is answered.
+// Tab moves), like a dialog, until the request ends; the other cards answer to clicks only,
+// as labwc keeps the keyboard with the card that holds it. A card under a fullscreen window
+// never takes the keyboard: the window (a game, say) keeps it, and the user answers on
+// another screen or once fullscreen ends. It fades and grows in like a popup, and fades out
+// once the request is answered.
 // qmllint disable uncreatable-type
 // Quickshell's tooling types export PanelWindow only as an uncreatable interface; the
 // creatable implementation (WlrLayershell on Wayland) is chosen when the shell runs.
@@ -33,7 +36,7 @@ PanelWindow {
     implicitWidth: Tokens.shareCardWidth
     implicitHeight: card.implicitHeight
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: !root.asking ? WlrKeyboardFocus.None : ScreenShare.keyScreen === root.modelData.name ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
+    WlrLayershell.keyboardFocus: !root.asking ? WlrKeyboardFocus.None : ScreenShare.keyScreen === root.modelData.name && !Windows.hasFullscreen(root.modelData) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
     // Lets labwc window rules and screenshots identify the picker.
     WlrLayershell.namespace: "kiri-share"
     onAskingChanged: {
