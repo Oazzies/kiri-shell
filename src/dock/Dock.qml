@@ -10,8 +10,8 @@ import qs.theme
 // pinned apps, then every other app with an open window, centred top to bottom, then the
 // night light switch. Every screen's dock shows the same apps. Like the bar, it sits above
 // normal windows (layer-shell Top), which labwc hides under fullscreen windows, and it
-// reserves its width so windows don't go under it. It never takes the keyboard, so its
-// menus are driven by the pointer (backlog B-013).
+// reserves its width so windows don't go under it. It never takes the keyboard itself: an
+// app's right-click menu gets the keys through its popup grab while it's open.
 // qmllint disable uncreatable-type
 // Quickshell's tooling types export PanelWindow only as an uncreatable interface; the
 // creatable implementation (WlrLayershell on Wayland) is chosen when the shell runs.

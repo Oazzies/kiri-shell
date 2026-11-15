@@ -86,7 +86,6 @@ in the Phase 2 plan.
 | Clock | `HH:mm`, doesn't react to clicks | The calendar arrives in Phase 4 |
 | Apps that aren't pinned | Their own theme icon, in the maker's colours | Recolouring would need a shader, which the rules forbid |
 | A pinned app that isn't installed | Hidden, with one warning in the log | Fail soft |
-| The dock's right-click menu | Pointer only (backlog B-013) | The dock never takes the keyboard |
 
 The icons are drawn with Qt Quick Shapes from the design's SVG markup (`theme/IconData.js`)
 rather than as SVG images, to save memory (`performance.md`, Phase 2). The shapes match the

@@ -18,8 +18,10 @@ import qs.theme
 //
 // Qt sends the app's key events to an open popup, but the popup window never becomes active,
 // so `focus: true` alone gives no item the keys: the menu forces focus onto itself when it
-// opens. Keys reach the shell only while the compositor gives it the keyboard, so a menu on a
-// surface that takes none (the dock) is pointer-only (backlog B-013).
+// opens. On a surface that takes no keyboard (the dock) the keys come through the popup's
+// grab: labwc 0.20.3 gives the grabbing popup the keyboard, and gives it back when the popup
+// closes. Qt asks for the grab with the serial of the input event that opened the menu, so a
+// menu opened without one (from IPC) gets no keys.
 Item {
     id: root
 
@@ -29,8 +31,8 @@ Item {
     /// the menu is open. A var because the entries are plain JS objects.
     property var items: []
     /// Whether a change of height while open reopens the window at its new size (see
-    /// onItemsChanged). Off by default: a menu that never had a key or click of its own
-    /// (the dock's, backlog B-013) may not be allowed to open again.
+    /// onItemsChanged). Off by default: reopening asks for a new grab without a new input
+    /// event, which the compositor may refuse (the dock's menu has no other input to use).
     property bool reopenToResize: false
     /// True while the menu is open, including the moment its window is being reopened.
     readonly property bool opened: loader.active || root.reopening

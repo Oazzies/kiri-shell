@@ -206,7 +206,8 @@ Run `scripts/dev --outputs 2`, then check against `design/Main.dc.html`:
       the pinned ones with its own theme icon, and disappears when its last window closes.
 - [ ] Right-clicking an app opens its menu at the pointer: the app's own actions, then
       "Close window" (or "Close all windows"). Choosing an item works. A click outside
-      closes the menu. The menu takes no keys (B-013).
+      closes the menu. Up/Down, Enter and Escape work in the menu, and once it closes the
+      keyboard is back with the window that had it.
 - [ ] Clicking a dock item leaves the keyboard with the window that had it, apart from the
       one the click brings up.
 - [ ] Removing an app from `dock.pinned` in the config takes it off the dock without a
