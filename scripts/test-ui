@@ -1147,7 +1147,7 @@ stop_headless_session "$run_dir" || fail "labwc did not exit within 10 s of stop
 # Apps the dock started may have left the session's process group; find them by their
 # test config folder.
 for pid in $(pgrep -x kwrite) $(pgrep -x kate); do
-	if tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null | grep -qx "XDG_CONFIG_HOME=$app_home/config"; then
+	if grep -qx "XDG_CONFIG_HOME=$app_home/config" < <(tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null); then
 		kill "$pid" 2>/dev/null || true
 	fi
 done

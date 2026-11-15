@@ -51,7 +51,7 @@ mapfile -t qml_files < <(repo_files 'src/*.qml' 'src/*.js' 'src/*.mjs' 'tests/*.
 # with a shell shebang, plus *.sh.
 mapfile -t shell_files < <(
 	repo_files scripts .githooks labwc/session portals tests/install | while read -r f; do
-		if [[ "$f" == *.sh ]] || head -n1 "$f" | grep -qE '^#!.*\b(ba)?sh\b'; then
+		if [[ "$f" == *.sh ]] || grep -qE '^#!.*\b(ba)?sh\b' <<<"$(head -n1 "$f")"; then
 			printf '%s\n' "$f"
 		fi
 	done
