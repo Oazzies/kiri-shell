@@ -3,8 +3,8 @@
 # scripts/uninstall (ADR 0004). Source it after common.sh.
 #
 # The manifest lists everything an install wrote, one tab-separated record per line:
-#   file<TAB>PATH             a file Greige installed
-#   dir<TAB>PATH              a directory Greige owns entirely (the shell, the theme)
+#   file<TAB>PATH             a file Kiri installed
+#   dir<TAB>PATH              a directory Kiri owns entirely (the shell, the theme)
 #   backup<TAB>PATH<TAB>COPY  a file that existed before the install, moved to COPY
 #   created<TAB>PATH          a directory the install created; uninstall removes it if empty
 # The install writes the manifest before it changes anything, listing what it's about to do,
@@ -66,19 +66,19 @@ is_one_of() {
 }
 
 # Exits unless $2 is a path the install may write or remove as a record of kind $1:
-# a known install file, its backup copy, one of the two directories Greige owns, or one of
+# a known install file, its backup copy, one of the two directories Kiri owns, or one of
 # the parent directories. Guards every removal against a damaged manifest.
 assert_managed_path() {
 	local kind="$1" path="$2"
 	case "$kind" in
 	file) is_one_of "$path" "${INSTALL_FILES[@]}" ||
-		die "manifest names file '$path', which Greige doesn't install; refusing to touch it" ;;
+		die "manifest names file '$path', which Kiri doesn't install; refusing to touch it" ;;
 	copy) is_one_of "${path%.kiri-backup}" "${INSTALL_FILES[@]}" && [[ "$path" == *.kiri-backup ]] ||
-		die "manifest names backup '$path', which isn't a Greige backup; refusing to touch it" ;;
+		die "manifest names backup '$path', which isn't a Kiri backup; refusing to touch it" ;;
 	dir) [[ "$path" == "$SHELL_DIR" || "$path" == "$THEME_DIR" ]] ||
-		die "manifest names directory '$path', which Greige doesn't own; refusing to touch it" ;;
+		die "manifest names directory '$path', which Kiri doesn't own; refusing to touch it" ;;
 	created) is_one_of "$path" "${INSTALL_PARENTS[@]}" ||
-		die "manifest names directory '$path', which Greige doesn't create; refusing to touch it" ;;
+		die "manifest names directory '$path', which Kiri doesn't create; refusing to touch it" ;;
 	*) die "unknown manifest record '$kind'" ;;
 	esac
 }

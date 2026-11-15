@@ -1,4 +1,4 @@
-# themerc.in: the template for Greige's labwc theme (labwc-theme(5)). scripts/gen-labwc
+# themerc.in: the template for Kiri's labwc theme (labwc-theme(5)). scripts/gen-labwc
 # replaces each placeholder (a token name between at signs) with its value from
 # src/theme/Tokens.qml. Window frame values follow design/Window.dc.html. The design doesn't
 # cover inactive windows, labwc's menus, the Alt+Tab switcher or the snap overlay; their

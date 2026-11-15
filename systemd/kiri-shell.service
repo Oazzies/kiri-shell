@@ -1,8 +1,8 @@
-# kiri-shell.service: runs the Greige shell (Quickshell) as a supervised user service.
+# kiri-shell.service: runs the Kiri shell (Quickshell) as a supervised user service.
 # systemd restarts it if it crashes, and its log goes to the journal
 # (journalctl --user -u kiri-shell). kiri-session.target starts it.
 [Unit]
-Description=Greige desktop shell
+Description=Kiri desktop shell
 PartOf=kiri-session.target graphical-session.target
 After=graphical-session.target
 Requisite=graphical-session.target

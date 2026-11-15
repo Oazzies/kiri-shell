@@ -6,7 +6,7 @@ import "../theme/IconData.js" as IconData
 import qs.services
 import qs.theme
 
-// Icon: draws one icon of Greige's custom set (theme/IconData.js) as vector paths with Qt
+// Icon: draws one icon of Kiri's custom set (theme/IconData.js) as vector paths with Qt
 // Quick Shapes, scaled from the icon's grid to the item's size like an SVG viewBox, so it
 // stays sharp at any scale. Shapes rather than an Image of the SVG: an Image of a data: URL
 // makes Qt probe every installed image-format plugin to guess the format, which cost about

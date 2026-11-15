@@ -114,7 +114,7 @@ run install --allow-dirty || fail "second install exited non-zero: $(tail -n1 "$
 [[ "$(snapshot)" == "$first" ]] || fail "second install changed the result"
 [[ ! -e "$fake_home/.config/labwc/rc.xml.kiri-backup.kiri-backup" ]] || fail "second install backed up its own file"
 
-# 4. A directory Greige doesn't own is never replaced, and the refusal comes before any
+# 4. A directory Kiri doesn't own is never replaced, and the refusal comes before any
 # change: the user's rc.xml isn't backed up and no manifest is written.
 other_home="$(new_home other)"
 mkdir -p "$other_home/.local/share/themes/Kiri" "$other_home/.config/labwc"
@@ -153,7 +153,7 @@ half_manifest() {
 	local home="$1"
 	mkdir -p "$home/.local/state/kiri-shell" "$home/.config/labwc"
 	echo "my own rc.xml" >"$home/.config/labwc/rc.xml"
-	echo "greige autostart" >"$home/.config/labwc/autostart"
+	echo "kiri autostart" >"$home/.config/labwc/autostart"
 	printf 'file\t%s\nbackup\t%s\t%s\nfile\t%s\ncreated\t%s\n' \
 		"$home/.config/labwc/rc.xml" "$home/.config/labwc/rc.xml" "$home/.config/labwc/rc.xml.kiri-backup" \
 		"$home/.config/labwc/autostart" "$home/.local/state/kiri-shell" >"$home/.local/state/kiri-shell/install-manifest"
@@ -174,7 +174,7 @@ run_in "$half2_home" uninstall || fail "uninstall after finishing a half install
 [[ "$(cat "$half2_home/.config/labwc/rc.xml" 2>/dev/null)" == "my own rc.xml" ]] ||
 	fail "the user's rc.xml wasn't restored after finishing a half install"
 
-# 8. A damaged manifest naming a file Greige doesn't install is refused by both scripts,
+# 8. A damaged manifest naming a file Kiri doesn't install is refused by both scripts,
 # and the file survives.
 bad_home="$(new_home bad)"
 run_in "$bad_home" install --allow-dirty || fail "install into bad_home exited non-zero"

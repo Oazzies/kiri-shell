@@ -2,10 +2,10 @@
 
 // AudioModel: the volume arithmetic of services/Audio.qml, kept apart from Quickshell so
 // qmltestrunner can test it. Volumes are PipeWire's: 0 is silent, 1 is 100 %, the scale wpctl
-// shows. Greige never sets more than 1 (no over-amplification); something else may, and the
+// shows. Kiri never sets more than 1 (no over-amplification); something else may, and the
 // shell then shows the real value.
 
-/** Returns `volume` limited to what Greige sets: 0 to 1, in whole percent. */
+/** Returns `volume` limited to what Kiri sets: 0 to 1, in whole percent. */
 function clamp(volume) {
     if (!(volume > 0))
         return 0;

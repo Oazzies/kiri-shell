@@ -3,7 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// Tokens: every visual value of Greige in one place: colours, type, sizes, radii, motion
+// Tokens: every visual value of Kiri in one place: colours, type, sizes, radii, motion
 // and the terminal palette. The values are read from design/*.dc.html, which is the spec.
 // No other file may contain a colour, pixel size or duration literal. Phases add tokens
 // here as they build each surface.

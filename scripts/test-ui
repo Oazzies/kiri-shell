@@ -464,7 +464,7 @@ ipc click org.kde.kate
 expect true "a dock click minimises it" window_field org.kde.kate minimized
 expect org.kde.kwrite "KWrite has the focus" focused_app
 key Left
-notify-send -a greige-test "Test toast" "A body"
+notify-send -a kiri-test "Test toast" "A body"
 expect 1 "notify-send reaches the shell's notification server" notes history
 expect 1 "and shows a toast" notes toasts
 expect "$((OUT_W - EDGE - TOAST_W)) $((BAR_HEIGHT + OFFSET)) $((OUT_W - EDGE - 1))" "the toast sits at the top right of KWrite's output, under the bar" toast_box "$output"
@@ -472,7 +472,7 @@ toasts_leave "the toast leaves after its time"
 expect 1 "and the notification stays in the history" notes history
 
 # A card button runs the sender's action; notify-send prints the action's name and exits.
-notify-send -a greige-test -A ok=OK "Test action" "A body" >"$run_dir/action.txt" &
+notify-send -a kiri-test -A ok=OK "Test action" "A body" >"$run_dir/action.txt" &
 action_pid=$!
 expect 2 "a notification with a button arrives" notes history
 ipc clickNotificationButton 0
@@ -482,28 +482,28 @@ kill "$action_pid" 2>/dev/null || true
 
 # The toast limit.
 for i in 1 2 3 4; do
-	notify-send -a greige-test "Test limit $i" "A body"
+	notify-send -a kiri-test "Test limit $i" "A body"
 done
 expect 5 "four more notifications go into the history" notes history
 expect 3 "but at most 3 toasts show at once" notes toasts
 toasts_leave "the toasts leave"
 
 # A sender replacing its notification shows it again, without a second history entry.
-id="$(notify-send -p -a greige-test "Test version 1" "A body")"
+id="$(notify-send -p -a kiri-test "Test version 1" "A body")"
 expect 6 "a notification to replace arrives" notes history
 toasts_leave "its toast leaves"
-notify-send -r "$id" -a greige-test "Test version 2" "A body"
+notify-send -r "$id" -a kiri-test "Test version 2" "A body"
 expect 1 "replacing it shows a toast again" notes toasts
 expect 6 "with no new history entry" notes history
 toasts_leave "that toast leaves too"
 
 # Do Not Disturb: only critical notifications show.
 ipc setDoNotDisturb true
-notify-send -a greige-test "Test quiet" "A body"
+notify-send -a kiri-test "Test quiet" "A body"
 expect 7 "with Do Not Disturb, a notification goes into the history" notes history
 sleep 1
 expect 0 "without a toast" notes toasts
-notify-send -u critical -a greige-test "Test critical" "A body"
+notify-send -u critical -a kiri-test "Test critical" "A body"
 expect 1 "a critical one still shows" notes toasts
 ipc dismissNewest
 expect 0 "and dismissing it takes it down" notes toasts
@@ -552,7 +552,7 @@ ipc clickClock "$output"
 expect "calendar $output" "the calendar opens once more" popup
 ipc setFullscreen org.kde.kwrite true
 expect none "a window going fullscreen closes the calendar" popup
-notify-send -a greige-test "Test held" "A body"
+notify-send -a kiri-test "Test held" "A body"
 expect 1 "a notification during fullscreen is held" notes held
 expect 0 "with no toast over the window" notes toasts
 ipc setFullscreen org.kde.kwrite false
@@ -564,7 +564,7 @@ toasts_leave "its toast leaves"
 ipc setDoNotDisturb true
 ipc setFullscreen org.kde.kwrite true
 expect true "KWrite goes fullscreen again" window_field org.kde.kwrite fullscreen
-notify-send -a greige-test "Test held quiet" "A body"
+notify-send -a kiri-test "Test held quiet" "A body"
 expect 1 "with Do Not Disturb on, a notification is held" notes held
 ipc setFullscreen org.kde.kwrite false
 expect 0 "when fullscreen ends nothing is held" notes held
@@ -767,20 +767,20 @@ fi
 # "Clear all" empties the list. Only made-up strings are copied.
 clip_labels() { ipc clipboardRefresh >/dev/null; sleep 0.3; hook_field labels clipboard; }
 expect true "the clipboard history is kept" hook_field available clipboard
-for text in "greige test one" "greige test two" "greige test three"; do
+for text in "kiri test one" "kiri test two" "kiri test three"; do
 	wl-copy "$text"
 	sleep 0.3
 done
-expect '["greige test three", "greige test two", "greige test one"]' "copies are listed, newest first" clip_labels
+expect '["kiri test three", "kiri test two", "kiri test one"]' "copies are listed, newest first" clip_labels
 wtype -M logo -k v -m logo
 expect "clipboard $output" "Super+V opens the clipboard history" popup
 # The pause gives labwc time to hand the popup the keyboard, as for the calendar above.
 wtype -k Shift_L -s 300 -k Down -k Down -k Return
 expect none "Enter picks an entry and closes it" popup
-expect "greige test one" "the picked entry is on the clipboard again" wl-paste -n
-expect '["greige test one", "greige test three", "greige test two"]' "and first in the list" clip_labels
+expect "kiri test one" "the picked entry is on the clipboard again" wl-paste -n
+expect '["kiri test one", "kiri test three", "kiri test two"]' "and first in the list" clip_labels
 ipc clipboardRemove 1
-expect '["greige test one", "greige test two"]' "an entry can be removed" clip_labels
+expect '["kiri test one", "kiri test two"]' "an entry can be removed" clip_labels
 ipc clipboardClear
 expect '[]' "Clear all empties it" clip_labels
 wtype -M logo -k v -m logo
@@ -856,14 +856,14 @@ if python3 -I -c 'import gi; gi.require_version("Gio", "2.0")' 2>/dev/null; then
 	"$REPO_ROOT/scripts/lib/fake-tray-item" "$tray_log" &
 	tray_app=$!
 	expect true "a tray app brings the arrow" hook_field available tray
-	expect '["Greige Test"]' "and is listed by its name" hook_field items tray
+	expect '["Kiri Test"]' "and is listed by its name" hook_field items tray
 	ipc clickHiddenIcons HEADLESS-1
 	expect "tray HEADLESS-1" "the arrow opens the hidden icons" popup
 	wtype -k Shift_L -s 300 -k Return
 	expect none "Enter asks the app to show itself and closes them" popup
 	expect 1 "the app is asked" tray_said "item Activate"
 	tray_menu_open
-	expect '["Open Greige Test", "Start with the session", "Not now", "---", "More", "Quit"]' \
+	expect '["Open Kiri Test", "Start with the session", "Not now", "---", "More", "Quit"]' \
 		"Shift+F10 opens the app's menu, without mnemonic marks" tray_menu labels
 	expect '["", "checkbox*", "-", "", ">", ""]' "with its checkbox, disabled entry and submenu" tray_menu marks
 	wtype -k Down -k Down -k Return
@@ -874,7 +874,7 @@ if python3 -I -c 'import gi; gi.require_version("Gio", "2.0")' 2>/dev/null; then
 	wtype -k Down -k Down -k Down -k Right
 	expect '["Back", "Inner one"]' "Right opens the submenu in place" tray_menu labels
 	wtype -k Left
-	expect '["Open Greige Test", "Start with the session", "Not now", "---", "More", "Quit"]' "Left goes back" tray_menu labels
+	expect '["Open Kiri Test", "Start with the session", "Not now", "---", "More", "Quit"]' "Left goes back" tray_menu labels
 	# The pause lets the menu reopen at its new size; keys typed into that moment are dropped.
 	wtype -k Right -s 400 -k Down -k Return
 	expect 1 "back on its entry, the submenu opens again and its entry is chosen" tray_said "menu clicked 51"

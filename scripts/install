@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# install: installs Greige for the current user, for a real Greige session (labwc started by
+# install: installs Kiri for the current user, for a real Kiri session (labwc started by
 # uwsm, docs/recovery.md). It writes to ~/.config and ~/.local only, records everything in a
 # manifest, and backs up any file it would replace. scripts/uninstall reverses it. It starts
 # nothing; it only reloads the systemd user manager so the new units are known. Run it only
@@ -96,7 +96,7 @@ while IFS= read -r -d '' f; do
 	mkdir -p "$work/shell/$(dirname "${f#src/}")"
 	cp -p "$REPO_ROOT/$f" "$work/shell/${f#src/}"
 done < <(git -C "$REPO_ROOT" ls-files -z -- src)
-# Directories Greige owns entirely: "source|target".
+# Directories Kiri owns entirely: "source|target".
 dirs=(
 	"$work/shell|$SHELL_DIR"
 	"$work/gen/data/themes/Kiri|$THEME_DIR"
@@ -122,7 +122,7 @@ for entry in "${files[@]}"; do
 	IFS='|' read -r source target mode <<<"$entry"
 	assert_managed_path file "$target"
 	new_files["$target"]=1
-	# The target is Greige's if an earlier install wrote it, unless that install stopped
+	# The target is Kiri's if an earlier install wrote it, unless that install stopped
 	# before it moved the user's original out of the way.
 	ours=false
 	if [[ -n "${PREV_FILES[$target]:-}" ]]; then

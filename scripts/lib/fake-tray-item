@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # fake-tray-item: a made-up tray app for scripts/test-ui. It publishes one StatusNotifierItem
-# ("Greige Test", the kwrite icon) with a D-Bus menu: "Open Greige Test", a checkbox, a
+# ("Kiri Test", the kwrite icon) with a D-Bus menu: "Open Kiri Test", a checkbox, a
 # disabled entry, a separator, a "More" submenu holding "Inner one", and "_Quit". It writes
 # every call it gets to the file named by $1, one per line ("item Activate", "menu clicked
 # 2"), and quits when "_Quit" is chosen. Run it only inside a test session: it registers
@@ -56,7 +56,7 @@ def properties(entry_id):
     s = lambda x: GLib.Variant("s", x)  # noqa: E731
     return {
         0: {},
-        1: {"label": s("Open Greige Test")},
+        1: {"label": s("Open Kiri Test")},
         2: {"label": s("Start with the session"), "toggle-type": s("checkmark"),
             "toggle-state": GLib.Variant("i", 1 if state["checked"] else 0)},
         3: {"label": s("Not now"), "enabled": GLib.Variant("b", False)},
@@ -80,9 +80,9 @@ def item_call(_conn, _sender, _path, _iface, method, params, invocation):
 def item_property(_conn, _sender, _path, _iface, name):
     s = lambda x: GLib.Variant("s", x)  # noqa: E731
     return {
-        "Category": s("ApplicationStatus"), "Id": s("greige-test"), "Title": s("Greige Test"),
+        "Category": s("ApplicationStatus"), "Id": s("kiri-test"), "Title": s("Kiri Test"),
         "Status": s("Active"), "IconName": s("kwrite"),
-        "ToolTip": GLib.Variant("(sa(iiay)ss)", ("", [], "Greige Test", "A made-up tray app")),
+        "ToolTip": GLib.Variant("(sa(iiay)ss)", ("", [], "Kiri Test", "A made-up tray app")),
         "Menu": GLib.Variant("o", "/Menu"), "ItemIsMenu": GLib.Variant("b", False),
     }[name]
 

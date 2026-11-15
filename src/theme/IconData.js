@@ -1,6 +1,6 @@
 .pragma library
 
-// IconData: the drawings of Greige's custom icon set, copied from design/Main.dc.html,
+// IconData: the drawings of Kiri's custom icon set, copied from design/Main.dc.html,
 // design/Icons.dc.html, design/Controls.dc.html and design/Popups.dc.html. Each icon is SVG markup on its own grid (viewBox), kept as markup so
 // it can be compared with the design line by line. It has two colour slots instead of
 // colours: @fg@ is the ink (the container, or the tray icon's colour) and @cut@ is the

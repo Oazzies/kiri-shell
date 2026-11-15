@@ -126,7 +126,7 @@ TestCase {
 
     function test_slotIconNone() {
         compare(NotificationModel.slotIcon(pinned, "", "Discord"), "", "not pinned");
-        compare(NotificationModel.slotIcon(pinned, "steam", "Steam"), "", "pinned without a Greige icon");
+        compare(NotificationModel.slotIcon(pinned, "steam", "Steam"), "", "pinned without a Kiri icon");
         compare(NotificationModel.slotIcon(pinned, "", ""), "", "nothing to match");
     }
 

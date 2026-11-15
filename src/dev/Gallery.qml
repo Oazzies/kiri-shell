@@ -16,7 +16,7 @@ FloatingWindow {
     property bool doNotDisturb: false
     property real volume: 0.6
 
-    title: "Greige controls"
+    title: "Kiri controls"
     color: Tokens.panel
     implicitWidth: card.implicitWidth + 2 * Tokens.cardPadding
     implicitHeight: card.implicitHeight + 2 * Tokens.cardPadding

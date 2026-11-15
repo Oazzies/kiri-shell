@@ -6,7 +6,7 @@ import Quickshell.Services.Notifications
 import "NotificationModel.js" as NotificationModel
 import qs.theme
 
-// Notifications: Greige's notification server (org.freedesktop.Notifications; no other
+// Notifications: Kiri's notification server (org.freedesktop.Notifications; no other
 // notification daemon may run beside it). It keeps the history the calendar popup lists, the
 // toasts on screen, and Do Not Disturb: the user's switch, and an automatic one while a
 // fullscreen window shows, which holds new notifications and shows them when it ends. If
@@ -65,7 +65,7 @@ Singleton {
     /// Posts a message from the shell itself, such as an app that didn't start: shown as a
     /// toast and kept in the history like a notification. It answers something the user just
     /// did, so it shows through Do Not Disturb, as a critical notification does (a fullscreen
-    /// window still holds it). `icon` names one of Greige's icons.
+    /// window still holds it). `icon` names one of Kiri's icons.
     function post(summary: string, body: string, icon: string): void {
         root.add({
             "id": root.nextShellId--,
@@ -133,9 +133,9 @@ Singleton {
         return entry.shell?.body ?? entry.notification?.body ?? "";
     }
 
-    /// Returns the name of the app `entry` came from; the shell's own messages say "Greige".
+    /// Returns the name of the app `entry` came from; the shell's own messages say "Kiri".
     function appNameOf(entry: var): string {
-        return entry.shell ? "Greige" : entry.notification?.appName ?? "";
+        return entry.shell ? "Kiri" : entry.notification?.appName ?? "";
     }
 
     /// Returns how long the toast of `entry` stays, in milliseconds, or 0 for "until
@@ -150,8 +150,8 @@ Singleton {
     }
 
     /// Returns how to draw `entry`'s icon: { image } with a URL for the sender's picture or
-    /// theme icon, or { icon } with the name of one of Greige's icons. A pinned app gets its
-    /// Greige icon, as in the dock.
+    /// theme icon, or { icon } with the name of one of Kiri's icons. A pinned app gets its
+    /// Kiri icon, as in the dock.
     function iconFor(entry: var): var {
         const n = entry.notification;
         if (!n)

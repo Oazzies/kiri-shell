@@ -1,7 +1,7 @@
 .pragma library
 .import "../theme/IconData.js" as IconData
 
-// ConfigSchema: the pure logic behind Greige's user config. It holds the defaults, parsing,
+// ConfigSchema: the pure logic behind Kiri's user config. It holds the defaults, parsing,
 // validation and version migration.
 // It has no Quickshell imports, so qmltestrunner can unit-test it (ADR 0002). The Config
 // service owns file I/O and logging; this module only turns text into a config object and

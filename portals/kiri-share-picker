@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# kiri-share-picker: the screen chooser xdg-desktop-portal-wlr runs in the Greige session
+# kiri-share-picker: the screen chooser xdg-desktop-portal-wlr runs in the Kiri session
 # when an app asks to share a screen (portals/xdpw-labwc.conf, chooser_type=dmenu). xdpw
 # writes the screens it can share on stdin, one per line, and shares the one printed on
-# stdout; printing nothing declines. This script hands the question to the Greige shell
+# stdout; printing nothing declines. This script hands the question to the Kiri shell
 # (services/ScreenShare.qml), which shows a card on each screen, and waits on a private pipe
 # for the answer. If the shell can't be reached, or nobody answers within five minutes,
 # nothing is shared, and the shell is told to take its cards down. scripts/install puts it
@@ -48,7 +48,7 @@ trap leave EXIT
 trap 'exit 1' TERM INT HUP
 
 if ! qs ipc call share pick "$names" "$pipe" >/dev/null 2>&1; then
-	say "the Greige shell didn't take the request (is it running?); nothing shared"
+	say "the Kiri shell didn't take the request (is it running?); nothing shared"
 	exit 1
 fi
 # Waits until the shell writes its answer (a screen name, or an empty line to decline). In the

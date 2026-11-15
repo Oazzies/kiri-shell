@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# gen-labwc: renders Greige's labwc config and labwc theme from the templates in labwc/,
+# gen-labwc: renders Kiri's labwc config and labwc theme from the templates in labwc/,
 # filling each @name@ placeholder with a value from src/theme/Tokens.qml. labwc can't read
 # QML, and every design value must live only in Tokens (CLAUDE.local.md), so these files are
 # generated instead of committed.

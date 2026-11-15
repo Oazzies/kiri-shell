@@ -13,7 +13,7 @@ import qs.popups
 import qs.services
 import qs.theme
 
-// shell.qml: Greige's entry point (`qs -p src`). It creates a desktop, a top bar and a dock
+// shell.qml: Kiri's entry point (`qs -p src`). It creates a desktop, a top bar and a dock
 // per screen, and windows follow monitors as they're added and removed. It also starts the
 // config service and the IPC entry points for the launcher and popups, and puts a click
 // catcher on the other screens while a popup is open, and the notification toasts (which
@@ -41,7 +41,7 @@ ShellRoot {
 
     PopupsIpc {}
 
-    // Using the notification service starts Greige's notification server.
+    // Using the notification service starts Kiri's notification server.
     Toasts {}
 
     // Using the audio service starts the shell's PipeWire connection.

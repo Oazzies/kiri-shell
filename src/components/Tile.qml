@@ -8,7 +8,7 @@ import qs.theme
 Rectangle {
     id: root
 
-    /// The icon's name in Greige's set.
+    /// The icon's name in Kiri's set.
     property string icon
     /// What the tile switches, such as "Bluetooth".
     property string title

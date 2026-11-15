@@ -1,8 +1,8 @@
-# Greige
+# Kiri
 
-Greige is a calm, flat Wayland desktop shell for CachyOS/Arch. It has a top bar, a dock, a
+Kiri is a calm, flat Wayland desktop shell for CachyOS/Arch. It has a top bar, a dock, a
 large desktop clock, a launcher, popups, notifications and a lock screen. The look is the
-greige palette in `design/`.
+warm grey-beige palette in `design/`.
 
 The shell is built with [Quickshell](https://quickshell.org) (QML) and runs on the
 [labwc](https://labwc.github.io) stacking compositor, inside a systemd user session managed by
@@ -28,7 +28,7 @@ Notes:
   (backlog B-006).
 - `scripts/dev` creates `src/.qmlls.ini`, so editors using `qmlls` resolve the `qs.*`
   imports.
-- Debug logs: `QT_LOGGING_RULES="greige.*.debug=true" scripts/dev`.
+- Debug logs: `QT_LOGGING_RULES="kiri.*.debug=true" scripts/dev`.
 
 See [docs/roadmap.md](docs/roadmap.md) for the plan and [docs/adr/](docs/adr/) for the
 decisions behind the stack.

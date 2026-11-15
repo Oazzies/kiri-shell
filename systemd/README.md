@@ -1,7 +1,7 @@
 # systemd user units
 
-- `kiri-session.target`: everything the Greige desktop needs. labwc's autostart starts it
-  in the Greige session only. ADR 0006 explains why it doesn't hang off
+- `kiri-session.target`: everything the Kiri desktop needs. labwc's autostart starts it
+  in the Kiri session only. ADR 0006 explains why it doesn't hang off
   `graphical-session.target`.
 - `kiri-shell.service`: the shell, restarted on failure, logging to the journal
   (`journalctl --user -u kiri-shell`).

@@ -1,12 +1,12 @@
 #!/bin/sh
-# autostart: labwc runs this when the Greige session starts. scripts/install puts it in
+# autostart: labwc runs this when the Kiri session starts. scripts/install puts it in
 # ~/.config/labwc/. The nested dev session never uses it, so dev runs can't start units in
-# the host's systemd user manager. It starts Greige's units (systemd/kiri-session.target).
+# the host's systemd user manager. It starts Kiri's units (systemd/kiri-session.target).
 
 # Hands labwc's environment (labwc reads ~/.config/labwc/environment) to the systemd user
 # session first, so the shell's unit gets KIRI_APP_LAUNCHER and KIRI_SESSION. uwsm's labwc
 # plugin queues the names of that file's variables; `uwsm finalize` exports their values
-# (uwsm(1), "finalize"); Greige's own are named too, so they don't depend on that queue.
+# (uwsm(1), "finalize"); Kiri's own are named too, so they don't depend on that queue.
 # Without it only what labwc exports itself, such as WAYLAND_DISPLAY, reached the units, and
 # apps started from the dock ran inside the shell's unit (backlog B-025, seen in the first
 # real session).

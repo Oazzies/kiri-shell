@@ -2,7 +2,7 @@ import QtQuick
 import qs.theme
 
 // IconButton: the square outlined button from design/Controls.dc.html, holding one icon of
-// Greige's set. Used where a toolbar or popup needs an action without a label; its name for
+// Kiri's set. Used where a toolbar or popup needs an action without a label; its name for
 // screen readers and its tooltip come from `label`. The plain look has no border and only
 // shows its background on hover, as the calendar's month buttons in design/Popups.dc.html.
 Rectangle {

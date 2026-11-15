@@ -13,10 +13,10 @@ usage() {
 Usage: scripts/dev [--outputs N] [--config FILE] [--gallery]
 
   --outputs N    Number of nested outputs (monitors) to simulate. Default: 1.
-  --config FILE  Use FILE as the Greige config instead of ~/.config/kiri-shell/config.json.
+  --config FILE  Use FILE as the Kiri config instead of ~/.config/kiri-shell/config.json.
   --gallery      Also open the controls gallery, to check controls against the design.
 
-Logs are also written to .dev/dev.log. Debug output: QT_LOGGING_RULES="greige.*.debug=true".
+Logs are also written to .dev/dev.log. Debug output: QT_LOGGING_RULES="kiri.*.debug=true".
 EOF
 }
 
@@ -81,7 +81,7 @@ status=0
 # signal) isn't inherited, so the children still get SIGINT. tee -i keeps logging until
 # the pipeline ends.
 trap ':' INT
-dbus-run-session -- labwc -C "$LABWC_GEN_DIR/config/labwc" -t "Greige dev" \
+dbus-run-session -- labwc -C "$LABWC_GEN_DIR/config/labwc" -t "Kiri dev" \
 	-s "qs -p $(printf '%q' "$REPO_ROOT/src")" 2>&1 | tee -i "$DEV_DIR/dev.log" || status=$?
 trap - INT
 
