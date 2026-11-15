@@ -95,3 +95,10 @@ it, its part of quick settings hides and the shell logs one line (see `docs/desi
 | Package | Installed | What uses it |
 |---|---|---|
 | python-gobject | 3.58.1-1 | `scripts/lib/fake-tray-item`, the made-up tray app `scripts/test-ui` runs on the test session's bus. Without it the tray checks are skipped with a warning |
+| python-pywayland | 0.4.19-1.1 | `scripts/lib/virtual-pointer`, the real right click behind `scripts/test-ui`'s dock-menu checks (Phase 4e). It reads `tests/protocols/wlr-virtual-pointer-unstable-v1.xml` and the core `/usr/share/wayland/wayland.xml` (package `wayland`). Without it the dock-menu checks are skipped with a warning |
+
+## Vendored files
+
+| File | Source | Licence | Why |
+|---|---|---|---|
+| `tests/protocols/wlr-virtual-pointer-unstable-v1.xml` | wlr-protocols, `unstable/wlr-virtual-pointer-unstable-v1.xml` on `master`, fetched 2026-12-07 (https://gitlab.freedesktop.org/wlroots/wlr-protocols) | MIT, in the file | No installed package ships it; `scripts/lib/virtual-pointer` builds its bindings from it |

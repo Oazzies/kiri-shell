@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+# virtual-pointer: moves the pointer of the Wayland session in $WAYLAND_DISPLAY and clicks,
+# for scripts/test-ui. Some flows need a real pointer event on a surface: the dock's
+# right-click menu takes the keyboard through its popup grab, which Qt asks for only with
+# the serial of an input event on the dock. wtype only types, so this drives labwc's
+# virtual pointer (wlr-virtual-pointer-unstable-v1, vendored in tests/protocols/). It
+# refuses to run unless KIRI_DEV_TEST is 1, so it never moves the pointer of a real session.
+#
+# Usage: virtual-pointer OUTPUT X Y [left|right]
+#   Moves to (X, Y) in OUTPUT's logical pixels (OUTPUT is a name such as HEADLESS-1), then
+#   presses and releases the button, if one is given. Exits 2 on bad arguments, 1 when the
+#   compositor lacks the protocol or the output.
+#
+# Needs python-pywayland. Its scanner turns the protocol XML into Python bindings in a temp
+# folder at each run, so nothing generated is kept in the repo.
+import importlib
+import os
+import subprocess
+import sys
+import tempfile
+import time
+
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+PROTOCOL = os.path.join(REPO, "tests", "protocols", "wlr-virtual-pointer-unstable-v1.xml")
+CORE = "/usr/share/wayland/wayland.xml"
+# linux/input-event-codes.h
+BUTTONS = {"left": 0x110, "right": 0x111}
+PRESSED, RELEASED = 1, 0
+# wl_output.mode flag for the output's current mode.
+MODE_CURRENT = 1
+# The pause between moving and pressing, and between press and release, so the client sees
+# the pointer enter before the click, as with a real mouse.
+PAUSE = 0.05
+
+
+class Failure(Exception):
+    """A reason to stop, with the exit code to stop with."""
+
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
+
+def bindings(folder):
+    """Generates the protocol bindings into a package in `folder` and imports them."""
+    package = os.path.join(folder, "vpbindings")
+    result = subprocess.run(
+        [sys.executable, "-I", "-m", "pywayland.scanner", "-i", CORE, PROTOCOL, "-o", package],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        lines = result.stderr.strip().splitlines()
+        raise Failure(1, "pywayland's scanner failed: " + (lines[-1] if lines else "no output"))
+    open(os.path.join(package, "__init__.py"), "w").close()
+    sys.path.insert(0, folder)
+    core = importlib.import_module("vpbindings.wayland")
+    wlr = importlib.import_module("vpbindings.wlr_virtual_pointer_unstable_v1")
+    return core, wlr
+
+
+def now_ms():
+    return int(time.monotonic() * 1000) & 0xFFFFFFFF
+
+
+def drive(display, core, wlr, name, x, y, button):
+    """Finds output `name`, moves the pointer to (x, y) on it and clicks `button`, if any."""
+    found = {"seat": None, "manager": None, "version": 0}
+    outputs = []
+
+    def on_global(registry, gid, interface, version):
+        if interface == "wl_seat" and found["seat"] is None:
+            found["seat"] = registry.bind(gid, core.WlSeat, 1)
+        elif interface == "zwlr_virtual_pointer_manager_v1":
+            found["version"] = min(version, 2)
+            found["manager"] = registry.bind(gid, wlr.ZwlrVirtualPointerManagerV1, found["version"])
+        elif interface == "wl_output" and version >= 4:
+            info = {"proxy": registry.bind(gid, core.WlOutput, 4), "name": "", "size": (0, 0), "scale": 1}
+
+            def on_name(_output, value, info=info):
+                info["name"] = value
+
+            def on_scale(_output, value, info=info):
+                info["scale"] = value
+
+            def on_mode(_output, flags, width, height, _refresh, info=info):
+                if flags & MODE_CURRENT:
+                    info["size"] = (width, height)
+
+            info["proxy"].dispatcher["name"] = on_name
+            info["proxy"].dispatcher["scale"] = on_scale
+            info["proxy"].dispatcher["mode"] = on_mode
+            outputs.append(info)
+
+    registry = display.get_registry()
+    registry.dispatcher["global"] = on_global
+    # The first round trip announces the globals, the second the outputs' details.
+    display.roundtrip()
+    display.roundtrip()
+
+    if found["version"] < 2:
+        raise Failure(1, "the compositor offers no zwlr_virtual_pointer_manager_v1 version 2")
+    match = next((o for o in outputs if o["name"] == name), None)
+    if match is None:
+        raise Failure(1, f"no output named {name} (have: {', '.join(o['name'] for o in outputs)})")
+    # Logical size; the test outputs are never rotated.
+    width = match["size"][0] // match["scale"]
+    height = match["size"][1] // match["scale"]
+    if not (0 <= x < width and 0 <= y < height):
+        raise Failure(2, f"({x}, {y}) is outside {name}'s {width}×{height}")
+
+    # Tied to the output, so absolute positions are that output's, not the whole layout's.
+    pointer = found["manager"].create_virtual_pointer_with_output(found["seat"], match["proxy"])
+    pointer.motion_absolute(now_ms(), x, y, width, height)
+    pointer.frame()
+    display.roundtrip()
+    if button is not None:
+        for state in (PRESSED, RELEASED):
+            time.sleep(PAUSE)
+            pointer.button(now_ms(), button, state)
+            pointer.frame()
+            display.roundtrip()
+    pointer.destroy()
+    display.roundtrip()
+
+
+def main():
+    if os.environ.get("KIRI_DEV_TEST") != "1":
+        raise Failure(2, "refusing to run outside a test session (KIRI_DEV_TEST isn't 1)")
+    if len(sys.argv) not in (4, 5) or (len(sys.argv) == 5 and sys.argv[4] not in BUTTONS):
+        raise Failure(2, "usage: virtual-pointer OUTPUT X Y [left|right]")
+    try:
+        x, y = int(sys.argv[2]), int(sys.argv[3])
+    except ValueError:
+        raise Failure(2, "X and Y must be whole numbers") from None
+    button = BUTTONS[sys.argv[4]] if len(sys.argv) == 5 else None
+
+    from pywayland.client import Display
+
+    with tempfile.TemporaryDirectory(prefix="kiri-vp-") as folder:
+        core, wlr = bindings(folder)
+        display = Display()
+        display.connect()
+        try:
+            drive(display, core, wlr, sys.argv[1], x, y, button)
+        finally:
+            display.disconnect()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Failure as failure:
+        print(f"virtual-pointer: {failure}", file=sys.stderr)
+        sys.exit(failure.code)
