@@ -504,6 +504,9 @@ Singleton {
 
     /// Width of a share card.
     readonly property int shareCardWidth: 300
+    /// How long, in seconds, the shell tries to write an answer into the picker script's pipe
+    /// before giving up: the script may have stopped reading. Not in the design.
+    readonly property int shareWriteTimeout: 5
 
     // Window frame (design/Window.dc.html title bar). labwc draws it, so these values reach
     // labwc through scripts/gen-labwc rather than through QML.

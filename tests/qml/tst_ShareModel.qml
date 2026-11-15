@@ -22,7 +22,7 @@ TestCase {
             {
                 "tag": "trailing slash on the folder",
                 "path": "/run/user/1000/kiri-shell/share.x",
-                "dir": "/run/user/1000/",
+                "dir": "/run/user/1000/kiri-shell/",
                 "ok": true
             },
             {
@@ -70,7 +70,16 @@ TestCase {
     }
 
     function test_replyAllowed(data) {
-        compare(ShareModel.replyAllowed(data.path, data.dir ?? "/run/user/1000"), data.ok);
+        compare(ShareModel.replyAllowed(data.path, data.dir ?? "/run/user/1000/kiri-shell"), data.ok);
+    }
+
+    function test_shareFolder() {
+        compare(ShareModel.shareFolder("", "/run/user/1000"), "/run/user/1000/kiri-shell");
+        compare(ShareModel.shareFolder(undefined, "/run/user/1000/"), "/run/user/1000/kiri-shell");
+        compare(ShareModel.shareFolder("/tmp/dev/runtime/", "/run/user/1000"), "/tmp/dev/runtime");
+        compare(ShareModel.shareFolder("relative", "/run/user/1000"), "/run/user/1000/kiri-shell");
+        compare(ShareModel.shareFolder("", "relative"), "");
+        compare(ShareModel.shareFolder("", ""), "");
     }
 
     function test_present() {
@@ -83,6 +92,13 @@ TestCase {
         compare(ShareModel.keyScreen(["DP-3", "HDMI-A-1"], "X-9"), "DP-3");
         compare(ShareModel.keyScreen(["DP-3"], ""), "DP-3");
         compare(ShareModel.keyScreen([], "DP-3"), "");
+    }
+
+    function test_writeFailure() {
+        compare(ShareModel.writeFailure(124, ""), "the picker script stopped waiting");
+        compare(ShareModel.writeFailure(3, ""), "the answer path isn't a pipe");
+        compare(ShareModel.writeFailure(1, "sh: no space left"), "sh: no space left");
+        compare(ShareModel.writeFailure(2, ""), "exit 2");
     }
 
     function test_sizeLabel() {

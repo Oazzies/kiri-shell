@@ -76,9 +76,12 @@ require_nested_host() {
 #   application ID". The nested shell doesn't need portals before Phase 1.
 # - KIRI_DEV=1: marks a development session. The shell never takes it for the installed
 #   session, so Log out never runs `uwsm stop` and Power off is never offered (Session.qml).
+# - KIRI_RUNTIME_DIR: where the screen-share picker's pipes go (services/ShareModel.js), so a
+#   development shell never answers, or clears away, a request in the real session's
+#   $XDG_RUNTIME_DIR/kiri-shell. Headless runs set their own, inside their run directory.
 # The backend is set separately by each caller (wayland for scripts/dev, headless for runs);
 # never the DRM backend.
-readonly NESTED_ENV=(LABWC_UPDATE_ACTIVATION_ENV=0 QT_NO_XDG_DESKTOP_PORTAL=1 KIRI_DEV=1)
+readonly NESTED_ENV=(LABWC_UPDATE_ACTIVATION_ENV=0 QT_NO_XDG_DESKTOP_PORTAL=1 KIRI_DEV=1 KIRI_RUNTIME_DIR="$DEV_DIR/runtime")
 # Variables removed for any nested labwc: the installed session's markers (scripts/install).
 # A terminal in the installed session has them, and a nested session started from it would
 # otherwise inherit them and pass for the real one.
@@ -111,9 +114,10 @@ ensure_tooling_ini() {
 # .dev/ and is emptied first: qs.log, qs.pid, qs.start, qs.exit, wayland-display and
 # labwc.log. The shell reads a config path that doesn't exist, so runs don't depend on the
 # user's config, and keeps its state file in the run directory, never the user's. Its update
-# check runs scripts/lib/fake-checkupdates, which answers from $run_dir/updates.txt, and its
-# clipboard history is $run_dir/cliphist.db. Sets LABWC_RUN_PID to the background pid, which is also the id of the
-# session's own process group. Installs traps so that an early exit (die, Ctrl+C) still
+# check runs scripts/lib/fake-checkupdates, which answers from $run_dir/updates.txt; its
+# clipboard history is $run_dir/cliphist.db; the share picker's pipes go in $run_dir/runtime,
+# never the real session's folder. Sets LABWC_RUN_PID to the background pid, which is also
+# the id of the session's own process group. Installs traps so that an early exit (die, Ctrl+C) still
 # tears the session down.
 start_headless_session() {
 	local outputs="$1" run_dir="$2"
@@ -130,7 +134,7 @@ start_headless_session() {
 	setsid env "${unset_args[@]}" "${NESTED_ENV[@]}" WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS="$outputs" \
 		KIRI_CONFIG_FILE="$run_dir/no-config.json" KIRI_STATE_FILE="$run_dir/state.json" \
 		KIRI_CHECKUPDATES="$REPO_ROOT/scripts/lib/fake-checkupdates" KIRI_FAKE_UPDATES="$run_dir/updates.txt" \
-		KIRI_CLIPHIST_DB="$run_dir/cliphist.db" \
+		KIRI_CLIPHIST_DB="$run_dir/cliphist.db" KIRI_RUNTIME_DIR="$run_dir/runtime" \
 		XDG_DATA_HOME="$LABWC_GEN_DIR/data" \
 		QS_CONFIG_PATH="$REPO_ROOT/src" \
 		dbus-run-session -- labwc -C "$LABWC_GEN_DIR/config/labwc" \

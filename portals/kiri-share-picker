@@ -1,28 +1,50 @@
 #!/usr/bin/env bash
 # kiri-share-picker: the screen chooser xdg-desktop-portal-wlr runs in the Kiri session
 # when an app asks to share a screen (portals/xdpw-labwc.conf, chooser_type=dmenu). xdpw
-# writes the screens it can share on stdin, one per line, and shares the one printed on
-# stdout; printing nothing declines. This script hands the question to the Kiri shell
-# (services/ScreenShare.qml), which shows a card on each screen, and waits on a private pipe
-# for the answer. If the shell can't be reached, or nobody answers within five minutes,
-# nothing is shared, and the shell is told to take its cards down. scripts/install puts it
-# in ~/.local/share/kiri-shell/share-picker.
+# writes one label per line on stdin ("Monitor: DP-2 <description>", and "Window: <title>
+# (<id>)" when the app also accepts windows), then shares whatever label is printed back on
+# stdout, exactly as written; printing nothing declines (xdpw 0.8.4, src/screencast/
+# chooser.c). This script offers the monitors' names to the Kiri shell
+# (services/ScreenShare.qml), which shows a card on each screen, waits on a private pipe for
+# the chosen name, and prints that screen's label. Windows aren't offered (backlog B-024).
+# If the shell can't be reached, declines, or nobody answers within five minutes, nothing is
+# shared, and a shell still asking is told to take its cards down. xdpw waits for this
+# script before it does anything else, so every wait here is bounded. scripts/install puts
+# it in ~/.local/share/kiri-shell/share-picker.
 set -uo pipefail
 
 readonly WAIT_SECONDS=300
+# How long a call to the shell may take before the shell counts as unreachable.
+readonly IPC_SECONDS=5
 
 say() { printf 'kiri-share-picker: %s\n' "$*" >&2; }
 
-names="$(cat)"
-[[ -n "${names//[[:space:]]/}" ]] || {
+# The monitors offered: their names, one per line, for the shell, and each name's label, to
+# print back. Output names (DP-2, HDMI-A-1, eDP-1) use only these characters; anything else
+# is skipped, so a name is always safe as an array key.
+declare -A label_of=()
+names=""
+while IFS= read -r line || [[ -n "$line" ]]; do
+	[[ "$line" =~ ^Monitor:\ ([A-Za-z0-9._-]+)( |$) ]] || continue
+	name="${BASH_REMATCH[1]}"
+	[[ -v "label_of[$name]" ]] && continue
+	label_of["$name"]="$line"
+	names+="$name"$'\n'
+done
+[[ -n "$names" ]] || {
 	say "no screens offered; nothing shared"
 	exit 0
 }
-[[ -n "${XDG_RUNTIME_DIR:-}" && "$XDG_RUNTIME_DIR" == /* ]] || {
+# The pipe's folder, chosen as the shell chooses it (services/ShareModel.js, shareFolder):
+# development and test sessions set KIRI_RUNTIME_DIR to keep away from the real session's.
+if [[ "${KIRI_RUNTIME_DIR:-}" == /* ]]; then
+	dir="${KIRI_RUNTIME_DIR%/}"
+elif [[ "${XDG_RUNTIME_DIR:-}" == /* ]]; then
+	dir="${XDG_RUNTIME_DIR%/}/kiri-shell"
+else
 	say "XDG_RUNTIME_DIR isn't set; nothing shared"
 	exit 1
-}
-dir="$XDG_RUNTIME_DIR/kiri-shell"
+fi
 [[ -d "$dir" ]] || mkdir -m 0700 "$dir" || {
 	say "couldn't make $dir; nothing shared"
 	exit 1
@@ -33,26 +55,37 @@ mkfifo -m 0600 "$pipe" || {
 	say "couldn't make the answer pipe; nothing shared"
 	exit 1
 }
+asked=false
 answered=false
 waiter=""
-# On any way out (an answer, the time limit, or xdpw ending the request with a signal), the
-# pipe goes, and a shell still asking is told to take its cards down. Called by the traps,
-# which shellcheck doesn't follow.
+# On any way out (an answer, the time limit, or a signal such as the session ending), the
+# pipe and the answer file go, and a shell still asking is told to take its cards down.
+# Called by the traps, which shellcheck doesn't follow.
 # shellcheck disable=SC2329
 leave() {
 	[[ -n "$waiter" ]] && kill "$waiter" 2>/dev/null
-	$answered || qs ipc call share withdraw "$pipe" >/dev/null 2>&1
-	rm -f "$pipe"
+	if $asked && ! $answered; then
+		timeout "$IPC_SECONDS" qs ipc call share withdraw "$pipe" >/dev/null 2>&1
+	fi
+	rm -f "$pipe" "$pipe.answer"
 }
 trap leave EXIT
 trap 'exit 1' TERM INT HUP
 
-if ! qs ipc call share pick "$names" "$pipe" >/dev/null 2>&1; then
+reply="$(timeout "$IPC_SECONDS" qs ipc call share pick "$names" "$pipe" 2>/dev/null)"
+case "$reply" in
+asking) asked=true ;;
+declined)
+	say "the Kiri shell declined the request (no screen it knows); nothing shared"
+	exit 0
+	;;
+*)
 	say "the Kiri shell didn't take the request (is it running?); nothing shared"
 	exit 1
-fi
+	;;
+esac
 # Waits until the shell writes its answer (a screen name, or an empty line to decline). In the
-# background, so a signal from xdpw is handled at once rather than after the wait.
+# background, so a signal is handled at once rather than after the wait.
 timeout "$WAIT_SECONDS" head -n 1 "$pipe" >"$pipe.answer" &
 waiter=$!
 if wait "$waiter"; then
@@ -60,8 +93,7 @@ if wait "$waiter"; then
 fi
 waiter=""
 answer="$(cat "$pipe.answer" 2>/dev/null)"
-rm -f "$pipe.answer"
-if [[ -n "$answer" ]] && grep -Fxq -- "$answer" <<<"$names"; then
-	printf '%s\n' "$answer"
+if [[ "$answer" =~ ^[A-Za-z0-9._-]+$ && -v "label_of[$answer]" ]]; then
+	printf '%s\n' "${label_of[$answer]}"
 fi
 exit 0

@@ -16,17 +16,30 @@ function names(text) {
 }
 
 /**
- * Returns true if `path` names a file directly inside `runtimeDir`/kiri-shell: the only place the
- * shell will write an answer to. `runtimeDir` is $XDG_RUNTIME_DIR, which only the user can
- * reach.
+ * Returns the folder the picker script makes its pipes in: `override` ($KIRI_RUNTIME_DIR, set
+ * by development and test sessions so they never touch the real session's pipes) if it's an
+ * absolute path, else `runtimeDir`/kiri-shell ($XDG_RUNTIME_DIR, which only the user can
+ * reach), else "" when neither is usable. portals/kiri-share-picker picks it the same way.
  */
-function replyAllowed(path, runtimeDir) {
-    if (!runtimeDir || !runtimeDir.startsWith("/") || !path)
+function shareFolder(override, runtimeDir) {
+    if (override && override.startsWith("/"))
+        return override.replace(/\/+$/, "");
+    if (runtimeDir && runtimeDir.startsWith("/"))
+        return runtimeDir.replace(/\/+$/, "") + "/kiri-shell";
+    return "";
+}
+
+/**
+ * Returns true if `path` names a file directly inside `folder` (from shareFolder): the only
+ * place the shell will write an answer to.
+ */
+function replyAllowed(path, folder) {
+    if (!folder || !folder.startsWith("/") || !path)
         return false;
-    const folder = runtimeDir.replace(/\/+$/, "") + "/kiri-shell/";
-    if (!path.startsWith(folder))
+    const prefix = folder.replace(/\/+$/, "") + "/";
+    if (!path.startsWith(prefix))
         return false;
-    return /^[A-Za-z0-9._-]+$/.test(path.slice(folder.length)) && !/^\.+$/.test(path.slice(folder.length));
+    return /^[A-Za-z0-9._-]+$/.test(path.slice(prefix.length)) && !/^\.+$/.test(path.slice(prefix.length));
 }
 
 /** Returns the names of `offered` the shell has a screen for, keeping xdg's order. */
@@ -42,6 +55,23 @@ function keyScreen(offered, activeName) {
     if (offered.indexOf(activeName) >= 0)
         return activeName;
     return offered.length > 0 ? offered[0] : "";
+}
+
+/** The writer's exit code when `timeout` ended it: nobody read the pipe. */
+const exitTimedOut = 124;
+/** The writer's exit code when the answer path wasn't a pipe. */
+const exitNotPipe = 3;
+
+/**
+ * Returns why writing an answer failed, from the writer's exit code and the first line of its
+ * error output.
+ */
+function writeFailure(code, firstErrorLine) {
+    if (code === exitTimedOut)
+        return "the picker script stopped waiting";
+    if (code === exitNotPipe)
+        return "the answer path isn't a pipe";
+    return firstErrorLine || "exit " + code;
 }
 
 /** Returns a screen's size in device pixels, such as "2560 × 1440". */

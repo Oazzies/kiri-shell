@@ -4,13 +4,16 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "ShareModel.js" as ShareModel
+import qs.theme
 
 // ScreenShare: asks which screen to share when an app wants one. xdg-desktop-portal-wlr runs
 // portals/kiri-share-picker, which calls `qs ipc call share pick` with the screens offered
 // and the path of a pipe it waits on; the picker cards (popups/SharePicker.qml) show while a
 // request is pending, and the chosen name, or an empty line to decline, is written into the
 // pipe. IPC signals would avoid the pipe, but Quickshell 0.3.2 warns about every one at start.
-// Only one request is open at a time: a new one declines the one before.
+// xdpw 0.8.4 waits for the script before it takes another request, so only one is open at a
+// time; one arriving anyway declines the one before. A shell that starts (or reloads) while a
+// script waits declines that request, as the old shell's cards are gone.
 Singleton {
     id: root
 
@@ -29,6 +32,9 @@ Singleton {
     property string reply: ""
     /// Internal: answers waiting to be written, as { text, path }. A var: plain objects.
     property var queue: []
+    /// Internal: the folder the picker script's pipes are in (ShareModel.shareFolder), or ""
+    /// when there's none, and then every request is refused.
+    readonly property string folder: ShareModel.shareFolder(Quickshell.env("KIRI_RUNTIME_DIR") ?? "", Quickshell.env("XDG_RUNTIME_DIR") ?? "")
 
     /// Shares screen `name`, one of `offered`.
     function share(name: string): void {
@@ -64,25 +70,26 @@ Singleton {
     }
 
     // Opens a request for the screens named in `outputs` (one per line), answered at `path`.
-    function open(outputs: string, path: string): void {
-        if (!ShareModel.replyAllowed(path, Quickshell.env("XDG_RUNTIME_DIR") ?? "")) {
+    // Returns "asking", or "declined" when nothing will be written to `path`.
+    function open(outputs: string, path: string): string {
+        if (!ShareModel.replyAllowed(path, root.folder)) {
             console.warn(Log.share, "a share request with an answer path outside the runtime folder was refused");
-            return;
+            return "declined";
+        }
+        const names = ShareModel.present(ShareModel.names(outputs), Quickshell.screens.map(s => s.name));
+        if (names.length === 0) {
+            console.warn(Log.share, "a share request offered no screen this shell has; declined");
+            return "declined";
         }
         if (root.pending) {
             console.info(Log.share, "a new request replaces the open one, which is declined");
             root.answer("");
         }
-        const names = ShareModel.present(ShareModel.names(outputs), Quickshell.screens.map(s => s.name));
         root.reply = path;
-        if (names.length === 0) {
-            console.warn(Log.share, "a share request offered no screen this shell has; declined");
-            root.answer("");
-            return;
-        }
         root.offered = names;
         root.keyScreen = ShareModel.keyScreen(names, Windows.active?.screens[0]?.name ?? "");
         console.info(Log.share, "asking which screen to share: " + names.join(", "));
+        return "asking";
     }
 
     // Ends the open request with `text` (a screen name, or "" to decline).
@@ -109,7 +116,7 @@ Singleton {
         writer.shared = job.text !== "";
         // The pipe must still be a pipe (never a file the shell would overwrite); timeout ends
         // the write if the picker script is gone and nobody reads.
-        writer.command = ["timeout", "5", "sh", "-c", "[ -p \"$2\" ] || exit 3; printf '%s\\n' \"$1\" > \"$2\"", "sh", job.text, job.path];
+        writer.command = ["timeout", String(Tokens.shareWriteTimeout), "sh", "-c", "[ -p \"$2\" ] || exit " + ShareModel.exitNotPipe + "; printf '%s\\n' \"$1\" > \"$2\"", "sh", job.text, job.path];
         writer.running = true;
     }
 
@@ -144,7 +151,7 @@ Singleton {
         }
         onExited: code => {
             if (code !== 0) {
-                const why = code === 124 ? "the picker script stopped waiting" : code === 3 ? "the answer path isn't a pipe" : writeErr.text.trim().split("\n")[0] || "exit " + code;
+                const why = ShareModel.writeFailure(code, writeErr.text.trim().split("\n")[0]);
                 console.warn(Log.share, "couldn't answer the share request: " + why);
                 if (writer.shared)
                     Notifications.post(qsTr("Couldn't share the screen"), qsTr("The app's request had already ended."), "display");
@@ -153,12 +160,39 @@ Singleton {
         }
     }
 
+    // Declines any request a picker script still waits on from before this shell started: a
+    // crash or a reload took its cards. Each pipe in the runtime folder gets an empty line;
+    // `timeout` skips a pipe nobody reads any more.
+    Process {
+        id: sweeper
+
+        command: ["sh", "-c", "[ -d \"$1\" ] || exit 0; exec find \"$1\" -maxdepth 1 -name 'share.*' -type p -exec timeout \"$2\" sh -c 'printf \"\\n\" > \"$1\"' sh {} ';' -print", "sh", root.folder, String(Tokens.shareWriteTimeout)]
+        running: root.folder !== ""
+        stdout: StdioCollector {
+            id: sweepOut
+
+            onStreamFinished: {
+                const count = sweepOut.text.split("\n").filter(line => line !== "").length;
+                if (count > 0)
+                    console.info(Log.share, "declined " + count + " share request(s) left waiting by an earlier shell");
+            }
+        }
+        stderr: StdioCollector {
+            id: sweepErr
+        }
+        onExited: code => {
+            if (code !== 0)
+                console.warn(Log.share, "couldn't look for share requests left waiting: " + (sweepErr.text.trim().split("\n")[0] || "exit " + code));
+        }
+    }
+
     IpcHandler {
         /// Asks which of `outputs` (screen names, one per line) to share, and writes the answer
-        /// into the pipe at `reply`, which must be in $XDG_RUNTIME_DIR/kiri-shell. Answers at once,
-        /// declining, if none of the screens exist.
-        function pick(outputs: string, reply: string): void {
-            root.open(outputs, reply);
+        /// into the pipe at `reply`, which must be in the share folder ($XDG_RUNTIME_DIR/kiri-shell). Returns
+        /// "asking", or "declined" (none of the screens exist, or the path isn't allowed), in
+        /// which case nothing is written.
+        function pick(outputs: string, reply: string): string {
+            return root.open(outputs, reply);
         }
 
         /// Withdraws the request answered at `reply`: the picker script is no longer waiting.
