@@ -56,7 +56,21 @@ Scope {
         model: Quickshell.screens.filter(s => root.names.indexOf(s.name) >= 0)
 
         delegate: ShareCard {
-            onFadedOut: root.cardClosed()
+            id: card
+
+            /// Whether this card has reported its fade-out.
+            property bool reported: false
+
+            onFadedOut: {
+                card.reported = true;
+                root.cardClosed();
+            }
+            // A screen unplugged while its card fades takes the card before it reports; it
+            // counts as closed, or the picker would wait on it forever.
+            Component.onDestruction: {
+                if (!card.reported && !ScreenShare.pending && root.leaving > 0)
+                    root.cardClosed();
+            }
         }
     }
 }
