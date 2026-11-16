@@ -106,9 +106,10 @@ Singleton {
     }
 
     /// Restart or Shut down ("restart" or "shutdown"): the first press arms it for
-    /// Tokens.sessionConfirmWindow, a second one within that time runs it.
+    /// Tokens.sessionConfirmWindow, a second one within that time runs it. Does nothing where
+    /// the session can't run it.
     function power(action: string): void {
-        if (action !== "restart" && action !== "shutdown")
+        if (action === "restart" ? !Session.canRestart : action === "shutdown" ? !Session.canPowerOff : true)
             return;
         if (root.armedAction !== action) {
             root.armedAction = action;
