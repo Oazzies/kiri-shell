@@ -190,6 +190,23 @@ const ICONS = {
         "w": 16,
         "h": 16,
         "body": '<path d="M5.5 2.5L11 8l-5.5 5.5z" fill="@fg@"/>'
+    },
+    // The launcher (design/Launcher.dc.html): the search field's magnifier, Restart in the
+    // footer, and the footer's user picture.
+    "search": {
+        "w": 16,
+        "h": 16,
+        "body": '<circle cx="6.5" cy="6.5" r="4.5" fill="none" stroke="@fg@" stroke-width="1.9"/><path d="M10 10l4.5 4.5" stroke="@fg@" stroke-width="2" stroke-linecap="round"/>'
+    },
+    "restart": {
+        "w": 16,
+        "h": 16,
+        "body": '<path d="M13.5 8A5.5 5.5 0 1 1 11.6 3.8" fill="none" stroke="@fg@" stroke-width="1.9" stroke-linecap="round"/><path d="M12 1v3.5H8.5" fill="none" stroke="@fg@" stroke-width="1.9" stroke-linecap="round"/>'
+    },
+    "avatar": {
+        "w": 40,
+        "h": 40,
+        "body": '<circle cx="20" cy="20" r="18" fill="@fg@"/><circle cx="20" cy="15.5" r="5.5" fill="@cut@"/><path d="M9.5 31a10.5 9 0 0 1 21 0z" fill="@cut@"/>'
     }
 };
 

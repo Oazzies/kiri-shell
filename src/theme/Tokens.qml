@@ -363,6 +363,73 @@ Singleton {
     readonly property int quickSettingsFooterIconSize: 18
     /// Gap between the footer buttons.
     readonly property int quickSettingsFooterButtonGap: 2
+
+    // The launcher (design/Launcher.dc.html). Colours: the panel is `popup` with a `border`
+    // line; dividers are `wallpaper`; hover is `hoverOnPopup`; the chosen category is `ink`.
+    // Restart and Shut down wait `sessionConfirmWindow` for their second click.
+
+    /// The launcher panel's width.
+    readonly property int launcherWidth: 780
+    /// The launcher panel's height.
+    readonly property int launcherHeight: 660
+    /// Gap between the launcher and the dock, and between it and the bar.
+    readonly property int launcherOffset: 12
+    /// Padding around the search field.
+    readonly property int launcherSearchPadding: 16
+    /// The search field's height.
+    readonly property int launcherSearchHeight: 44
+    /// The magnifier's size.
+    readonly property int launcherSearchIconSize: 16
+    /// The magnifier's inset from the field's left and top.
+    readonly property int launcherSearchIconInset: 14
+    /// Where the typed text starts, from the field's left.
+    readonly property int launcherSearchTextLeft: 40
+    /// The typed text's padding on the right.
+    readonly property int launcherSearchTextRight: 14
+    /// The search field's border while it has focus.
+    readonly property int launcherSearchFocusBorder: 2
+    /// The categories column's width.
+    readonly property int launcherCategoryWidth: 190
+    /// The categories column's padding.
+    readonly property int launcherCategoryPadding: 12
+    /// Gap between category rows.
+    readonly property int launcherCategoryGap: 2
+    /// A category row's height.
+    readonly property int launcherCategoryHeight: 36
+    /// A category row's text inset.
+    readonly property int launcherCategoryPaddingX: 12
+    /// The app grid's padding.
+    readonly property int launcherGridPadding: 12
+    /// The app grid's columns.
+    readonly property int launcherGridColumns: 4
+    /// Gap between app tiles.
+    readonly property int launcherGridGap: 4
+    /// An app tile's height.
+    readonly property int launcherTileHeight: 108
+    /// An app tile's icon.
+    readonly property int launcherTileIconSize: 48
+    /// Gap between a tile's icon and its name.
+    readonly property int launcherTileGap: 10
+    /// "No apps match": its distance from the grid's top.
+    readonly property int launcherEmptyTop: 24
+    /// "No apps match": its distance from the grid's left.
+    readonly property int launcherEmptyLeft: 12
+    /// The footer's padding above and below.
+    readonly property int launcherFooterPaddingY: 8
+    /// The footer's padding on the right.
+    readonly property int launcherFooterPaddingRight: 8
+    /// The footer's padding on the left.
+    readonly property int launcherFooterPaddingLeft: 16
+    /// The footer's user picture.
+    readonly property int launcherAvatarSize: 28
+    /// Gap between the user picture and the name.
+    readonly property int launcherAvatarGap: 10
+    /// The footer's square buttons (Lock, Restart, Shut down).
+    readonly property int launcherFooterButtonSize: 36
+    /// The footer buttons' icons.
+    readonly property int launcherFooterIconSize: 16
+    /// Gap between the footer buttons.
+    readonly property int launcherFooterButtonGap: 2
     /// How long Log out or Power off waits for the second click that confirms it. Not in
     /// the design.
     readonly property int sessionConfirmWindow: 3000
