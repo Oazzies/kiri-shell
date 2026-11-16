@@ -11,7 +11,9 @@ import qs.theme
 // catcher would be a second window on the same layer, which could stack above the popup.
 // While open it holds the keyboard (layer-shell Exclusive), so Escape works whatever had
 // focus; it lets go as soon as it starts closing. It drops 8 px and fades in, then rises and
-// fades out, as design/Motion.dc.html ("Popup from top bar") draws it.
+// fades out, as design/Motion.dc.html ("Popup from top bar") draws it. A popup that isn't
+// opened from a bar button (the launcher) can instead rest at a fixed place and scale in,
+// as the design's launcher does (restLeft, restTop, scales).
 // qmllint disable uncreatable-type
 // Quickshell's tooling types export PanelWindow only as an uncreatable interface; the
 // creatable implementation (WlrLayershell on Wayland) is chosen when the shell runs.
@@ -33,6 +35,16 @@ PanelWindow {
     property real anchorPoint: body.width / 2
     /// How far the content sits above its resting place, for the entry and exit motion.
     property real slide: -Tokens.motionPopupDrop
+    /// Where the content's left edge rests, from the screen's left, or -1 to hang it under the
+    /// anchor (bar popups).
+    property real restLeft: -1
+    /// Where the content's top rests, below the bar.
+    property real restTop: Tokens.popupOffset
+    /// Whether the content scales and fades in over the base duration (the launcher), rather
+    /// than dropping in over the quick one (bar popups).
+    property bool scales: false
+    /// Internal: the duration of the entry motion; the exit takes Tokens.exitFactor of it.
+    readonly property int motionDuration: root.scales ? Tokens.durationBase : Tokens.durationQuick
 
     screen: Popups.screen
     color: "transparent"
@@ -94,8 +106,9 @@ PanelWindow {
     FocusScope {
         id: body
 
-        x: Math.max(Tokens.popupEdgeMargin, Math.min(root.placedX - root.anchorPoint, root.width - body.width - Tokens.popupEdgeMargin))
-        y: Tokens.popupOffset + root.slide
+        x: root.restLeft >= 0 ? root.restLeft : Math.max(Tokens.popupEdgeMargin, Math.min(root.placedX - root.anchorPoint, root.width - body.width - Tokens.popupEdgeMargin))
+        y: root.restTop + (root.scales ? 0 : root.slide)
+        scale: root.scales ? Tokens.motionScaleFrom : 1
         // From the content alone: the blocking area below is sized from the body, so a size
         // that counted it could grow but never shrink back.
         width: holder.childrenRect.width
@@ -123,7 +136,7 @@ PanelWindow {
             target: body
             property: "opacity"
             to: 1
-            duration: Tokens.durationQuick
+            duration: root.motionDuration
             easing.type: Easing.BezierSpline
             easing.bezierCurve: Tokens.easeEnter
         }
@@ -132,7 +145,16 @@ PanelWindow {
             target: root
             property: "slide"
             to: 0
-            duration: Tokens.durationQuick
+            duration: root.motionDuration
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Tokens.easeEnter
+        }
+
+        NumberAnimation {
+            target: body
+            property: "scale"
+            to: 1
+            duration: root.motionDuration
             easing.type: Easing.BezierSpline
             easing.bezierCurve: Tokens.easeEnter
         }
@@ -146,7 +168,7 @@ PanelWindow {
                 target: body
                 property: "opacity"
                 to: 0
-                duration: Tokens.durationQuick * Tokens.exitFactor
+                duration: root.motionDuration * Tokens.exitFactor
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Tokens.easeExit
             }
@@ -155,7 +177,16 @@ PanelWindow {
                 target: root
                 property: "slide"
                 to: -Tokens.motionPopupLift
-                duration: Tokens.durationQuick * Tokens.exitFactor
+                duration: root.motionDuration * Tokens.exitFactor
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Tokens.easeExit
+            }
+
+            NumberAnimation {
+                target: body
+                property: "scale"
+                to: root.scales ? Tokens.motionScaleFrom : 1
+                duration: root.motionDuration * Tokens.exitFactor
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Tokens.easeExit
             }
