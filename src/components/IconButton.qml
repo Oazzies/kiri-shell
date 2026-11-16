@@ -5,6 +5,9 @@ import qs.theme
 // Kiri's set. Used where a toolbar or popup needs an action without a label; its name for
 // screen readers and its tooltip come from `label`. The plain look has no border and only
 // shows its background on hover, as the calendar's month buttons in design/Popups.dc.html.
+// An action that can't run here is `available: false` rather than disabled: it greys out and
+// ignores clicks, but still shows its tooltip, which says why (`note`). Qt passes a disabled
+// item's state to its children, so a disabled button couldn't see the pointer at all.
 Rectangle {
     id: root
 
@@ -18,6 +21,12 @@ Rectangle {
     property bool plain: false
     /// Size of the icon inside.
     property int iconSize: Tokens.controlIconSize
+    /// Whether the action can run; when false the button greys out and ignores clicks.
+    property bool available: true
+    /// Why the action can't run, added to the tooltip while it's unavailable.
+    property string note
+    /// Internal: whether clicks and keys do anything.
+    readonly property bool active: root.enabled && root.available
 
     /// Emitted when the button is clicked, or activated with Enter or Space.
     signal clicked
@@ -29,16 +38,22 @@ Rectangle {
     border.color: Tokens.border
     color: {
         if (root.plain)
-            return root.hovered && root.enabled ? Tokens.hoverOnPopup : Tokens.hoverClear;
-        return root.hovered && root.enabled ? Tokens.hover : Tokens.popup;
+            return root.hovered && root.active ? Tokens.hoverOnPopup : Tokens.hoverClear;
+        return root.hovered && root.active ? Tokens.hover : Tokens.popup;
     }
-    activeFocusOnTab: root.enabled
+    activeFocusOnTab: root.active
     Accessible.role: Accessible.Button
     Accessible.name: root.label
-    Accessible.onPressAction: root.clicked()
-    Keys.onReturnPressed: root.clicked()
-    Keys.onEnterPressed: root.clicked()
-    Keys.onSpacePressed: root.clicked()
+    Accessible.onPressAction: root.press()
+    Keys.onReturnPressed: root.press()
+    Keys.onEnterPressed: root.press()
+    Keys.onSpacePressed: root.press()
+
+    // Emits clicked() if the action can run.
+    function press(): void {
+        if (root.active)
+            root.clicked();
+    }
 
     Behavior on color {
         ColorAnimation {
@@ -51,7 +66,7 @@ Rectangle {
         width: root.iconSize
         height: root.iconSize
         name: root.icon
-        color: root.enabled ? Tokens.ink : Tokens.controlDisabledText
+        color: root.active ? Tokens.ink : Tokens.controlDisabledText
         // The colour behind the icon as it shows over a popup, mid-fade included.
         surface: Qt.tint(Tokens.popup, root.color)
     }
@@ -65,8 +80,13 @@ Rectangle {
 
         anchors.fill: parent
         hoverEnabled: true
-        enabled: root.enabled
-        cursorShape: Qt.PointingHandCursor
-        onClicked: root.clicked()
+        cursorShape: root.active ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onClicked: root.press()
+    }
+
+    Tooltip {
+        target: root
+        text: root.available || root.note === "" ? root.label : root.label + " · " + root.note
+        shown: root.hovered
     }
 }

@@ -172,7 +172,8 @@ PopupSurface {
                         iconSize: Tokens.quickSettingsFooterIconSize
                         icon: "lock"
                         label: qsTr("Lock")
-                        enabled: Session.canLock
+                        available: Session.canLock
+                        note: qsTr("arrives with the lock screen")
                     }
 
                     IconButton {
@@ -183,7 +184,7 @@ PopupSurface {
                         iconSize: Tokens.quickSettingsFooterIconSize
                         icon: "logout"
                         label: qsTr("Log out")
-                        enabled: Session.canLogOut
+                        available: Session.canLogOut
                         onClicked: {
                             root.armed = "logout";
                             disarm.restart();
@@ -206,7 +207,8 @@ PopupSurface {
                         iconSize: Tokens.quickSettingsFooterIconSize
                         icon: "power"
                         label: qsTr("Power off")
-                        enabled: Session.canPowerOff
+                        available: Session.canPowerOff
+                        note: qsTr("only in the installed session")
                         onClicked: {
                             root.armed = "poweroff";
                             disarm.restart();
