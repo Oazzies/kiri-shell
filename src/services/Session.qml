@@ -5,13 +5,16 @@ import Quickshell
 import Quickshell.Io
 import qs.theme
 
-// Session: the footer of quick settings: who is logged in, and logging out or powering off.
+// Session: who is logged in, and logging out, restarting or powering off (the footers of quick
+// settings and the launcher). Restart and power off run `systemctl reboot` and `systemctl
+// poweroff`, which ask logind (systemd's session manager) over D-Bus; polkit lets the user of
+// an active local session do that without a password.
 // The real session is the one scripts/install sets up, which marks it with KIRI_SESSION=uwsm
 // in labwc's environment; uwsm (the tool that runs labwc as a systemd user session) ends it
 // with `uwsm stop`. Anywhere else is a development session inside the owner's desktop:
 // Log out quits the shell and ends only its own labwc (`labwc --exit`, which signals
-// $LABWC_PID, the labwc that started the shell), and Power off is unavailable, so testing never powers the machine
-// off. Locking arrives with the lock screen in Phase 6. A command that fails says so in a
+// $LABWC_PID, the labwc that started the shell), and Restart and Power off are unavailable, so
+// testing never restarts or powers off the machine. Locking arrives with the lock screen in Phase 6. A command that fails says so in a
 // toast.
 Singleton {
     id: root
@@ -24,6 +27,8 @@ Singleton {
     readonly property bool canLogOut: root.realSession || (Quickshell.env("LABWC_PID") ?? "") !== ""
     /// True when Power off is offered: the real session only.
     readonly property bool canPowerOff: root.realSession
+    /// True when Restart is offered: the real session only.
+    readonly property bool canRestart: root.realSession
     /// True when Lock is offered. The lock screen arrives in Phase 6.
     readonly property bool canLock: false
     /// The user's name as shown: the full name from the account, else the login name.
@@ -54,6 +59,14 @@ Singleton {
             return;
         console.info(Log.session, "power off requested");
         root.run(["systemctl", "poweroff"], qsTr("Couldn't power off"));
+    }
+
+    /// Restarts the machine. Only in the real session.
+    function restart(): void {
+        if (!root.canRestart)
+            return;
+        console.info(Log.session, "restart requested");
+        root.run(["systemctl", "reboot"], qsTr("Couldn't restart"));
     }
 
     // Runs `command`, toasting `failure` with the reason if it fails. A second click while
