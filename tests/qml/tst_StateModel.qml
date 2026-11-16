@@ -1,4 +1,5 @@
 // Unit tests for src/services/StateModel.js: reading and writing the shell's state file.
+// Made-up app IDs only.
 import QtQuick
 import QtTest
 import "../../src/services/StateModel.js" as StateModel
@@ -7,14 +8,16 @@ TestCase {
     function test_defaultsAreOff() {
         compare(StateModel.defaults(), {
             "doNotDisturb": false,
-            "nightLight": false
+            "nightLight": false,
+            "recentApps": []
         });
     }
 
     function test_roundTrip() {
         const state = {
             "doNotDisturb": true,
-            "nightLight": false
+            "nightLight": false,
+            "recentApps": ["org.example.Two", "org.example.One"]
         };
         const result = StateModel.parse(StateModel.serialize(state));
         compare(result.state, state);
@@ -49,6 +52,25 @@ TestCase {
         const result = StateModel.parse('{ "version": 7, "doNotDisturb": true }');
         compare(result.state.doNotDisturb, true);
         compare(result.warnings[0].key, "version");
+    }
+
+    function test_recentApps() {
+        let result = StateModel.parse('{ "recentApps": ["a", "", "b", 3, "a", null] }');
+        compare(result.state.recentApps, ["a", "b"], "blanks, non-strings and repeats are dropped");
+        compare(result.warnings.length, 0);
+        result = StateModel.parse('{ "recentApps": "a" }');
+        compare(result.state.recentApps, []);
+        compare(result.warnings[0].key, "recentApps");
+        const many = [];
+        for (let i = 0; i < 40; i++)
+            many.push("app" + i);
+        result = StateModel.parse(JSON.stringify({
+            "recentApps": many
+        }));
+        compare(result.state.recentApps.length, 20, "capped");
+        compare(JSON.parse(StateModel.serialize({
+            "recentApps": undefined
+        })).recentApps, []);
     }
 
     function test_serializeHasTheVersion() {

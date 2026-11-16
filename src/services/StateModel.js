@@ -1,10 +1,11 @@
 .pragma library
+.import "LauncherModel.js" as LauncherModel
 
 // StateModel: reads and writes the shell's state file (services/ShellState.qml), kept apart from
 // Quickshell so qmltestrunner can test it. The state is what the shell remembers by itself
-// between runs, as opposed to the user's settings in config.json: Do Not Disturb and the
-// night light switch. A bad file never stops the shell: each problem is reported and its
-// value falls back to the default.
+// between runs, as opposed to the user's settings in config.json: Do Not Disturb, the night
+// light switch and the launcher's recently used apps. A bad file never stops the shell: each
+// problem is reported and its value falls back to the default.
 
 /** The state file's format version. */
 const VERSION = 1;
@@ -13,8 +14,24 @@ const VERSION = 1;
 function defaults() {
     return {
         "doNotDisturb": false,
-        "nightLight": false
+        "nightLight": false,
+        "recentApps": []
     };
+}
+
+/**
+ * Returns `value` as a recently used apps list: desktop entry IDs, latest first, without
+ * repeats or blanks, at most LauncherModel.RECENT_LIMIT. Returns null if it isn't a list.
+ */
+function recentApps(value) {
+    if (!Array.isArray(value))
+        return null;
+    const ids = [];
+    for (const v of value) {
+        if (typeof v === "string" && v.trim() !== "" && ids.indexOf(v) < 0)
+            ids.push(v);
+    }
+    return ids.slice(0, LauncherModel.RECENT_LIMIT);
 }
 
 /**
@@ -52,7 +69,7 @@ function parse(text) {
             "key": "version",
             "reason": "unknown version " + JSON.stringify(raw.version) + ", reading it as version " + VERSION
         });
-    for (const key of Object.keys(state)) {
+    for (const key of ["doNotDisturb", "nightLight"]) {
         if (raw[key] === undefined)
             continue;
         if (typeof raw[key] === "boolean")
@@ -62,6 +79,16 @@ function parse(text) {
                 "key": key,
                 "reason": "expected true or false, got " + JSON.stringify(raw[key]) + ", using " + state[key]
             });
+    }
+    if (raw.recentApps !== undefined) {
+        const ids = recentApps(raw.recentApps);
+        if (ids === null)
+            warnings.push({
+                "key": "recentApps",
+                "reason": "expected a list of app IDs, got " + JSON.stringify(raw.recentApps) + ", using none"
+            });
+        else
+            state.recentApps = ids;
     }
     return {
         "state": state,
@@ -74,6 +101,7 @@ function serialize(state) {
     return JSON.stringify({
         "version": VERSION,
         "doNotDisturb": state.doNotDisturb === true,
-        "nightLight": state.nightLight === true
+        "nightLight": state.nightLight === true,
+        "recentApps": recentApps(state.recentApps) ?? []
     }, null, 2) + "\n";
 }

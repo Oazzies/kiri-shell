@@ -6,7 +6,8 @@ import Quickshell.Io
 import "StateModel.js" as StateModel
 
 // ShellState: what the shell remembers by itself between runs, as opposed to the user's settings
-// in config.json, which the shell never writes: Do Not Disturb and the night light switch.
+// in config.json, which the shell never writes: Do Not Disturb, the night light switch and the
+// launcher's recently used apps.
 // It lives in $XDG_STATE_HOME/kiri-shell/state.json (KIRI_STATE_FILE overrides it, so test and
 // development sessions never touch the real one). Read once at start, asynchronously; written
 // atomically on each change. A missing file means defaults; a bad one is logged and replaced
@@ -20,6 +21,8 @@ Singleton {
     readonly property bool doNotDisturb: root.current.doNotDisturb
     /// The night light switch: on means the schedule runs.
     readonly property bool nightLight: root.current.nightLight
+    /// The launcher's recently used apps, as desktop entry IDs, latest first.
+    readonly property list<string> recentApps: root.current.recentApps
     /// Internal: the state as a plain object (see StateModel.js). A var for that reason.
     property var current: StateModel.defaults()
     /// Internal: true once the file has been read (or found missing). A change made before
@@ -50,16 +53,26 @@ Singleton {
         root.change("nightLight", on);
     }
 
-    // Sets `key` to `value` and writes the file, or marks the write for after the first read.
-    function change(key: string, value: bool): void {
+    /// Remembers the launcher's recently used apps, latest first.
+    function setRecentApps(ids: list<string>): void {
+        root.change("recentApps", StateModel.recentApps(Array.from(ids)) ?? []);
+    }
+
+    // Sets `key` to `value` (a bool, or a list for recentApps) and writes the file, or marks
+    // the write for after the first read. A var: the value's type depends on the key.
+    function change(key: string, value: var): void {
         // Before the first read, `current` holds defaults, not the file's values, so even a
         // change to the default value is kept.
-        if (root.ready && root.current[key] === value)
+        if (root.ready && JSON.stringify(root.current[key]) === JSON.stringify(value))
             return;
         const next = Object.assign({}, root.current);
         next[key] = value;
         root.current = next;
-        console.info(Log.state, key + " " + (value ? "on" : "off"));
+        // Switches are logged as on or off; the app list only at debug level, without names.
+        if (typeof value === "boolean")
+            console.info(Log.state, key + " " + (value ? "on" : "off"));
+        else
+            console.debug(Log.state, key + " changed");
         if (root.ready) {
             root.write();
         } else {
