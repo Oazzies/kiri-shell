@@ -85,7 +85,7 @@ function parse(text) {
         if (ids === null)
             warnings.push({
                 "key": "recentApps",
-                "reason": "expected a list of app IDs, got " + JSON.stringify(raw.recentApps) + ", using none"
+                "reason": "expected a list of app IDs, got " + (raw.recentApps === null ? "null" : typeof raw.recentApps) + ", using none"
             });
         else
             state.recentApps = ids;

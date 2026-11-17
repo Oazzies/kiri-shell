@@ -91,6 +91,10 @@ Singleton {
     function finishRead(read: var): void {
         const early = root.early;
         root.early = {};
+        // An app started before the read goes in front of the file's list rather than
+        // replacing it.
+        if (early.recentApps !== undefined)
+            early.recentApps = StateModel.recentApps(early.recentApps.concat(read.recentApps)) ?? [];
         root.current = Object.assign({}, read, early);
         root.ready = true;
         if (Object.keys(early).length > 0)
