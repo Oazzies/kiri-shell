@@ -41,6 +41,11 @@ User settings live in `$XDG_CONFIG_HOME/kiri-shell/config.json`, which by defaul
   "clipboard": {
     "maxItems": 100
   },
+  "idle": {
+    "dimAfter": 300,
+    "lockAfter": 600,
+    "suspendAfter": 0
+  },
   "motion": {
     "reduced": false
   },
@@ -72,6 +77,9 @@ User settings live in `$XDG_CONFIG_HOME/kiri-shell/config.json`, which by defaul
 | `nightLight.temperature` | whole number, 1000–6000 | `4000` | How warm the night colour is, in kelvin: lower is warmer. Daylight is 6500. |
 | `updates.command` | list of words, the program first | `["alacritty", "-e", "arch-update"]` | What the updates card's "Update now" runs: a terminal with an interactive updater, so the password prompt stays in the terminal. The shell never runs `sudo` itself. A list rather than one string, so no quoting is needed. |
 | `clipboard.maxItems` | whole number, 10–750 | `100` | How many entries the clipboard history keeps, newest first. It's stored by cliphist in `~/.cache/cliphist/db`, unencrypted, and survives logging out. Entries a password manager marks as sensitive are never stored. "Clear all" in the clipboard popup empties it. |
+| `idle.dimAfter` | whole number of seconds, 0–86400 | `300` | How long without input before the screens dim. Any input brightens them again. `0` never dims. |
+| `idle.lockAfter` | whole number of seconds, 0–86400 | `600` | How long without input before the screen locks. `0` never locks on idle. |
+| `idle.suspendAfter` | whole number of seconds, 0–86400 | `0` | How long without input before the computer suspends (it locks first). `0`, the default, never suspends on idle. |
 | `updates.interval` | whole number of hours, 1–24 | `2` | How often the shell checks for updates with `checkupdates`, after a first check shortly after start. |
 | `motion.reduced` | `true` / `false` | `false` | Reduced motion: every animation becomes a short fade (120 ms). Popups and notifications fade in place instead of sliding, the toggle knob jumps, and the clock's digits cross-fade instead of rolling. Hover and press colours still fade. Applies live. |
 | `dock.pinned` | list of `{ "app", "icon" }` | the 11 apps above | The apps pinned to the dock, top to bottom. Apps with open windows that aren't pinned follow them. |

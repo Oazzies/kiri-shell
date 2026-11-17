@@ -435,6 +435,23 @@ TestCase {
         }
     }
 
+    function test_idle() {
+        compare(Schema.defaults().idle, {
+            "dimAfter": 300,
+            "lockAfter": 600,
+            "suspendAfter": 0
+        });
+        const good = Schema.parse("{\"version\":1,\"idle\":{\"dimAfter\":0,\"lockAfter\":86400,\"suspendAfter\":1800}}");
+        compare(good.warnings.length, 0);
+        compare(good.config.idle.lockAfter, 86400);
+        compare(good.config.idle.suspendAfter, 1800);
+        for (const bad of ["-1", "86401", "60.5", "\"300\"", "null"]) {
+            const r = Schema.parse("{\"version\":1,\"idle\":{\"lockAfter\":" + bad + "}}");
+            compare(keysOf(r.warnings), ["idle.lockAfter"], bad);
+            compare(r.config.idle.lockAfter, 600, bad);
+        }
+    }
+
     function test_motion() {
         compare(Schema.defaults().motion, {
             "reduced": false

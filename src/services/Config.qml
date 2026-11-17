@@ -32,6 +32,12 @@ Singleton {
     readonly property bool motionReduced: root.current.motion.reduced
     /// How many entries the clipboard history keeps.
     readonly property int clipboardMaxItems: root.current.clipboard.maxItems
+    /// Seconds without input before the screens dim; 0 never dims.
+    readonly property int idleDimAfter: root.current.idle.dimAfter
+    /// Seconds without input before the screen locks; 0 never locks on idle.
+    readonly property int idleLockAfter: root.current.idle.lockAfter
+    /// Seconds without input before the computer suspends; 0 never suspends on idle.
+    readonly property int idleSuspendAfter: root.current.idle.suspendAfter
     /// The apps pinned to the dock, in order: a list of { app, icon }, where app is a desktop
     /// entry ID and icon is an IconData name or null. A var because it's a list of plain objects.
     readonly property var dockPinned: root.current.dock.pinned

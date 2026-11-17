@@ -49,6 +49,18 @@ const SCHEMA = {
         "type": "clipboardItems",
         "fallback": 100
     },
+    "idle.dimAfter": {
+        "type": "idleSeconds",
+        "fallback": 300
+    },
+    "idle.lockAfter": {
+        "type": "idleSeconds",
+        "fallback": 600
+    },
+    "idle.suspendAfter": {
+        "type": "idleSeconds",
+        "fallback": 0
+    },
     "dock.pinned": {
         "type": "pinnedApps",
         "fallback": [pin("systemsettings", "settings"), pin("org.kde.plasma-systemmonitor", "monitor"), pin("org.pulseaudio.pavucontrol", "mixer"), pin("steam", "games"), pin("org.kde.dolphin", "files"), pin("Alacritty", "terminal"), pin("org.kde.kwrite", "notes"), pin("firefox", "browser"), pin("org.kde.kate", "code"), pin("youtube-music-desktop-app", "music"), pin("org.kde.spectacle", "screenshot")]
@@ -80,6 +92,8 @@ const UPDATE_HOURS_MAX = 24;
 // How many clipboard entries cliphist keeps. 750 is cliphist's own default.
 const CLIPBOARD_ITEMS_MIN = 10;
 const CLIPBOARD_ITEMS_MAX = 750;
+// Idle timeouts, in whole seconds; 0 turns that step off. At most a day.
+const IDLE_SECONDS_MAX = 86400;
 // Some editors save UTF-8 with a byte order mark, which JSON.parse rejects.
 const BYTE_ORDER_MARK = "\uFEFF";
 
@@ -206,6 +220,10 @@ function check(type, value) {
         if (Number.isInteger(value) && value >= CLIPBOARD_ITEMS_MIN && value <= CLIPBOARD_ITEMS_MAX)
             return "";
         return "expected a whole number of entries from " + CLIPBOARD_ITEMS_MIN + " to " + CLIPBOARD_ITEMS_MAX + ", got " + describe(value);
+    case "idleSeconds":
+        if (Number.isInteger(value) && value >= 0 && value <= IDLE_SECONDS_MAX)
+            return "";
+        return "expected a whole number of seconds from 0 (never) to " + IDLE_SECONDS_MAX + ", got " + describe(value);
     default:
         return "unknown schema type " + type;
     }
