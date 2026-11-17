@@ -45,9 +45,19 @@ Rectangle {
     Accessible.role: Accessible.Button
     Accessible.name: root.label
     Accessible.onPressAction: root.press()
-    Keys.onReturnPressed: root.press()
-    Keys.onEnterPressed: root.press()
-    Keys.onSpacePressed: root.press()
+    // A held key repeats: only its first press counts (see Button.qml).
+    Keys.onReturnPressed: event => {
+        if (!event.isAutoRepeat)
+            root.press();
+    }
+    Keys.onEnterPressed: event => {
+        if (!event.isAutoRepeat)
+            root.press();
+    }
+    Keys.onSpacePressed: event => {
+        if (!event.isAutoRepeat)
+            root.press();
+    }
 
     // Emits clicked() if the action can run.
     function press(): void {

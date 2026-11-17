@@ -56,9 +56,20 @@ Rectangle {
     Accessible.role: Accessible.Button
     Accessible.name: root.text
     Accessible.onPressAction: root.clicked()
-    Keys.onReturnPressed: root.clicked()
-    Keys.onEnterPressed: root.clicked()
-    Keys.onSpacePressed: root.clicked()
+    // A held key repeats: only its first press counts, so holding Enter on a button that
+    // asks for a second press (Restart, Log out) can't answer for the user.
+    Keys.onReturnPressed: event => {
+        if (!event.isAutoRepeat)
+            root.clicked();
+    }
+    Keys.onEnterPressed: event => {
+        if (!event.isAutoRepeat)
+            root.clicked();
+    }
+    Keys.onSpacePressed: event => {
+        if (!event.isAutoRepeat)
+            root.clicked();
+    }
 
     Behavior on color {
         ColorAnimation {
