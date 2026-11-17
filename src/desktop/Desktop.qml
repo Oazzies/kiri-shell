@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import "DesktopLayout.js" as DesktopLayout
 import qs.services
 import qs.theme
 
@@ -9,8 +8,8 @@ import qs.theme
 // the sun and the big clock, behind every window. It's a layer-shell surface on the background layer that
 // spans the whole screen, under the bar and dock too (it reserves no space). It takes no
 // input at all: clicks pass through to labwc, whose desktop menu opens on a right-click, and
-// it never takes the keyboard. The design's 1920×1080 frame is scaled to fit the screen
-// (DesktopLayout.js).
+// it never takes the keyboard. The sun and clock are DesktopScene, shared with the lock
+// screen.
 // qmllint disable uncreatable-type
 // Quickshell's tooling types export PanelWindow only as an uncreatable interface; the
 // creatable implementation (WlrLayershell on Wayland) is chosen when the shell runs.
@@ -26,20 +25,6 @@ PanelWindow {
     /// Whether the clock's digits roll on the minute: not while a fullscreen window, such as
     /// a game, covers this screen, where a roll would be GPU work nobody sees.
     readonly property bool rolls: !Windows.hasFullscreen(root.modelData)
-    /// Where the sun and clock go on this screen, or null before the window has a size.
-    readonly property var layout: DesktopLayout.layout(root.width, root.height, {
-        "frameWidth": Tokens.desktopFrameWidth,
-        "frameHeight": Tokens.desktopFrameHeight,
-        "sunX": Tokens.sunX,
-        "sunY": Tokens.sunY,
-        "sunSize": Tokens.sunSize,
-        "clockTop": Tokens.desktopClockTop,
-        "centreOffset": Tokens.desktopCentreOffset,
-        "dateGap": Tokens.desktopDateGap,
-        "clockSize": Tokens.fontSizeDesktopClock,
-        "dateSize": Tokens.fontSizeDateLine
-    })
-
     screen: root.modelData
     color: Tokens.wallpaper
     exclusionMode: ExclusionMode.Ignore
@@ -70,24 +55,8 @@ PanelWindow {
     // An empty input region: every click goes through to the compositor.
     mask: Region {}
 
-    Rectangle {
-        visible: Config.sunVisible && root.layout !== null
-        x: root.layout?.sunX ?? 0
-        y: root.layout?.sunY ?? 0
-        width: root.layout?.sunSize ?? 0
-        height: root.layout?.sunSize ?? 0
-        radius: (root.layout?.sunSize ?? 0) / 2
-        color: Config.sunColor !== "" ? Config.sunColor : Tokens.sunRed
-    }
-
-    DesktopClock {
-        visible: root.layout !== null
+    DesktopScene {
         anchors.fill: parent
-        centreX: root.layout?.centreX ?? 0
-        clockTop: root.layout?.clockTop ?? 0
-        clockSize: root.layout?.clockSize ?? 0
-        dateSize: root.layout?.dateSize ?? 0
-        dateGap: root.layout?.dateGap ?? 0
         animate: root.rolls
     }
 }
