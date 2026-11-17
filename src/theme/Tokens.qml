@@ -430,6 +430,45 @@ Singleton {
     readonly property int launcherFooterIconSize: 16
     /// Gap between the footer buttons.
     readonly property int launcherFooterButtonGap: 2
+
+    // The lock screen (design/Lock.dc.html), over the desktop's sun and clock. Positions in
+    // the design's 1920×1080 frame scale with the screen like the desktop's; sizes don't.
+    // Colours: text and lines `clockBlack`; chips `panel` with a `border` line, `hover` on
+    // hover. The password's letter spacing is `trackingPassword`, the placeholder's
+    // `trackingDateLine`.
+
+    /// Where the user's name and password start, in the design's frame.
+    readonly property int lockFormTop: 540
+    /// The name-and-password column's width.
+    readonly property int lockFormWidth: 380
+    /// Gap between the user's name and the password row.
+    readonly property int lockFormGap: 26
+    /// The password row's height, and the submit button's square.
+    readonly property int lockRowHeight: 52
+    /// The line under the password row.
+    readonly property int lockRowLine: 2
+    /// The line under the password row while it has the keyboard.
+    readonly property int lockRowLineFocused: 4
+    /// The "PASSWORD" placeholder's size.
+    readonly property int lockPlaceholderSize: 13
+    /// The submit arrow's size.
+    readonly property int lockArrowSize: 26
+    /// Gap between the password row and a problem ("Wrong password"). Not in the design.
+    readonly property int lockProblemGap: 12
+    /// Distance of the chips from the screen's corners.
+    readonly property int lockChipMargin: 32
+    /// Gap between chips.
+    readonly property int lockChipGap: 8
+    /// A chip's height, and the width of a chip that holds only an icon.
+    readonly property int lockChipHeight: 40
+    /// A chip's padding left and right of its contents.
+    readonly property int lockChipPaddingX: 14
+    /// Gap between a chip's icon and its text.
+    readonly property int lockChipIconGap: 8
+    /// A chip's icon.
+    readonly property int lockChipIconSize: 16
+    /// The battery chip's icon width (its height is lockChipIconSize).
+    readonly property int lockBatteryIconWidth: 20
     /// How long Log out or Power off waits for the second click that confirms it. Not in
     /// the design.
     readonly property int sessionConfirmWindow: 3000

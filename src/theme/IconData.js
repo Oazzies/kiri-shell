@@ -203,6 +203,18 @@ const ICONS = {
         "h": 16,
         "body": '<path d="M13.5 8A5.5 5.5 0 1 1 11.6 3.8" fill="none" stroke="@fg@" stroke-width="1.9" stroke-linecap="round"/><path d="M12 1v3.5H8.5" fill="none" stroke="@fg@" stroke-width="1.9" stroke-linecap="round"/>'
     },
+    // The lock screen (design/Lock.dc.html): the password row's submit arrow and the battery
+    // chip. Sleep uses "night", the same moon.
+    "arrow": {
+        "w": 16,
+        "h": 16,
+        "body": '<path d="M2.5 8h11M9 3.5L13.5 8 9 12.5" fill="none" stroke="@fg@" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'
+    },
+    "battery": {
+        "w": 28,
+        "h": 16,
+        "body": '<rect x="1" y="2" width="23" height="12" rx="2" fill="none" stroke="@fg@" stroke-width="1.8"/><path d="M26 6v4" fill="none" stroke="@fg@" stroke-width="1.8"/><rect x="4" y="5" width="16" height="6" fill="@fg@"/>'
+    },
     "avatar": {
         "w": 40,
         "h": 40,
