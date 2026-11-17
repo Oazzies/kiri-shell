@@ -1,3 +1,6 @@
 # known-warnings: log lines that scripts/smoke and scripts/test-ui tolerate. Each pattern is a fixed string,
 # matched against WARN/ERROR/FATAL lines. Every entry needs a reason and a backlog ID, and
 # is removed as soon as its cause is fixed. Keep the list as short as possible.
+# B-029: after the dock's right-click menu has been open, the first click in a popup that holds
+# the keyboard makes Qt ignore stray wl_keyboard.leave events from labwc; nothing visible.
+Ignoring unexpected wl_keyboard.leave event

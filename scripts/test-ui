@@ -38,6 +38,11 @@
 #   offered, and it names the user;
 # - quick settings opens from the bar at the right edge under the bar, suppresses the volume
 #   pill while open, and closes on Escape;
+# - the launcher: a Super tap opens it on the focused window's output, placed and sized as
+#   drawn, A to Z; typing searches (KWrite first for "kwr"), a query nothing matches lists
+#   nothing, Enter starts the app and remembers it; a click chooses a category; Restart
+#   can't be armed in a test session; Escape, a click outside, a second Super tap and a
+#   fullscreen window close it;
 # - network traffic shows in the design's units, from the real device, read only;
 # - the clipboard history, in the test session's own clipboard and database: copies listed
 #   newest first, Super+V, picking with the keys, removing, Clear all, Escape;
@@ -802,6 +807,102 @@ if command -v wpctl >/dev/null 2>&1 && wpctl get-volume @DEFAULT_AUDIO_SINK@ >/d
 fi
 wtype -k Shift_L -s 300 -k Escape
 expect none "Escape closes quick settings" popup
+
+# The launcher, opened by a real Super tap (labwc's release keybind) on the focused window's
+# output: 12 px from the dock and the bar, as large as drawn (it fits a 720 px output), A to Z
+# while nothing is typed. Typing searches and highlights the best match, Enter starts it and
+# closes. A click on a category filters, a click on Restart does nothing in a test session,
+# and Escape, a click outside, a second Super tap and a fullscreen window each close it.
+LAUNCHER_W="$(token launcherWidth)"
+LAUNCHER_H="$(token launcherHeight)"
+LAUNCHER_OFFSET="$(token launcherOffset)"
+readonly LAUNCHER_LEFT=$((DOCK_WIDTH + LAUNCHER_OFFSET)) LAUNCHER_TOP=$((BAR_HEIGHT + LAUNCHER_OFFSET))
+# Prints the launcher panel's box on output $1 as "left top right bottom", from its border, or
+# "none". The search starts right of the dock and below the bar, whose edges share the colour.
+launcher_box() {
+	shot "$1" "launcher-$1"
+	png bbox "$shots/launcher-$1.png" "$BORDER" $((DOCK_WIDTH + 1)) $((BAR_HEIGHT + 1)) $((OUT_W / 2 + LAUNCHER_W / 2)) $((OUT_H - 1))
+}
+# Prints field $1 of the launcher's state, lower-cased; lists as JSON.
+launcher_field() {
+	ipc launcher | python3 -I -c 'import json,sys; v=json.load(sys.stdin)[sys.argv[1]]; print(json.dumps(v) if isinstance(v, list) else str(v).lower())' "$1"
+}
+# Prints "yes" if the launcher lists its apps A to Z, case ignored.
+launcher_sorted() {
+	ipc launcher | python3 -I -c 'import json,sys; r=json.load(sys.stdin)["results"]; print("yes" if r and r == sorted(r, key=str.casefold) else "no")'
+}
+# Prints the launcher's first result, or "none".
+launcher_first() {
+	ipc launcher | python3 -I -c 'import json,sys; r=json.load(sys.stdin)["results"]; print(r[0] if r else "none")'
+}
+# Replaces what's typed in the launcher with $1.
+launcher_type() { wtype -k Shift_L -s 300 -M ctrl -k a -m ctrl -s 100 "$1"; }
+super_tap() { wtype -P Super_L -p Super_L; }
+[[ "$(focused_app)" == org.kde.kwrite ]] || ipc click org.kde.kwrite
+expect org.kde.kwrite "KWrite has the focus before the launcher opens" focused_app
+super_tap
+expect "launcher $output" "a Super tap opens the launcher on the focused window's output" popup
+expect "$LAUNCHER_LEFT $LAUNCHER_TOP $((LAUNCHER_LEFT + LAUNCHER_W - 1)) $((LAUNCHER_TOP + LAUNCHER_H - 1))" \
+	"12 px from the dock and the bar, as large as drawn" launcher_box "$output"
+expect yes "it lists the apps A to Z" launcher_sorted
+expect -1 "with nothing highlighted" launcher_field highlighted
+launcher_type kwr
+expect kwr "typing searches" launcher_field query
+expect KWrite "KWrite ranks first for kwr" launcher_first
+expect 0 "and is highlighted" launcher_field highlighted
+launcher_type zzzzqq
+expect "[]" "a query nothing matches lists nothing" launcher_field results
+launcher_type kwr
+expect KWrite "KWrite is back first" launcher_first
+before="$(kwrites)"
+wtype -k Return
+expect none "Enter starts it and closes the launcher" popup
+expect $((before + 1)) "a new KWrite window opens" kwrites
+expect '["org.kde.kwrite"]' "and KWrite is remembered as recently used" launcher_field recent
+expect org.kde.kwrite "the new window has the focus" focused_app
+ctrl_key q
+expect "$before" "Ctrl+Q closes it again" kwrites
+[[ "$(focused_app)" == org.kde.kwrite ]] || ipc click org.kde.kwrite
+expect org.kde.kwrite "the first KWrite has the focus again" focused_app
+# Lets labwc finish moving the keyboard from the closed window first: opening a popup in the
+# middle of that made Qt log "unexpected wl_keyboard.leave".
+sleep 1
+super_tap
+expect "launcher $output" "the launcher opens again" popup
+expect "" "with the search cleared" launcher_field query
+if python3 -I -c 'import pywayland' 2>/dev/null; then
+	# The categories column: the border and padding, then rows of 36 px with 2 px between;
+	# Games is the third row.
+	row_y=$((LAUNCHER_TOP + 1 + $(token launcherSearchHeight) + 2 * $(token launcherSearchPadding) + 1 + $(token launcherCategoryPadding) + 2 * ($(token launcherCategoryHeight) + $(token launcherCategoryGap)) + $(token launcherCategoryHeight) / 2))
+	pointer "$output" $((LAUNCHER_LEFT + LAUNCHER_W / 8)) "$row_y" left
+	expect games "a click on Games chooses it" launcher_field category
+	# Restart, the footer's middle button: greyed out in a test session, so a click arms nothing.
+	button="$(token launcherFooterButtonSize)"
+	footer_y=$((LAUNCHER_TOP + LAUNCHER_H - 1 - $(token launcherFooterPaddingY) - button / 2))
+	restart_x=$((LAUNCHER_LEFT + LAUNCHER_W - 1 - $(token launcherFooterPaddingRight) - button - $(token launcherFooterButtonGap) - button / 2))
+	pointer "$output" "$restart_x" "$footer_y" left
+	sleep 0.5
+	expect "" "Restart can't be armed in a test session" launcher_field armed
+	expect "launcher $output" "and the launcher stays open" popup
+	pointer "$output" $((OUT_W - 40)) $((OUT_H - 40)) left
+	expect none "a click outside closes it" popup
+	super_tap
+	expect "launcher $output" "it opens once more" popup
+else
+	warn "SKIPPED: launcher pointer checks, python-pywayland is missing"
+fi
+wtype -k Shift_L -s 300 -k Escape
+expect none "Escape closes the launcher" popup
+super_tap
+expect "launcher $output" "a Super tap opens it" popup
+super_tap
+expect none "and a second one closes it" popup
+super_tap
+expect "launcher $output" "it opens for the fullscreen check" popup
+ipc setFullscreen org.kde.kwrite true
+expect none "a window going fullscreen closes the launcher" popup
+ipc setFullscreen org.kde.kwrite false
+expect false "KWrite leaves fullscreen" window_field org.kde.kwrite fullscreen
 
 # Prints field $1 of hook $2's JSON, lower-cased for true/false; lists as JSON.
 hook_field() {
