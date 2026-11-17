@@ -22,6 +22,18 @@ Singleton {
         defaultLogLevel: LoggingCategory.Info
     }
 
+    /// The lock screen: locking, unlocking (never the password), relocking after a restart.
+    readonly property LoggingCategory lock: LoggingCategory {
+        name: "kiri.lock"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
+    /// Idle: dimming, locking and suspending after a time without input, and what holds it off.
+    readonly property LoggingCategory idle: LoggingCategory {
+        name: "kiri.idle"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
     /// The launcher and its Super-key route.
     readonly property LoggingCategory launcher: LoggingCategory {
         name: "kiri.launcher"

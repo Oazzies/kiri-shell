@@ -6,9 +6,10 @@ import Quickshell.Io
 import qs.theme
 
 // Session: who is logged in, and logging out, restarting or powering off (the footers of quick
-// settings and the launcher). Restart and power off run `systemctl reboot` and `systemctl
-// poweroff`, which ask logind (systemd's session manager) over D-Bus; polkit lets the user of
-// an active local session do that without a password.
+// settings, the launcher and the lock screen). Restart, power off and suspend run
+// `systemctl reboot`, `systemctl poweroff` and `systemctl suspend`, which ask logind
+// (systemd's session manager) over D-Bus; polkit lets the user of an active local session do
+// that without a password.
 // The real session is the one scripts/install sets up, which marks it with KIRI_SESSION=uwsm
 // in labwc's environment; uwsm (the tool that runs labwc as a systemd user session) ends it
 // with `uwsm stop`. Anywhere else is a development session inside the owner's desktop:
@@ -29,6 +30,8 @@ Singleton {
     readonly property bool canPowerOff: root.realSession
     /// True when Restart is offered: the real session only.
     readonly property bool canRestart: root.realSession
+    /// True when Sleep (suspend) is offered: the real session only.
+    readonly property bool canSuspend: root.realSession
     /// True when Lock is offered. The lock screen arrives in Phase 6.
     readonly property bool canLock: false
     /// The user's name as shown: the full name from the account, else the login name.
@@ -59,6 +62,15 @@ Singleton {
             return;
         console.info(Log.session, "power off requested");
         root.run(["systemctl", "poweroff"], qsTr("Couldn't power off"));
+    }
+
+    /// Suspends the machine. Only in the real session. Lock first (services/Lock.qml's
+    /// sleep() does both).
+    function suspend(): void {
+        if (!root.canSuspend)
+            return;
+        console.info(Log.session, "suspend requested");
+        root.run(["systemctl", "suspend"], qsTr("Couldn't go to sleep"));
     }
 
     /// Restarts the machine. Only in the real session.

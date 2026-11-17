@@ -1,0 +1,159 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Services.Pam
+
+// Lock: the lock screen's state (lock/LockScreen.qml draws it). Locking goes through the
+// ext-session-lock protocol: once the shell asks labwc to lock, labwc shows nothing but the
+// shell's lock surfaces until the shell unlocks, and if the shell dies while locked the screen
+// stays locked. The password is checked by PAM (the system's login checks) with the `login`
+// service from /etc/pam.d, the one the text console uses, so the rules there (such as
+// pam_faillock's lockout after failed tries) apply here too. A crash never unlocks: the state
+// file remembers "locked", and a shell that starts while it says so locks again at once
+// (systemd restarts the shell when it fails). The password is never logged or kept: it goes
+// straight to PAM and is dropped. Test sessions (KIRI_DEV_TEST=1) may name another PAM folder
+// and service (KIRI_PAM_DIR, KIRI_PAM_SERVICE), so tests never need the user's password.
+Singleton {
+    id: root
+
+    /// Whether the screen is locked, or about to be.
+    readonly property bool locked: root.wanted
+    /// Whether a password is being checked.
+    readonly property bool checking: pam.active
+    /// What to tell the user below the password: a wrong password, a PAM message, or "".
+    readonly property string problem: root.problemText
+    /// Whether labwc has confirmed every screen shows the lock (set by the lock screen).
+    readonly property bool secure: root.secureNow
+
+    /// Internal: the state behind `locked`.
+    property bool wanted: false
+    /// Internal: the state behind `problem`.
+    property string problemText: ""
+    /// Internal: the state behind `secure`.
+    property bool secureNow: false
+    /// Internal: the password typed, held only until PAM asks for it.
+    property string pending: ""
+    /// Internal: whether to suspend once the lock is secure (sleep()).
+    property bool sleepWhenSecure: false
+    /// Internal: true in a test session, where the PAM folder and service may be overridden.
+    readonly property bool testSession: Quickshell.env("KIRI_DEV_TEST") === "1"
+
+    /// Locks the screen. Popups close first.
+    function lock(): void {
+        if (root.wanted)
+            return;
+        console.info(Log.lock, "locking");
+        Popups.close();
+        root.problemText = "";
+        root.wanted = true;
+        ShellState.setLocked(true);
+    }
+
+    /// Locks the screen, then suspends once the lock shows on every screen, so the screen is
+    /// never seen unlocked on waking.
+    function sleep(): void {
+        if (!Session.canSuspend)
+            return;
+        root.sleepWhenSecure = true;
+        root.lock();
+        if (root.secureNow)
+            root.suspendNow();
+    }
+
+    /// Checks `password` and unlocks if it's right. If PAM is asking something else (such
+    /// as a second factor), `password` answers that.
+    function unlock(password: string): void {
+        if (!root.wanted)
+            return;
+        root.problemText = "";
+        if (pam.active) {
+            if (pam.responseRequired)
+                pam.respond(password);
+            return;
+        }
+        root.pending = password;
+        if (!pam.start()) {
+            root.pending = "";
+            root.problemText = qsTr("Couldn't check the password");
+            console.warn(Log.lock, "PAM didn't start (service " + pam.config + " in " + pam.configDirectory + ")");
+        }
+    }
+
+    /// Called by the lock screen when labwc confirms (or stops confirming) that every
+    /// screen shows the lock.
+    function reportSecure(on: bool): void {
+        root.secureNow = on;
+        if (on && root.sleepWhenSecure)
+            root.suspendNow();
+    }
+
+    // Suspends, once.
+    function suspendNow(): void {
+        root.sleepWhenSecure = false;
+        Session.suspend();
+    }
+
+    // Unlocks after a right password.
+    function finishUnlock(): void {
+        console.info(Log.lock, "unlocked");
+        root.wanted = false;
+        root.secureNow = false;
+        root.problemText = "";
+        ShellState.setLocked(false);
+    }
+
+    // Locks again if the state file says the screen was locked when the shell stopped.
+    function relockIfNeeded(): void {
+        if (ShellState.loaded && ShellState.locked && !root.wanted) {
+            console.info(Log.lock, "the shell restarted while locked: locking again");
+            root.lock();
+        }
+    }
+
+    Component.onCompleted: root.relockIfNeeded()
+
+    Connections {
+        function onLoadedChanged() {
+            root.relockIfNeeded();
+        }
+
+        target: ShellState
+    }
+
+    PamContext {
+        id: pam
+
+        config: root.testSession && Quickshell.env("KIRI_PAM_SERVICE") ? Quickshell.env("KIRI_PAM_SERVICE") : "login"
+        configDirectory: root.testSession && Quickshell.env("KIRI_PAM_DIR") ? Quickshell.env("KIRI_PAM_DIR") : "/etc/pam.d"
+        onResponseRequiredChanged: {
+            if (!pam.responseRequired || root.pending === "")
+                return;
+            pam.respond(root.pending);
+            root.pending = "";
+        }
+        // A message that isn't the password prompt (a lockout notice, a second factor's
+        // question) is shown as it is.
+        onPamMessage: {
+            if (pam.messageIsError || (pam.responseRequired && root.pending === ""))
+                root.problemText = pam.message;
+        }
+        onCompleted: result => {
+            root.pending = "";
+            if (result === PamResult.Success) {
+                root.finishUnlock();
+                return;
+            }
+            console.info(Log.lock, "unlock refused (" + PamResult.toString(result) + ")");
+            if (result === PamResult.MaxTries)
+                root.problemText = qsTr("Too many tries. Wait a few minutes, then try again.");
+            else if (root.problemText === "")
+                root.problemText = qsTr("Wrong password");
+        }
+        onError: error => {
+            root.pending = "";
+            root.problemText = qsTr("Couldn't check the password");
+            console.warn(Log.lock, "PAM failed: " + PamError.toString(error));
+        }
+    }
+}
