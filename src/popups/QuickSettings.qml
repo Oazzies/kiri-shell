@@ -35,6 +35,14 @@ PopupSurface {
         onTriggered: root.armed = ""
     }
 
+    // Runs just after arming: a click then (the second of a double-click, landing on the
+    // confirm button that took the icon's place) is ignored.
+    Timer {
+        id: guard
+
+        interval: Tokens.sessionConfirmGuard
+    }
+
     Rectangle {
         width: Tokens.quickSettingsWidth
         height: column.implicitHeight + 2 * Tokens.quickSettingsPadding
@@ -188,6 +196,7 @@ PopupSurface {
                         onClicked: {
                             root.armed = "logout";
                             disarm.restart();
+                            guard.restart();
                         }
                     }
 
@@ -196,7 +205,10 @@ PopupSurface {
                         visible: root.armed === "logout"
                         kind: Button.Danger
                         text: qsTr("Log out?")
-                        onClicked: Session.logOut()
+                        onClicked: {
+                            if (!guard.running)
+                                Session.logOut();
+                        }
                     }
 
                     IconButton {
@@ -212,6 +224,7 @@ PopupSurface {
                         onClicked: {
                             root.armed = "poweroff";
                             disarm.restart();
+                            guard.restart();
                         }
                     }
 
@@ -220,7 +233,10 @@ PopupSurface {
                         visible: root.armed === "poweroff"
                         kind: Button.Danger
                         text: qsTr("Power off?")
-                        onClicked: Session.powerOff()
+                        onClicked: {
+                            if (!guard.running)
+                                Session.powerOff();
+                        }
                     }
                 }
             }
