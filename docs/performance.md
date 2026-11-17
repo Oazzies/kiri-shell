@@ -326,3 +326,32 @@ a reboot. Compare figures only within one table.
 runs: start-up 169, 169 and 171 ms; idle CPU 0.200, 0.250 and 0.250 %; PSS 222, 207 and
 209 MiB. The 222 MiB run is out of line with the other two and with every earlier run, and
 wasn't reproduced; its cause wasn't found. Read as unchanged from `891abb0`.
+
+## Phase 5 (2026-12-07)
+
+Phase 5 adds the launcher: the `Launcher` service (built only when it opens), its popup
+(loaded only while open or closing), the recently used apps in the state file, and the
+search model. Measured in one session, the `phase-4e` tag against Phase 5:
+
+| Metric | Phase 4e (`5231dd4`) | Phase 5 (`7e151f7`) | Phase 5 after the review fixes (`cd1bc17`) |
+|---|---|---|---|
+| Start-up (median of 10) | 179 ms (min 177, max 187) | 192 ms (min 185, max 202) | 190 ms (min 184, max 228) |
+| Idle CPU over 60 s | 0.267 % (160 ms) | 0.300 % (180 ms) | 0.250 % (150 ms) |
+| Wake-ups | 42.00 /s | 54.32 /s | 42.90 /s |
+| Threads | 14 | 14 | 14 |
+| VmRSS | 331 MiB | 333 MiB | 335 MiB |
+| Pss | 193 MiB | 195 MiB | 197 MiB |
+
+**Start-up +11 ms:** the guess is QML compiling the launcher's files, which `shell.qml`
+names in its loader even though nothing is created until the launcher opens. Not profiled.
+**Idle:** unchanged; the 54 wake-ups of the first Phase 5 run didn't repeat. Nothing runs
+while the launcher is closed. **Memory:** +2 to 4 MiB, within the run-to-run spread.
+
+**Opening and closing** (headless, 1920×1080, one output; a script toggling it five times):
+the first frame shows 96 to 135 ms after `qs ipc call launcher toggle` starts, which
+includes starting the `qs` client. PSS was 151 MiB before the first open, about 209 MiB
+while open, and about 190 MiB after each close, flat over five cycles (no growth). Unloading
+on close frees about 19 MiB; what stays after the first open (about 39 MiB) wasn't broken
+down (likely icon and glyph caches and the driver's per-window allocations; a guess).
+Keeping the closed launcher loaded would hold those 19 MiB to save part of the 100 ms, so
+it unloads like the other popups.
