@@ -41,6 +41,9 @@ Singleton {
     property int picked: -1
     /// Internal: the state behind `armed`.
     property string armedAction: ""
+    /// Internal: the app started last, remembered as recently used once the launcher has
+    /// faded out, so the grid doesn't reorder while it fades.
+    property string started: ""
 
     /// Opens the launcher on the focused window's screen, or closes it if it's open.
     function toggle(): void {
@@ -94,7 +97,7 @@ Singleton {
         if (id === "")
             return;
         Apps.launch(id);
-        ShellState.setRecentApps(LauncherModel.remember(Array.from(ShellState.recentApps), id));
+        root.started = id;
         Popups.close();
     }
 
@@ -106,7 +109,8 @@ Singleton {
     }
 
     /// Restart or Shut down ("restart" or "shutdown"): the first press arms it for
-    /// Tokens.sessionConfirmWindow, a second one within that time runs it. Does nothing where
+    /// Tokens.sessionConfirmWindow, a second one within that time runs it, unless it comes
+    /// within Tokens.sessionConfirmGuard (a double-click or a held key). Does nothing where
     /// the session can't run it.
     function power(action: string): void {
         if (action === "restart" ? !Session.canRestart : action === "shutdown" ? !Session.canPowerOff : true)
@@ -114,8 +118,11 @@ Singleton {
         if (root.armedAction !== action) {
             root.armedAction = action;
             disarmTimer.restart();
+            guardTimer.restart();
             return;
         }
+        if (guardTimer.running)
+            return;
         root.disarm();
         if (action === "restart")
             Session.restart();
@@ -163,10 +170,30 @@ Singleton {
         target: DesktopEntries
     }
 
+    Connections {
+        // Once the launcher has faded out (or opened again), the app started from it counts
+        // as recently used.
+        function onLeavingChanged() {
+            if (Popups.leaving === "launcher" || root.started === "")
+                return;
+            ShellState.setRecentApps(LauncherModel.remember(Array.from(ShellState.recentApps), root.started));
+            root.started = "";
+        }
+
+        target: Popups
+    }
+
     Timer {
         id: disarmTimer
 
         interval: Tokens.sessionConfirmWindow
         onTriggered: root.armedAction = ""
+    }
+
+    // Runs only just after arming; see power().
+    Timer {
+        id: guardTimer
+
+        interval: Tokens.sessionConfirmGuard
     }
 }

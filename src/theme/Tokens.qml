@@ -433,6 +433,9 @@ Singleton {
     /// How long Log out or Power off waits for the second click that confirms it. Not in
     /// the design.
     readonly property int sessionConfirmWindow: 3000
+    /// How long after arming Log out, Restart or Power off a second press is ignored, so a
+    /// double-click or a held key never confirms by itself. Not in the design.
+    readonly property int sessionConfirmGuard: 400
     /// In a development session, how long after the shell quits on Log out its labwc is
     /// told to exit: time for the shell to let go of its Wayland connection first.
     readonly property int devLogOutDelay: 500
