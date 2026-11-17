@@ -327,3 +327,26 @@ design doesn't draw it; it's built from the popup card and the design's buttons.
 | Answering | Cancel or Escape on any card declines; a new request declines the one still open; an unplugged screen's card goes; no answer within five minutes declines; a shell that restarts declines what the old one was asking | Nothing is ever shared without a click or key |
 
 Sharing single windows isn't offered (backlog B-024).
+
+## The launcher (2026-12-07, Phase 5)
+
+**Decided by the owner:** Restart and Shut down take a second click; Lock is greyed out
+until the lock screen (Phase 6); with nothing typed the apps are listed A to Z.
+
+| What | Choice | Why |
+|---|---|---|
+| Screen | The one with the focused window, else the first. A Super tap while it's open closes it | Where the user is working |
+| Place and size | 780 × 660, 12 px from the dock and from the bar, as drawn. On a smaller screen it shrinks to fit | The design's numbers |
+| Motion | Scales from 0.94 and fades in over the base duration (280 ms); the exit takes 0.7 of that | `Motion.dc.html`'s launcher |
+| Apps listed | Every desktop entry not marked `NoDisplay` | Quickshell 0.3.2 exposes no `OnlyShowIn`, so a few apps meant only for KDE may show |
+| Categories | Development ← Development; Games ← Game; Internet ← Network; Multimedia ← AudioVideo, Audio, Video, Graphics; System ← System, Settings; Utilities ← Utility, Office, Education, Science. An app with none of these shows under All only | The freedesktop main categories closest to the design's names |
+| Search | Name, generic name and keywords, case and accents ignored. Best first: exact, prefix, word start, substring, then the name's letters in order (two letters or more). The name counts more than the generic name, which counts more than a keyword. Recently used apps (the last 20, in the state file) go first within the same kind of match. Ties A to Z | Predictable: a closer match always wins, recency only breaks ties |
+| Typing | Goes back to All, as the design's script does, and highlights the best match (the hover fill); Enter starts it | One key to launch |
+| Keys | The search field has the keyboard on open. Down goes into the grid; arrows move there; Up from the top row goes back; typing a letter on the grid searches. Tab: search, categories (Up and Down choose), apps, footer buttons. Escape lets go of an armed Restart or Shut down, else closes | Keyboard-only use works end to end |
+| Icons | A pinned app gets its Kiri icon (as on the dock); every other app its theme icon, else Kiri's app icon | The design's twelve drawn tiles are mock content |
+| No match | "No apps match “q”." as drawn; an empty category with nothing typed says "No apps in this category." | The design only draws the search case |
+| Power buttons | Lock greyed out, tooltip "Lock · arrives with the lock screen". Restart and Shut down only in the installed session; elsewhere greyed out, "· only in the installed session". The first click turns the button into a red "Restart?" or "Shut down?" (the Danger button) for 3 s; the second runs `systemctl reboot` or `poweroff` | Nothing irreversible on one click; tests can never restart the machine |
+| Closed launcher | Unloaded when it closes, like the other popups | Measured: it frees about 19 MiB, and reopening still draws within about 100 ms (`performance.md`) |
+
+Not built: a window "shrinking into" the launcher, or any compositor-side motion (labwc
+doesn't animate windows).

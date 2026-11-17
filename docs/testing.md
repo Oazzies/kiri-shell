@@ -381,3 +381,25 @@ names are in `wlr-randr`).
 - [ ] In the installed session: sharing a screen from Firefox (or OBS, or Discord) shows the
       cards, and the screen chosen is the one shared. Not testable nested; record the
       result the first time.
+
+### The launcher (Phase 5)
+
+- [ ] A Super tap opens the launcher on the screen with the focused window, 12 px from the
+      dock and the bar; it scales and fades in. Compare a `grim` shot with
+      `design/Launcher.dc.html`.
+- [ ] Nothing typed: All is chosen, the apps are A to Z. Clicking a category filters; the
+      chosen one is dark. Hovering rows and tiles shows the hover fill.
+- [ ] Typing filters at once and goes back to All; the best match has the hover fill, and
+      Enter starts it and closes the launcher. "kwr" puts KWrite first. A query nothing
+      matches shows "No apps match “…”.".
+- [ ] Down goes into the grid with a focus ring; the arrows move it; Up from the top row
+      returns to the search field; typing on the grid searches. Tab goes through the field,
+      the categories (Up and Down choose), the apps and the footer.
+- [ ] An app started from the launcher comes first among equal matches next time.
+- [ ] Escape, a click outside (also on another screen), a second Super tap and Super+Escape
+      close it. A window going fullscreen closes it.
+- [ ] Lock is greyed out, with "Lock · arrives with the lock screen" on hover. In the nested
+      session Restart and Shut down are greyed out too, with "only in the installed session".
+- [ ] In the installed session: one click on Restart shows a red "Restart?", which goes back
+      after 3 s or on Escape. Don't click it twice unless a restart is fine.
+- [ ] Reduced motion: the launcher only fades.
