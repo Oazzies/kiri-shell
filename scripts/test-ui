@@ -40,8 +40,8 @@
 #   pill while open, and closes on Escape;
 # - the launcher: a Super tap opens it on the focused window's output, placed and sized as
 #   drawn, A to Z; typing searches (KWrite first for "kwr"), a query nothing matches lists
-#   nothing, Enter starts the app and remembers it; a click chooses a category; Restart
-#   can't be armed in a test session; Escape, a click outside, a second Super tap and a
+#   nothing, Enter starts the app and remembers it; a click chooses a category; Restart and
+#   Shut down can't be armed in a test session; Escape, a click outside, a second Super tap and a
 #   fullscreen window close it;
 # - network traffic shows in the design's units, from the real device, read only;
 # - the clipboard history, in the test session's own clipboard and database: copies listed
@@ -818,10 +818,13 @@ LAUNCHER_H="$(token launcherHeight)"
 LAUNCHER_OFFSET="$(token launcherOffset)"
 readonly LAUNCHER_LEFT=$((DOCK_WIDTH + LAUNCHER_OFFSET)) LAUNCHER_TOP=$((BAR_HEIGHT + LAUNCHER_OFFSET))
 # Prints the launcher panel's box on output $1 as "left top right bottom", from its border, or
-# "none". The search starts right of the dock and below the bar, whose edges share the colour.
+# "none". The search covers the expected box and a few pixels around it: no further, so the
+# bar's and dock's edges (the same colour), a toast or a window can't widen it.
+LAUNCHER_SLACK=4
 launcher_box() {
 	shot "$1" "launcher-$1"
-	png bbox "$shots/launcher-$1.png" "$BORDER" $((DOCK_WIDTH + 1)) $((BAR_HEIGHT + 1)) $((OUT_W / 2 + LAUNCHER_W / 2)) $((OUT_H - 1))
+	png bbox "$shots/launcher-$1.png" "$BORDER" $((LAUNCHER_LEFT - LAUNCHER_SLACK)) $((LAUNCHER_TOP - LAUNCHER_SLACK)) \
+		$((LAUNCHER_LEFT + LAUNCHER_W + LAUNCHER_SLACK)) $((LAUNCHER_TOP + LAUNCHER_H + LAUNCHER_SLACK))
 }
 # Prints field $1 of the launcher's state, lower-cased; lists as JSON.
 launcher_field() {
@@ -864,9 +867,6 @@ ctrl_key q
 expect "$before" "Ctrl+Q closes it again" kwrites
 [[ "$(focused_app)" == org.kde.kwrite ]] || ipc click org.kde.kwrite
 expect org.kde.kwrite "the first KWrite has the focus again" focused_app
-# Lets labwc finish moving the keyboard from the closed window first: opening a popup in the
-# middle of that made Qt log "unexpected wl_keyboard.leave".
-sleep 1
 super_tap
 expect "launcher $output" "the launcher opens again" popup
 expect "" "with the search cleared" launcher_field query
@@ -876,14 +876,6 @@ if python3 -I -c 'import pywayland' 2>/dev/null; then
 	row_y=$((LAUNCHER_TOP + 1 + $(token launcherSearchHeight) + 2 * $(token launcherSearchPadding) + 1 + $(token launcherCategoryPadding) + 2 * ($(token launcherCategoryHeight) + $(token launcherCategoryGap)) + $(token launcherCategoryHeight) / 2))
 	pointer "$output" $((LAUNCHER_LEFT + LAUNCHER_W / 8)) "$row_y" left
 	expect games "a click on Games chooses it" launcher_field category
-	# Restart, the footer's middle button: greyed out in a test session, so a click arms nothing.
-	button="$(token launcherFooterButtonSize)"
-	footer_y=$((LAUNCHER_TOP + LAUNCHER_H - 1 - $(token launcherFooterPaddingY) - button / 2))
-	restart_x=$((LAUNCHER_LEFT + LAUNCHER_W - 1 - $(token launcherFooterPaddingRight) - button - $(token launcherFooterButtonGap) - button / 2))
-	pointer "$output" "$restart_x" "$footer_y" left
-	sleep 0.5
-	expect "" "Restart can't be armed in a test session" launcher_field armed
-	expect "launcher $output" "and the launcher stays open" popup
 	pointer "$output" $((OUT_W - 40)) $((OUT_H - 40)) left
 	expect none "a click outside closes it" popup
 	super_tap
@@ -891,6 +883,13 @@ if python3 -I -c 'import pywayland' 2>/dev/null; then
 else
 	warn "SKIPPED: launcher pointer checks, python-pywayland is missing"
 fi
+# Restart and Shut down, pressed through the service as the buttons press them: a test
+# session can't run either, so neither even arms (the machine is never restarted).
+ipc launcherPower restart
+expect "" "Restart can't be armed in a test session" launcher_field armed
+ipc launcherPower shutdown
+expect "" "nor Shut down" launcher_field armed
+expect "launcher $output" "and the launcher stays open" popup
 wtype -k Shift_L -s 300 -k Escape
 expect none "Escape closes the launcher" popup
 super_tap

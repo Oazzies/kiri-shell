@@ -118,6 +118,12 @@ Scope {
             });
         }
 
+        /// Presses the launcher's Restart or Shut down ("restart" or "shutdown"), as its
+        /// button does. In a test session neither can run, so this must leave nothing armed.
+        function launcherPower(action: string): void {
+            Launcher.power(action);
+        }
+
         /// Returns the notifications' state as JSON: { history, toasts, held, doNotDisturb }.
         function notifications(): string {
             return JSON.stringify({
