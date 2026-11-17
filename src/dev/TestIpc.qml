@@ -104,6 +104,20 @@ Scope {
             });
         }
 
+        /// Returns the launcher's state as JSON: { open, query, category, results (the apps'
+        /// names, best first), highlighted, armed, recent (app IDs, latest first) }.
+        function launcher(): string {
+            return JSON.stringify({
+                "open": Launcher.open,
+                "query": Launcher.query,
+                "category": Launcher.category,
+                "results": Launcher.results.map(e => e.name),
+                "highlighted": Launcher.highlighted,
+                "armed": Launcher.armed,
+                "recent": Array.from(ShellState.recentApps)
+            });
+        }
+
         /// Returns the notifications' state as JSON: { history, toasts, held, doNotDisturb }.
         function notifications(): string {
             return JSON.stringify({

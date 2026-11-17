@@ -105,6 +105,12 @@ ShellRoot {
     }
 
     LazyLoader {
+        active: Popups.loaded("launcher")
+
+        LauncherPopup {}
+    }
+
+    LazyLoader {
         active: Popups.loaded("tray")
 
         TrayPopup {}
