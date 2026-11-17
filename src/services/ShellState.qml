@@ -6,8 +6,8 @@ import Quickshell.Io
 import "StateModel.js" as StateModel
 
 // ShellState: what the shell remembers by itself between runs, as opposed to the user's settings
-// in config.json, which the shell never writes: Do Not Disturb, the night light switch and the
-// launcher's recently used apps.
+// in config.json, which the shell never writes: Do Not Disturb, the night light switch, the
+// launcher's recently used apps and whether the screen is locked.
 // It lives in $XDG_STATE_HOME/kiri-shell/state.json (KIRI_STATE_FILE overrides it, so test and
 // development sessions never touch the real one). Read once at start, asynchronously; written
 // atomically on each change. A missing file means defaults; a bad one is logged and replaced
@@ -21,6 +21,11 @@ Singleton {
     readonly property bool doNotDisturb: root.current.doNotDisturb
     /// The night light switch: on means the schedule runs.
     readonly property bool nightLight: root.current.nightLight
+    /// Whether the screen was locked when last written: a shell that starts while this is true
+    /// locks again (services/Lock.qml).
+    readonly property bool locked: root.current.locked
+    /// True once the state file has been read (or found missing).
+    readonly property bool loaded: root.ready
     /// The launcher's recently used apps, as desktop entry IDs, latest first.
     readonly property list<string> recentApps: root.current.recentApps
     /// Internal: the state as a plain object (see StateModel.js). A var for that reason.
@@ -51,6 +56,11 @@ Singleton {
     /// Turns the night light on or off and remembers it.
     function setNightLight(on: bool): void {
         root.change("nightLight", on);
+    }
+
+    /// Remembers whether the screen is locked.
+    function setLocked(on: bool): void {
+        root.change("locked", on);
     }
 
     /// Remembers the launcher's recently used apps, latest first.

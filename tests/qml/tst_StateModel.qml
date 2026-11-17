@@ -9,6 +9,7 @@ TestCase {
         compare(StateModel.defaults(), {
             "doNotDisturb": false,
             "nightLight": false,
+            "locked": false,
             "recentApps": []
         });
     }
@@ -17,6 +18,7 @@ TestCase {
         const state = {
             "doNotDisturb": true,
             "nightLight": false,
+            "locked": true,
             "recentApps": ["org.example.Two", "org.example.One"]
         };
         const result = StateModel.parse(StateModel.serialize(state));
@@ -52,6 +54,14 @@ TestCase {
         const result = StateModel.parse('{ "version": 7, "doNotDisturb": true }');
         compare(result.state.doNotDisturb, true);
         compare(result.warnings[0].key, "version");
+    }
+
+    function test_lockedFromAnOlderFile() {
+        // A file from before the lock screen has no "locked": the screen isn't locked.
+        const result = StateModel.parse('{ "version": 1, "doNotDisturb": true }');
+        compare(result.state.locked, false);
+        compare(result.warnings.length, 0);
+        compare(StateModel.parse('{ "locked": "yes" }').warnings[0].key, "locked");
     }
 
     function test_recentApps() {
