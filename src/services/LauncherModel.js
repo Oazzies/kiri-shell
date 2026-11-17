@@ -45,9 +45,9 @@ const FIELD_NAME = 600;
 const FIELD_GENERIC = 300;
 const FIELD_KEYWORD = 0;
 const FUZZY_MAX = 199;
-const FUZZY_GAP_COST = 10;
-const RECENT_MAX = 99;
-const RECENT_STEP = 5;
+const FUZZY_GAP_COST = 20;
+const RECENT_MAX = RECENT_LIMIT - 1;
+const RECENT_STEP = 1;
 /** Queries shorter than this match only by tiers above fuzzy: one letter matches too much. */
 const FUZZY_MIN_LENGTH = 2;
 

@@ -88,6 +88,12 @@ TestCase {
         verify(recentPrefix > olderPrefix && olderPrefix > unusedPrefix, "within a tier, recent first");
     }
 
+    function test_tighterFuzzyBeatsRecent() {
+        const tight = LauncherModel.score(app("a", "Kate Writer"), "ktw", -1);
+        const looseButRecent = LauncherModel.score(app("b", "Kate Network Writer"), "ktw", 0);
+        verify(tight > looseButRecent, "recency only breaks ties within a match's kind and tightness");
+    }
+
     function test_results() {
         const all = [app("k", "Kate", {
                 "categories": ["Development", "Utility"]
