@@ -2,8 +2,10 @@
 # install: installs Kiri for the current user, for a real Kiri session (labwc started by
 # uwsm, docs/recovery.md). It writes to ~/.config and ~/.local only, records everything in a
 # manifest, and backs up any file it would replace. scripts/uninstall reverses it. It starts
-# nothing; it only reloads the systemd user manager so the new units are known. Run it only
-# when you mean to install: the nested dev session doesn't need it.
+# nothing: it reloads the systemd user manager so the new units are known, and restarts the
+# shell only if a Kiri session is running (the installed shell doesn't watch its files, so
+# this is how it picks up the new ones; a locked screen locks again). Run it only when you
+# mean to install: the nested dev session doesn't need it.
 set -euo pipefail
 
 # shellcheck source=scripts/lib/common.sh
@@ -16,7 +18,8 @@ usage() {
 Usage: scripts/install [--dry-run] [--no-reload] [--allow-dirty]
 
   --dry-run      Print what would change; change nothing.
-  --no-reload    Don't run 'systemctl --user daemon-reload' (used by the tests).
+  --no-reload    Don't reload the systemd user manager or restart a running shell
+                 (used by the tests).
   --allow-dirty  Install even if what it installs (src/, labwc/, systemd/, portals/,
                  scripts/gen-labwc) has uncommitted changes.
 
@@ -203,6 +206,8 @@ fi
 
 if $reload && ! $dry_run; then
 	systemctl --user daemon-reload
+	# try-restart does nothing unless the shell is running.
+	systemctl --user try-restart kiri-shell.service
 fi
 if $dry_run; then
 	info "dry run: nothing was changed"
