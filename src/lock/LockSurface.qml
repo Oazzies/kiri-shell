@@ -1,0 +1,123 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import Quickshell.Wayland
+import qs.desktop
+import qs.services
+import qs.theme
+
+// LockSurface: the lock screen on one screen, as design/Lock.dc.html draws it: the desktop's
+// sun, clock and date over the wallpaper colour, the user's name and the password row below
+// them, and the chips in the bottom corners. Positions follow the desktop's scaling, so the
+// sun and clock sit exactly where they were before locking. Sleep, Restart and Shut down run
+// only in the installed session; Restart and Shut down ask twice, like the launcher's.
+WlSessionLockSurface {
+    id: root
+
+    color: Tokens.wallpaper
+
+    Item {
+        id: content
+
+        anchors.fill: parent
+        Keys.onEscapePressed: Session.disarm()
+        Component.onCompleted: password.focusField()
+
+        DesktopScene {
+            id: scene
+
+            anchors.fill: parent
+        }
+
+        Column {
+            id: form
+
+            readonly property real formTop: scene.layout ? scene.layout.clockTop + (Tokens.lockFormTop - Tokens.desktopClockTop) * scene.layout.scale : 0
+
+            visible: scene.layout !== null
+            x: (scene.layout?.centreX ?? 0) - form.width / 2
+            y: form.formTop
+            width: Tokens.lockFormWidth
+            spacing: Tokens.lockFormGap
+
+            Text {
+                width: form.width
+                horizontalAlignment: Text.AlignHCenter
+                text: Session.userName
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                color: Tokens.clockBlack
+                font.family: Tokens.fontDisplay
+                font.pixelSize: Tokens.fontSizeLockUser
+                font.weight: Tokens.fontWeightDisplay
+                font.letterSpacing: Tokens.fontSizeLockUser * Tokens.trackingDisplay
+                lineHeight: 1
+            }
+
+            PasswordRow {
+                id: password
+
+                width: form.width
+            }
+        }
+
+        Text {
+            x: form.x
+            y: form.y + form.height + Tokens.lockProblemGap
+            width: form.width
+            visible: Lock.problem !== ""
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            text: Lock.problem
+            textFormat: Text.PlainText
+            // Not the warning red: at most screen sizes this line lies on the red sun.
+            color: Tokens.clockBlack
+            font.family: Tokens.fontUi
+            font.pixelSize: Tokens.fontSizeBody
+            font.weight: Tokens.fontWeightEmphasis
+            Accessible.role: Accessible.AlertMessage
+            Accessible.name: Lock.problem
+        }
+
+        Row {
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: Tokens.lockChipMargin
+            spacing: Tokens.lockChipGap
+
+            LockChip {
+                visible: Power.hasBattery
+                interactive: false
+                icon: "battery"
+                iconWidth: Tokens.lockBatteryIconWidth
+                text: qsTr("%1%").arg(Power.batteryPercent)
+                label: qsTr("Battery %1%").arg(Power.batteryPercent)
+            }
+
+            LockChip {
+                icon: "night"
+                label: qsTr("Sleep")
+                available: Session.canSuspend
+                onClicked: Lock.sleep()
+            }
+
+            LockChip {
+                icon: "restart"
+                label: qsTr("Restart")
+                available: Session.canRestart
+                danger: Session.armed === "restart"
+                text: danger ? qsTr("Restart?") : ""
+                onClicked: Session.press("restart")
+            }
+
+            LockChip {
+                icon: "power"
+                label: qsTr("Shut down")
+                available: Session.canPowerOff
+                danger: Session.armed === "shutdown"
+                text: danger ? qsTr("Shut down?") : ""
+                onClicked: Session.press("shutdown")
+            }
+        }
+    }
+}

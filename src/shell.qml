@@ -8,6 +8,7 @@ import qs.desktop
 import qs.dev
 import qs.dock
 import qs.launcher
+import qs.lock
 import qs.notifications
 import qs.popups
 import qs.services
@@ -15,10 +16,10 @@ import qs.theme
 
 // shell.qml: Kiri's entry point (`qs -p src`). It creates a desktop, a top bar and a dock
 // per screen, and windows follow monitors as they're added and removed. It also starts the
-// config service and the IPC entry points for the launcher and popups, and puts a click
-// catcher on the other screens while a popup is open, and the notification toasts (which
-// start the notification server). In development, KIRI_DEV_GALLERY=1
-// also opens the controls gallery, and KIRI_DEV_TEST=1 the IPC hooks scripts/test-ui
+// config service, the lock screen and the IPC entry points for the launcher, the lock and
+// popups, and puts a click catcher on the other screens while a popup is open, and the
+// notification toasts (which start the notification server). In development,
+// KIRI_DEV_GALLERY=1 also opens the controls gallery, and KIRI_DEV_TEST=1 the IPC hooks scripts/test-ui
 // drives the shell with.
 ShellRoot {
     id: root
@@ -36,6 +37,12 @@ ShellRoot {
     }
 
     LauncherIpc {}
+
+    LockIpc {}
+
+    // Shows nothing until the lock service locks. Creating it here also starts the lock
+    // service, which locks again at once if the shell stopped while locked.
+    LockScreen {}
 
     ShowDesktopIpc {}
 
