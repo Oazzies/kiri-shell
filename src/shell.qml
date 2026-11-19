@@ -26,8 +26,14 @@ ShellRoot {
     id: root
 
     // Touching Config here creates the singleton, so the config loads at start-up rather than
-    // on first use.
-    Component.onCompleted: console.info(Log.shell, "started, config " + Config.path)
+    // on first use. The installed shell doesn't reload itself when its files change
+    // (scripts/install restarts it instead): files copied one by one would be read
+    // half-installed, and a reload while locked ends the shell (Quickshell 0.3.2, B-034).
+    // Development sessions keep reloading on every edit.
+    Component.onCompleted: {
+        Quickshell.watchFiles = !Session.realSession;
+        console.info(Log.shell, "started, config " + Config.path);
+    }
 
     // The theme can't read the config itself (services import the theme), so the reduced
     // motion setting reaches the motion tokens from here, live.
