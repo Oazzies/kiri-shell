@@ -35,6 +35,9 @@ Singleton {
         toplevel.activate();
     }
 
+    /// True while a fullscreen window shows on any screen: minimised ones don't count.
+    readonly property bool anyFullscreen: root.toplevels.some(t => t.fullscreen && !t.minimized)
+
     /// Returns true while a fullscreen window shows on `screen`, such as a game: minimised
     /// ones don't count. Used in bindings, which update as windows enter and leave fullscreen.
     function hasFullscreen(screen: ShellScreen): bool {
