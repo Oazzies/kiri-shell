@@ -7,7 +7,7 @@ import "StateModel.js" as StateModel
 
 // ShellState: what the shell remembers by itself between runs, as opposed to the user's settings
 // in config.json, which the shell never writes: Do Not Disturb, the night light switch, the
-// launcher's recently used apps and whether the screen is locked.
+// launcher's recently used apps and whether the screen is locked, and in which boot.
 // It lives in $XDG_STATE_HOME/kiri-shell/state.json (KIRI_STATE_FILE overrides it, so test and
 // development sessions never touch the real one). Read once at start, asynchronously; written
 // atomically on each change. A missing file means defaults; a bad one is logged and replaced
@@ -24,6 +24,8 @@ Singleton {
     /// Whether the screen was locked when last written: a shell that starts while this is true
     /// locks again (services/Lock.qml).
     readonly property bool locked: root.current.locked
+    /// The boot ID (/proc/sys/kernel/random/boot_id) the screen was locked in, or "" if unknown.
+    readonly property string lockedBoot: root.current.lockedBoot
     /// True once the state file has been read (or found missing).
     readonly property bool loaded: root.ready
     /// The launcher's recently used apps, as desktop entry IDs, latest first.
@@ -58,8 +60,9 @@ Singleton {
         root.change("nightLight", on);
     }
 
-    /// Remembers whether the screen is locked.
-    function setLocked(on: bool): void {
+    /// Remembers whether the screen is locked, and in which boot (`boot`, "" if unknown).
+    function setLocked(on: bool, boot: string): void {
+        root.change("lockedBoot", on ? boot : "");
         root.change("locked", on);
     }
 

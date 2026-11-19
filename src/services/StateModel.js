@@ -4,12 +4,16 @@
 // StateModel: reads and writes the shell's state file (services/ShellState.qml), kept apart from
 // Quickshell so qmltestrunner can test it. The state is what the shell remembers by itself
 // between runs, as opposed to the user's settings in config.json: Do Not Disturb, the night
-// light switch, the launcher's recently used apps, and whether the screen is locked (so a
-// shell that crashed while locked locks again when it restarts). A bad file never stops the shell: each
+// light switch, the launcher's recently used apps, and whether the screen is locked and in
+// which boot (so a shell that crashed while locked locks again when it restarts, but a
+// fresh boot doesn't). A bad file never stops the shell: each
 // problem is reported and its value falls back to the default.
 
 /** The state file's format version. */
 const VERSION = 1;
+
+// A boot ID as /proc/sys/kernel/random/boot_id gives it (a UUID), or "" for none.
+const BOOT_ID = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/;
 
 /** Returns the state the shell starts with when there is no file: everything off. */
 function defaults() {
@@ -17,6 +21,7 @@ function defaults() {
         "doNotDisturb": false,
         "nightLight": false,
         "locked": false,
+        "lockedBoot": "",
         "recentApps": []
     };
 }
@@ -82,6 +87,15 @@ function parse(text) {
                 "reason": "expected true or false, got " + JSON.stringify(raw[key]) + ", using " + state[key]
             });
     }
+    if (raw.lockedBoot !== undefined) {
+        if (typeof raw.lockedBoot === "string" && BOOT_ID.test(raw.lockedBoot))
+            state.lockedBoot = raw.lockedBoot;
+        else
+            warnings.push({
+                "key": "lockedBoot",
+                "reason": "expected a boot ID, got " + (raw.lockedBoot === null ? "null" : typeof raw.lockedBoot) + ", using none"
+            });
+    }
     if (raw.recentApps !== undefined) {
         const ids = recentApps(raw.recentApps);
         if (ids === null)
@@ -105,6 +119,7 @@ function serialize(state) {
         "doNotDisturb": state.doNotDisturb === true,
         "nightLight": state.nightLight === true,
         "locked": state.locked === true,
+        "lockedBoot": typeof state.lockedBoot === "string" && BOOT_ID.test(state.lockedBoot) ? state.lockedBoot : "",
         "recentApps": recentApps(state.recentApps) ?? []
     }, null, 2) + "\n";
 }

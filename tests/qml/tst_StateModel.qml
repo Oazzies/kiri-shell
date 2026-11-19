@@ -10,6 +10,7 @@ TestCase {
             "doNotDisturb": false,
             "nightLight": false,
             "locked": false,
+            "lockedBoot": "",
             "recentApps": []
         });
     }
@@ -19,6 +20,7 @@ TestCase {
             "doNotDisturb": true,
             "nightLight": false,
             "locked": true,
+            "lockedBoot": "0c2d9f8e-1b6a-4c4e-9a53-2f1e7d6c5b4a",
             "recentApps": ["org.example.Two", "org.example.One"]
         };
         const result = StateModel.parse(StateModel.serialize(state));
@@ -61,7 +63,10 @@ TestCase {
         const result = StateModel.parse('{ "version": 1, "doNotDisturb": true }');
         compare(result.state.locked, false);
         compare(result.warnings.length, 0);
+        compare(result.state.lockedBoot, "");
         compare(StateModel.parse('{ "locked": "yes" }').warnings[0].key, "locked");
+        compare(StateModel.parse('{ "lockedBoot": "../etc" }').warnings[0].key, "lockedBoot");
+        compare(StateModel.parse('{ "lockedBoot": 7 }').state.lockedBoot, "");
     }
 
     function test_recentApps() {

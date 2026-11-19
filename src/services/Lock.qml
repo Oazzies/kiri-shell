@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Pam
 
 // Lock: the lock screen's state (lock/LockScreen.qml draws it). Locking goes through the
@@ -10,10 +11,11 @@ import Quickshell.Services.Pam
 // stays locked. The password is checked by PAM (the system's login checks) with the `login`
 // service from /etc/pam.d, the one the text console uses, so the rules there (such as
 // pam_faillock's lockout after failed tries) apply here too. A crash never unlocks: the state
-// file remembers "locked", and a shell that starts while it says so locks again at once
-// (systemd restarts the shell when it fails). The password is never logged or kept: it goes
-// straight to PAM and is dropped. Test sessions (KIRI_DEV_TEST=1) may name another PAM folder
-// and service (KIRI_PAM_DIR, KIRI_PAM_SERVICE), so tests never need the user's password.
+// file remembers "locked" and the boot it happened in, and a shell that starts in the same
+// boot while it says so locks again at once (systemd restarts the shell when it fails); a
+// fresh boot doesn't. The password is never logged or kept: it goes straight to PAM and is
+// dropped. Test sessions (KIRI_DEV_TEST=1) may name another PAM folder and service
+// (KIRI_PAM_DIR, KIRI_PAM_SERVICE), so tests never need the user's password.
 Singleton {
     id: root
 
@@ -36,6 +38,10 @@ Singleton {
     property string pending: ""
     /// Internal: whether to suspend once the lock is secure (sleep()).
     property bool sleepWhenSecure: false
+    /// Internal: this boot's ID, or "" until read (or if it can't be).
+    property string bootId: ""
+    /// Internal: whether the boot ID has been read, or failed to be.
+    property bool bootRead: false
     /// Internal: true in a test session, where the PAM folder and service may be overridden.
     readonly property bool testSession: Quickshell.env("KIRI_DEV_TEST") === "1"
 
@@ -47,7 +53,7 @@ Singleton {
         Popups.close();
         root.problemText = "";
         root.wanted = true;
-        ShellState.setLocked(true);
+        ShellState.setLocked(true, root.bootId);
     }
 
     /// Locks the screen, then suspends once the lock shows on every screen, so the screen is
@@ -100,18 +106,22 @@ Singleton {
         root.wanted = false;
         root.secureNow = false;
         root.problemText = "";
-        ShellState.setLocked(false);
+        ShellState.setLocked(false, "");
     }
 
-    // Locks again if the state file says the screen was locked when the shell stopped.
+    // Locks again if the state file says the screen was locked in this boot when the shell
+    // stopped. A file without a boot, or a boot that can't be read, locks again.
     function relockIfNeeded(): void {
-        if (ShellState.loaded && ShellState.locked && !root.wanted) {
-            console.info(Log.lock, "the shell restarted while locked: locking again");
-            root.lock();
+        if (!ShellState.loaded || !root.bootRead || !ShellState.locked || root.wanted)
+            return;
+        if (ShellState.lockedBoot !== "" && root.bootId !== "" && ShellState.lockedBoot !== root.bootId) {
+            console.info(Log.lock, "the screen was locked in an earlier boot: not locking again");
+            ShellState.setLocked(false, "");
+            return;
         }
+        console.info(Log.lock, "the shell restarted while locked: locking again");
+        root.lock();
     }
-
-    Component.onCompleted: root.relockIfNeeded()
 
     Connections {
         function onLoadedChanged() {
@@ -119,6 +129,22 @@ Singleton {
         }
 
         target: ShellState
+    }
+
+    FileView {
+        path: "/proc/sys/kernel/random/boot_id"
+        blockLoading: false
+        printErrors: false
+        onLoaded: {
+            root.bootId = text().trim();
+            root.bootRead = true;
+            root.relockIfNeeded();
+        }
+        onLoadFailed: error => {
+            console.warn(Log.lock, "cannot read the boot ID (" + FileViewError.toString(error) + "); a restarted shell will lock again even after a reboot");
+            root.bootRead = true;
+            root.relockIfNeeded();
+        }
     }
 
     PamContext {
