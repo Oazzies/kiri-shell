@@ -1,7 +1,9 @@
 # Recovery and the real-session test
 
 > **Status: install, start, stop and the login-screen entry tested; the recovery steps for a
-> frozen session are not.** These steps come from the man pages and from checks on this
+> frozen session are not, and neither are the lock screen's steps below on the real machine
+> (only in headless test sessions).** Phase 6 (the lock screen and idle) is **not installed**
+> until the owner has tried "If the lock screen won't let you in" and says go. These steps come from the man pages and from checks on this
 > machine: uwsm 0.27.3, labwc 0.20.3, and the units `systemd-analyze verify`d. Lock-screen
 > work (Phase 6) needs the recovery steps **tested** first (`CLAUDE.local.md`, hard rules).
 >
@@ -195,3 +197,54 @@ Work through these in order. Each step is less gentle than the one before.
 
 Plasma is never affected by any of these steps. Logging into Plasma from the login screen
 works as before.
+
+## If the lock screen won't let you in
+
+The lock screen (Phase 6) uses the ext-session-lock protocol: once the shell locks, labwc
+shows nothing but the lock until the right password is typed, **even if the shell crashes**.
+A crashed shell leaves the screens black but still locked; systemd restarts the shell within
+a few seconds, and the new shell locks again by itself (it remembers the lock in
+`~/.local/state/kiri-shell/state.json`). There's deliberately no command that unlocks without
+the password. The password is checked by PAM's `login` service, the same check as a TTY
+login.
+
+**Tested in headless test sessions (2026-12-07, `scripts/test-relock`):** killing the shell
+(`kill -9`) while locked left labwc running with every output black and locked; a new shell
+locked again from the state file and the test password unlocked it. A reload while locked
+never showed the screen unlocked: Quickshell 0.3.2 ends the shell then (backlog B-034), and
+the next shell locks again. The installed shell doesn't reload on file changes, and
+`scripts/install` restarts a running shell, which then locks again by itself. **Not yet tested on the real machine (the owner's part, before the
+install):** switching to a TTY while locked, and the real password through the `login`
+service. Try both in a nested session (`scripts/dev`, then Super+L) and then in a real Kiri
+session, with these steps at hand.
+
+1. **"Wrong password" though it's right.** Check Caps Lock. After **3 wrong tries within 15
+   minutes, pam_faillock refuses every password, the right one too, for 10 minutes** (this
+   machine's `/etc/security/faillock.conf` sets nothing, so these are its defaults). The same
+   count applies to a TTY login and to `sudo`, so wait the 10 minutes rather than trying more.
+2. **The screens are black, or the lock screen doesn't answer.** Wait ten seconds for systemd
+   to restart the shell. If nothing comes back, press **Ctrl+Alt+F4**, log in at the text
+   prompt and run:
+
+   ```sh
+   systemctl --user restart kiri-shell.service
+   journalctl --user -u kiri-shell -b | grep kiri.lock   # what happened
+   loginctl list-sessions                                # the TTY column: Kiri's VT
+   ```
+
+   Then go back to the Kiri session's VT (Ctrl+Alt+F3 if it was started from TTY 3; from the
+   login screen, the number `loginctl list-sessions` shows) and type the password into the
+   new lock screen.
+3. **The password is never accepted** (the log says `PAM failed`, or keeps saying `unlock
+   refused` after the 10 minutes). From the TTY, end the session; apps still open lose their
+   unsaved work:
+
+   ```sh
+   uwsm stop
+   ```
+
+   Then log in again (Kiri or Plasma), and keep the `kiri.lock` log lines for the fix.
+4. **The last resort**, as above: `loginctl terminate-user "$USER"` from a TTY.
+
+None of this touches Plasma. Plasma's own lock screen is unrelated and keeps working.
+

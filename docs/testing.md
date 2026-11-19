@@ -68,7 +68,21 @@ layers:
      the sun inside its line-height block. The centre allows 5 % of the font size, because
      the ink is off the advance centre by up to 0.04 em, depending on the digits;
    - the last two are skipped, with a note, if `wlr-randr` isn't installed;
+   - the lock screen and idle (Phase 6), with a made-up password through a PAM file in the
+     run's own folder: `pam_exec` runs `scripts/lib/fake-password`, anything else falls
+     through to `pam_deny`, which fails the way a wrong password does with the real `login`
+     service. Super+L over an open popup, the lock covering the dock, a wrong then a right
+     password, the state file; then idle with 1 s and 3 s timeouts: dim, a key brightens, a
+     fullscreen window holds idle off, then the lock;
    - the log stays free of warnings.
+
+   **Relock test**: `scripts/test-relock` checks the crash safety `recovery.md` relies on.
+   In a headless session with 1 output it locks, kills the shell with SIGKILL, and checks
+   that labwc keeps the output black and locked, that a new shell (started as systemd would)
+   locks again from the state file, and that the test password unlocks it. Then a soft
+   reload while locked: the screen must never show unlocked (in Quickshell 0.3.2 the reload
+   ends the shell, B-034, and a new one locks again). labwc ends a session whose startup
+   command ends, so the test pauses that command while the shell is dead.
 
    A headless session has no pointer, so clicks go through dev-only IPC hooks
    (`src/dev/TestIpc.qml`, loaded only with `KIRI_DEV_TEST=1`). They call the same service
@@ -398,8 +412,34 @@ names are in `wlr-randr`).
 - [ ] An app started from the launcher comes first among equal matches next time.
 - [ ] Escape, a click outside (also on another screen), a second Super tap and Super+Escape
       close it. A window going fullscreen closes it.
-- [ ] Lock is greyed out, with "Lock · arrives with the lock screen" on hover. In the nested
-      session Restart and Shut down are greyed out too, with "only in the installed session".
+- [ ] Lock locks the screen (Phase 6). In the nested session Restart and Shut down are
+      greyed out, with "only in the installed session".
 - [ ] In the installed session: one click on Restart shows a red "Restart?", which goes back
       after 3 s or on Escape. Don't click it twice unless a restart is fine.
 - [ ] Reduced motion: the launcher only fades.
+
+### The lock screen and idle (Phase 6)
+
+Nested session only until the owner says go (`CLAUDE.local.md`). The nested session checks
+the **real** password through PAM's `login` service: three wrong tries lock the account
+for 10 minutes everywhere (TTY, `sudo`), so type carefully. `recovery.md` has the way back.
+
+- [ ] Super+L locks: the bar, dock and windows go; the sun and clock stay where they were;
+      the user's name and the password row show. Compare a `grim` shot with
+      `design/Lock.dc.html`.
+- [ ] Typing shows dots and thickens the line; Escape empties the field. A wrong password
+      says "Wrong password" under the row and stays locked; the right one unlocks, and the
+      windows are back as they were.
+- [ ] The Lock buttons in the launcher and quick settings lock.
+- [ ] Sleep, Restart and Shut down are greyed out in the nested session. In the installed
+      session (after the go): one click on Restart turns it into a red "Restart?" for 3 s;
+      Sleep locks, then suspends, and waking shows the lock.
+- [ ] A shell crash while locked: `scripts/test-relock` (headless) kills the shell while
+      locked, checks labwc keeps every output black and locked, and that a new shell locks
+      again and unlocks. In the nested session this can't be tried by hand: the dev session
+      ends with its shell.
+- [ ] Idle: with `"idle": { "dimAfter": 10, "lockAfter": 20 }` in the config, the screens dim
+      after 10 s without input and brighten on a key; after 20 s the screen locks.
+- [ ] Playing a video (MPRIS) or a fullscreen window holds idle off: nothing dims or locks
+      while it plays.
+

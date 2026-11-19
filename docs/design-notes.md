@@ -345,8 +345,31 @@ until the lock screen (Phase 6); with nothing typed the apps are listed A to Z.
 | Keys | The search field has the keyboard on open. Down goes into the grid; arrows move there; Up from the top row goes back; typing a letter on the grid searches. Tab: search, categories (Up and Down choose), apps, footer buttons. Escape lets go of an armed Restart or Shut down, else closes | Keyboard-only use works end to end |
 | Icons | A pinned app gets its Kiri icon (as on the dock); every other app its theme icon, else Kiri's app icon | The design's twelve drawn tiles are mock content |
 | No match | "No apps match “q”." as drawn; an empty category with nothing typed says "No apps in this category." | The design only draws the search case |
-| Power buttons | Lock greyed out, tooltip "Lock · arrives with the lock screen". Restart and Shut down only in the installed session; elsewhere greyed out, "· only in the installed session". The first click turns the button into a red "Restart?" or "Shut down?" (the Danger button) for 3 s; the second runs `systemctl reboot` or `poweroff` | Nothing irreversible on one click; tests can never restart the machine |
+| Power buttons | Lock locks the screen (Phase 6; greyed out before it). Restart and Shut down only in the installed session; elsewhere greyed out, "· only in the installed session". The first click turns the button into a red "Restart?" or "Shut down?" (the Danger button) for 3 s; the second runs `systemctl reboot` or `poweroff` | Nothing irreversible on one click; tests can never restart the machine |
 | Closed launcher | Unloaded when it closes, like the other popups | Measured: it frees about 19 MiB, and reopening still draws within about 100 ms (`performance.md`) |
 
 Not built: a window "shrinking into" the launcher, or any compositor-side motion (labwc
 doesn't animate windows).
+
+## The lock screen and idle (2026-12-07, Phase 6)
+
+**Chosen while the owner was away** (the recommended options, as asked). Not installed into
+the real session until the owner has tested the recovery steps (`recovery.md`).
+
+| What | Choice | Why |
+|---|---|---|
+| Look | As drawn: the desktop's sun, clock and date in the same places (the same scene, scaled the same way), the user's name, the password row, the chips bottom right | Locking looks like the windows went away |
+| Password row | Dots in Montserrat ExtraBold with 0.3 em spacing, centred; "PASSWORD" while empty; the line under it 2 px, 4 px while it has the keyboard; the arrow and Enter unlock; Escape empties it. The text caret shows only once something is typed | As drawn; a caret in the middle of the placeholder cut through it |
+| Wrong password | "Wrong password" under the row in the clock's black, Noto Sans 13 semibold. After too many tries, PAM's own message or "Too many tries. Wait a few minutes, then try again." | Not in the design. Not red: at most sizes the line lies on the red sun |
+| Chips | Battery (only with a battery), Sleep, Restart, Shut down. Restart and Shut down ask twice like the launcher's: the chip turns red and reads "Restart?" for 3 s. Sleep locks, waits until labwc confirms the lock shows everywhere, then suspends. Sleep, Restart and Shut down only in the installed session | Nothing irreversible on one click |
+| Left out | The keyboard layout and Accessibility chips, and Switch user | No confirmed source for the layout in Quickshell 0.3.2 or labwc's IPC; no accessibility feature behind the chip; switching users needs the display manager. Backlog B-031 |
+| Password check | PAM's `login` service, the same as a TTY login, so this machine's rules (pam_faillock: 3 tries, then 10 minutes) apply | No PAM file of Kiri's own, so nothing in `/etc` changes |
+| Crash | The lock is remembered in the state file; a shell that starts while it says locked locks again at once. labwc keeps the screens black and locked in between. A reload keeps "locked" in `PersistentProperties`, so it never fails open; in Quickshell 0.3.2 it ends the shell instead (B-034), so the installed shell doesn't reload on file changes and `scripts/install` restarts it | A crash or reload must never unlock |
+| Ways to lock | Super+L, the Lock buttons in the launcher and quick settings, idle, Sleep | |
+| Idle | Dim after 5 min, lock after 10, never suspend; each set in `config.json` (`idle.*`, seconds, 0 = off) | Common defaults; suspending on its own is left to the owner to switch on |
+| Dimming | A veil in the clock's black at 50 %, fading in over 400 ms, over everything but the lock; any input removes it at once. It takes no input, so the first click still reaches the window under it | Not in the design. No brightness change: DDC is slow and not every screen has it |
+| Held off | While a media player plays (MPRIS), while a window is fullscreen, and while an app holds an idle inhibitor | Videos and games never dim or lock |
+
+Not built: turning the screens off while locked (DPMS), and locking when the lid closes or
+something else suspends the machine. Backlog B-032.
+
