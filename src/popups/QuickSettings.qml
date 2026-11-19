@@ -180,8 +180,7 @@ PopupSurface {
                         iconSize: Tokens.quickSettingsFooterIconSize
                         icon: "lock"
                         label: qsTr("Lock")
-                        available: Session.canLock
-                        note: qsTr("arrives with the lock screen")
+                        onClicked: Lock.lock()
                     }
 
                     IconButton {

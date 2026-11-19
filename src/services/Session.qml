@@ -37,8 +37,6 @@ Singleton {
     readonly property string armed: root.armedAction
     /// Internal: the state behind `armed`.
     property string armedAction: ""
-    /// True when Lock is offered. The lock screen arrives in Phase 6.
-    readonly property bool canLock: false
     /// The user's name as shown: the full name from the account, else the login name.
     readonly property string userName: root.fullName || (Quickshell.env("USER") ?? "")
     /// Internal: the account's full name, once read.

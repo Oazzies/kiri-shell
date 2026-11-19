@@ -6,9 +6,8 @@ import qs.theme
 // LauncherFooter: the launcher's bottom row from design/Launcher.dc.html: the user's picture
 // and name, then Lock, Restart and Shut down. Restart and Shut down take two clicks: the first
 // turns the button into a red "Restart?" or "Shut down?", which a second click within a few
-// seconds confirms (the session service keeps the state). Lock waits for the lock screen
-// (Phase 6), and Restart and Shut down work only in the installed session: until then they're
-// greyed out, and their tooltips say why.
+// seconds confirms (the session service keeps the state). Restart and Shut down work only
+// in the installed session: elsewhere they're greyed out, and their tooltips say why.
 Item {
     id: root
 
@@ -60,8 +59,7 @@ Item {
             iconSize: Tokens.launcherFooterIconSize
             icon: "lock"
             label: qsTr("Lock")
-            available: Session.canLock
-            note: qsTr("arrives with the lock screen")
+            onClicked: Lock.lock()
         }
 
         IconButton {
