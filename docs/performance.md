@@ -355,3 +355,27 @@ on close frees about 19 MiB; what stays after the first open (about 39 MiB) wasn
 down (likely icon and glyph caches and the driver's per-window allocations; a guess).
 Keeping the closed launcher loaded would hold those 19 MiB to save part of the 100 ms, so
 it unloads like the other popups.
+
+## Phase 6 (2026-12-07)
+
+Phase 6 adds the lock screen (the `Lock` service with its PAM context, and a session lock
+that holds no surfaces until it locks), idle (three idle monitors and an MPRIS watch), the dim
+veil (loaded only while dimmed), and the `locked` flag in the state file. Measured in one
+session, the `phase-5` tag against Phase 6 before the review:
+
+| Metric | Phase 5 (`3458764`) | Phase 6 (`6ec585d`) |
+|---|---|---|
+| Start-up (median of 10) | 178 ms (min 177, max 182) | 191 ms (min 190, max 192) |
+| Idle CPU over 60 s | 0.233 % (140 ms) | 0.250 % (150 ms) |
+| Wake-ups | 43.95 /s | 51.18 /s |
+| VmRSS | 332 MiB | 331 MiB |
+| Pss | 194 MiB | 193 MiB |
+
+**Start-up +13 ms**, broken down with variants in a throwaway worktree (20 s idle windows):
+without the idle service 187 ms (idle costs about 4 ms: the MPRIS service and three idle
+notifications), without the lock screen 186 ms (about 5 ms: the PAM module and the session
+lock). Both have to exist from the start: the lock to lock again after a crash, idle to
+start counting. Kept. **Idle:** CPU unchanged; labwc does the idle timing, and the shell
+runs no timer for it. Wake-ups vary between runs here (44 to 94 /s in the short variant
+runs), so the +7 /s isn't read as a change. **Memory:** unchanged. Phase 5's own start-up
+measured 178 ms today against 190 ms in its own session: compare within a session only.
