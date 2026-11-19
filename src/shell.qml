@@ -7,6 +7,7 @@ import qs.components
 import qs.desktop
 import qs.dev
 import qs.dock
+import qs.idle
 import qs.launcher
 import qs.lock
 import qs.notifications
@@ -43,6 +44,22 @@ ShellRoot {
     // Shows nothing until the lock service locks. Creating it here also starts the lock
     // service, which locks again at once if the shell stopped while locked.
     LockScreen {}
+
+    // The idle veil exists only while the screens are dimmed. Using the idle service here
+    // also starts it.
+    LazyLoader {
+        active: Idle.dimmed
+
+        Scope {
+            Variants {
+                model: Quickshell.screens
+
+                delegate: Component {
+                    IdleDim {}
+                }
+            }
+        }
+    }
 
     ShowDesktopIpc {}
 

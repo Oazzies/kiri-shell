@@ -469,6 +469,12 @@ Singleton {
     readonly property int lockChipIconSize: 16
     /// The battery chip's icon width (its height is lockChipIconSize).
     readonly property int lockBatteryIconWidth: 20
+
+    // Idle dimming. Not in the design: the screens dim under a `clockBlack` veil before the
+    // lock, fading in over durationSlow; any input removes it at once.
+
+    /// How dark the idle veil is.
+    readonly property real idleDimOpacity: 0.5
     /// How long Log out or Power off waits for the second click that confirms it. Not in
     /// the design.
     readonly property int sessionConfirmWindow: 3000
