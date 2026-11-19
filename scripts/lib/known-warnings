@@ -4,3 +4,6 @@
 # B-029: after the dock's right-click menu has been open, the first click in a popup that holds
 # the keyboard makes Qt ignore stray wl_keyboard.leave events from labwc; nothing visible.
 Ignoring unexpected wl_keyboard.leave event
+# B-033: on the second lock in a session Qt still holds the first lock's destroyed password
+# field as the text-input focus, so it doesn't enable input methods there; typing works.
+QWaylandTextInputv3::enableSurface(wl_surface*) Trying to enable

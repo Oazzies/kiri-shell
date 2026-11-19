@@ -124,6 +124,26 @@ Scope {
             Session.press(action);
         }
 
+        /// Returns the lock's state as JSON: { locked, secure, checking, problem, remembered
+        /// (the state file's flag) }.
+        function lock(): string {
+            return JSON.stringify({
+                "locked": Lock.locked,
+                "secure": Lock.secure,
+                "checking": Lock.checking,
+                "problem": Lock.problem,
+                "remembered": ShellState.locked
+            });
+        }
+
+        /// Returns idle's state as JSON: { dimmed, heldBy }.
+        function idle(): string {
+            return JSON.stringify({
+                "dimmed": Idle.dimmed,
+                "heldBy": Idle.heldBy
+            });
+        }
+
         /// Returns the notifications' state as JSON: { history, toasts, held, doNotDisturb }.
         function notifications(): string {
             return JSON.stringify({
@@ -139,10 +159,16 @@ Scope {
             Notifications.setDoNotDisturb(on);
         }
 
-        /// Reloads the shell, as an edit to its files does in development: every service starts
-        /// again and reads its files anew, in the same session.
+        /// Reloads the shell hard: every object, every service too, is made again from nothing
+        /// and reads its files anew, in the same session.
         function reload(): void {
             Quickshell.reload(true);
+        }
+
+        /// Reloads the shell softly, as Quickshell does when the shell's files change: objects
+        /// that can hand their state to their new selves (the session lock) do.
+        function softReload(): void {
+            Quickshell.reload(false);
         }
 
         /// Dismisses the newest notification, as a right click on its card does.
