@@ -1,0 +1,166 @@
+#!/usr/bin/env bash
+# test-relock: checks the lock screen's crash safety in a headless labwc, the case
+# docs/recovery.md relies on. It locks the shell, kills it with SIGKILL, and checks:
+# - labwc keeps running, with every output black and locked (ext-session-lock);
+# - a new shell, started as systemd would restart it, locks again by itself from the state
+#   file, and the lock shows;
+# - the made-up test password (scripts/lib/fake-password, through a PAM file in this run's own
+#   folder) unlocks it, and the desktop is back;
+# - a soft reload while locked (what a file change does in development) never shows the
+#   screen unlocked: in Quickshell 0.3.2 it ends the shell with the screen still locked
+#   (backlog B-034), and a new shell locks again; if a later release keeps the shell alive,
+#   the lock must still show;
+# - the shells' logs have no warnings, apart from that reload's own errors.
+# labwc ends a session whose startup command (-S) ends, and that command waits for the first
+# shell, so it's paused while the first shell is dead: in the real session the shell is a
+# systemd service and labwc doesn't wait for it.
+set -euo pipefail
+
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
+
+case "${1:-}" in
+"") ;;
+-h | --help)
+	echo "Usage: scripts/test-relock"
+	exit 0
+	;;
+*) die "unknown argument '$1'" ;;
+esac
+
+require_cmd labwc qs dbus-run-session wtype grim python3 wlr-randr
+check_quickshell_version
+
+run_dir="$DEV_DIR/test-relock"
+pam_dir="$DEV_DIR/test-relock-pam"
+png() { python3 -I "$REPO_ROOT/scripts/lib/png.py" "$@"; }
+token() {
+	sed -nE "s/^[[:space:]]*readonly property [a-z]+ $1: \"?([^\"]*)\"?$/\1/p" "$REPO_ROOT/src/theme/Tokens.qml"
+}
+WALLPAPER="$(token wallpaper)"
+DOCK_WIDTH="$(token dockWidth)"
+
+failures=0
+pass() { info "ok: $*"; }
+fail() {
+	warn "FAIL: $*"
+	failures=$((failures + 1))
+}
+# Prints the colour at ($1, $2) of a fresh screenshot of HEADLESS-1.
+pixel() {
+	grim -o HEADLESS-1 "$run_dir/shot.png"
+	png pixel "$run_dir/shot.png" "$1" "$2"
+}
+# Checks that command "$3..." prints $1 within 10 s; reports $2.
+expect() {
+	local want="$1" what="$2" got="" deadline=$((SECONDS + 10))
+	shift 2
+	while ((SECONDS < deadline)); do
+		got="$("$@" 2>/dev/null || true)"
+		[[ "$got" == "$want" ]] && break
+		sleep 0.2
+	done
+	if [[ "$got" == "$want" ]]; then pass "$what"; else fail "$what (expected '$want', got '$got')"; fi
+}
+lock_lines() { grep -c "kiri.lock: $1" "$2" || true; }
+# Prints "locked" while HEADLESS-1 shows the lock or a locked blank screen, else "unlocked".
+lock_state() {
+	case "$(pixel $((DOCK_WIDTH - 4)) 300)" in
+	"#000000" | "$WALLPAPER") echo locked ;;
+	*) echo unlocked ;;
+	esac
+}
+# Starts a shell with the first shell's environment, as systemd's restart would, logging to
+# $1. Sets SHELL_PID.
+start_shell() {
+	env -i "${first_env[@]}" qs --no-color --log-times -p "$REPO_ROOT/src" >"$1" 2>&1 &
+	SHELL_PID=$!
+}
+# Reports the warnings in log $1 (only up to a line matching $2, if given) as check $3.
+log_clean() {
+	local -a problems
+	if [[ -n "$2" ]]; then
+		sed "/$2/q" "$1" >"$1.before"
+		mapfile -t problems < <(shell_log_problems "$1.before")
+	else
+		mapfile -t problems < <(shell_log_problems "$1")
+	fi
+	if ((${#problems[@]} > 0)); then
+		fail "$3 has ${#problems[@]} warning(s):"
+		printf '    %s\n' "${problems[@]}" >&2
+	else
+		pass "$3 has no warnings"
+	fi
+}
+
+generate_labwc >/dev/null
+mkdir -p "$pam_dir"
+printf 'auth [success=done default=ignore] pam_exec.so expose_authtok quiet %s\nauth requisite pam_deny.so\naccount required pam_permit.so\n' \
+	"$REPO_ROOT/scripts/lib/fake-password" >"$pam_dir/kiri-test"
+export KIRI_DEV_TEST=1 KIRI_PAM_DIR="$pam_dir" KIRI_PAM_SERVICE=kiri-test
+start_headless_session 1 "$run_dir"
+wait_for_shell_ready "$run_dir" 1 20 || die "shell did not start; see ${run_dir#"$REPO_ROOT"/}/qs.log"
+export WAYLAND_DISPLAY
+WAYLAND_DISPLAY="$(<"$run_dir/wayland-display")"
+sleep 1
+
+QS_CONFIG_PATH="$REPO_ROOT/src" qs ipc call lock lock
+expect "$WALLPAPER" "the first shell locks: the lock covers the dock" pixel $((DOCK_WIDTH - 4)) 300
+first="$(<"$run_dir/qs.pid")"
+holder="$(ps -o ppid= -p "$first" | tr -d ' ')"
+# Pause labwc's startup command (scripts/lib/session.sh), so the shell's death doesn't end
+# the session; it's let go at the end.
+kill -STOP "$holder"
+kill -KILL "$first"
+sleep 1
+if wlr-randr >/dev/null 2>&1; then pass "labwc keeps running after the shell is killed"; else fail "labwc keeps running after the shell is killed"; fi
+expect "#000000" "with the output black (still locked)" pixel $((DOCK_WIDTH - 4)) 300
+expect "#000000" "everywhere" pixel 640 360
+
+# The new shell gets the first one's environment, as systemd's restart would.
+mapfile -d '' first_env <"/proc/$holder/environ"
+start_shell "$run_dir/qs2.log"
+second=$SHELL_PID
+expect 1 "a new shell locks again by itself" lock_lines "the shell restarted while locked" "$run_dir/qs2.log"
+expect "$WALLPAPER" "and its lock shows" pixel $((DOCK_WIDTH - 4)) 300
+wtype -k Shift_L -s 300 kiri-test-password
+wtype -k Return
+expect 1 "the test password unlocks" lock_lines "unlocked" "$run_dir/qs2.log"
+expect "$(token panel)" "and the dock is back" pixel $((DOCK_WIDTH - 4)) 300
+
+
+# A soft reload while locked.
+QS_CONFIG_PATH="$REPO_ROOT/src" qs ipc call lock lock
+expect locked "the new shell locks again" lock_state
+QS_CONFIG_PATH="$REPO_ROOT/src" qs ipc call test softReload
+seen=locked
+for _ in $(seq 15); do
+	[[ "$(lock_state)" == locked ]] || seen=unlocked
+	sleep 0.2
+done
+if [[ "$seen" == locked ]]; then pass "a reload while locked never shows the screen unlocked"; else fail "a reload while locked never shows the screen unlocked"; fi
+if kill -0 "$second" 2>/dev/null; then
+	info "the shell survived the reload (Quickshell fixed B-034?)"
+	last="$run_dir/qs2.log"
+	last_pid=$second
+else
+	wait "$second" || true
+	start_shell "$run_dir/qs3.log"
+	last="$run_dir/qs3.log"
+	last_pid=$SHELL_PID
+	expect 1 "after the reload ended the shell, a new one locks again" lock_lines "the shell restarted while locked" "$last"
+fi
+expect "$WALLPAPER" "the lock shows" pixel $((DOCK_WIDTH - 4)) 300
+wtype -k Shift_L -s 300 kiri-test-password
+wtype -k Return
+expect "$(token panel)" "the test password unlocks it" pixel $((DOCK_WIDTH - 4)) 300
+
+log_clean "$run_dir/qs2.log" "Reloading configuration" "the second shell's log, up to the reload,"
+[[ "$last" == "$run_dir/qs2.log" ]] || log_clean "$last" "" "the third shell's log"
+
+kill -TERM "$last_pid" 2>/dev/null || true
+wait "$last_pid" || true
+kill -CONT "$holder"
+stop_headless_session "$run_dir" || true
+((failures == 0)) || die "$failures check(s) failed"
+info "all relock checks passed"
