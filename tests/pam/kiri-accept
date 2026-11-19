@@ -1,4 +1,0 @@
-# A test PAM service that accepts any password: scripts/test-ui unlocks with it. Used only
-# when KIRI_DEV_TEST=1 (services/Lock.qml).
-auth     required  pam_permit.so
-account  required  pam_permit.so

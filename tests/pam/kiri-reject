@@ -1,4 +1,0 @@
-# A test PAM service that refuses every password: scripts/test-ui checks a wrong password
-# with it. Used only when KIRI_DEV_TEST=1 (services/Lock.qml).
-auth     required  pam_deny.so
-account  required  pam_deny.so

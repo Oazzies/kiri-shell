@@ -126,17 +126,15 @@ Singleton {
 
         config: root.testSession && Quickshell.env("KIRI_PAM_SERVICE") ? Quickshell.env("KIRI_PAM_SERVICE") : "login"
         configDirectory: root.testSession && Quickshell.env("KIRI_PAM_DIR") ? Quickshell.env("KIRI_PAM_DIR") : "/etc/pam.d"
-        onResponseRequiredChanged: {
-            if (!pam.responseRequired || root.pending === "")
-                return;
-            pam.respond(root.pending);
-            root.pending = "";
-        }
-        // A message that isn't the password prompt (a lockout notice, a second factor's
-        // question) is shown as it is.
+        // The first question is the password prompt, answered with what was typed. Any later
+        // question (a second factor) and any error (a lockout notice) is shown as it is.
         onPamMessage: {
-            if (pam.messageIsError || (pam.responseRequired && root.pending === ""))
+            if (pam.responseRequired && root.pending !== "") {
+                pam.respond(root.pending);
+                root.pending = "";
+            } else if (pam.responseRequired || pam.messageIsError) {
                 root.problemText = pam.message;
+            }
         }
         onCompleted: result => {
             root.pending = "";
