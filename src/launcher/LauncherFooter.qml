@@ -6,7 +6,7 @@ import qs.theme
 // LauncherFooter: the launcher's bottom row from design/Launcher.dc.html: the user's picture
 // and name, then Lock, Restart and Shut down. Restart and Shut down take two clicks: the first
 // turns the button into a red "Restart?" or "Shut down?", which a second click within a few
-// seconds confirms (the launcher service keeps the state). Lock waits for the lock screen
+// seconds confirms (the session service keeps the state). Lock waits for the lock screen
 // (Phase 6), and Restart and Shut down work only in the installed session: until then they're
 // greyed out, and their tooltips say why.
 Item {
@@ -19,7 +19,7 @@ Item {
     // loses focus.
     function press(action: string, pressed: Item, confirm: Item): void {
         const keyed = pressed.activeFocus;
-        Launcher.power(action);
+        Session.press(action);
         if (keyed)
             confirm.forceActiveFocus();
     }
@@ -69,7 +69,7 @@ Item {
 
             width: Tokens.launcherFooterButtonSize
             height: Tokens.launcherFooterButtonSize
-            visible: Launcher.armed !== "restart"
+            visible: Session.armed !== "restart"
             plain: true
             iconSize: Tokens.launcherFooterIconSize
             icon: "restart"
@@ -83,10 +83,10 @@ Item {
             id: confirmRestart
 
             height: Tokens.launcherFooterButtonSize
-            visible: Launcher.armed === "restart"
+            visible: Session.armed === "restart"
             kind: Button.Danger
             text: qsTr("Restart?")
-            onClicked: Launcher.power("restart")
+            onClicked: Session.press("restart")
             onVisibleChanged: root.handBack(confirmRestart, restart)
         }
 
@@ -95,7 +95,7 @@ Item {
 
             width: Tokens.launcherFooterButtonSize
             height: Tokens.launcherFooterButtonSize
-            visible: Launcher.armed !== "shutdown"
+            visible: Session.armed !== "shutdown"
             plain: true
             iconSize: Tokens.launcherFooterIconSize
             icon: "power"
@@ -109,10 +109,10 @@ Item {
             id: confirmShutDown
 
             height: Tokens.launcherFooterButtonSize
-            visible: Launcher.armed === "shutdown"
+            visible: Session.armed === "shutdown"
             kind: Button.Danger
             text: qsTr("Shut down?")
-            onClicked: Launcher.power("shutdown")
+            onClicked: Session.press("shutdown")
             onVisibleChanged: root.handBack(confirmShutDown, shutDown)
         }
     }

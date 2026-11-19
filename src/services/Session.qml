@@ -32,6 +32,11 @@ Singleton {
     readonly property bool canRestart: root.realSession
     /// True when Sleep (suspend) is offered: the real session only.
     readonly property bool canSuspend: root.realSession
+    /// The power button waiting for its confirming press, on the launcher or the lock screen:
+    /// "restart", "shutdown" or "".
+    readonly property string armed: root.armedAction
+    /// Internal: the state behind `armed`.
+    property string armedAction: ""
     /// True when Lock is offered. The lock screen arrives in Phase 6.
     readonly property bool canLock: false
     /// The user's name as shown: the full name from the account, else the login name.
@@ -62,6 +67,34 @@ Singleton {
             return;
         console.info(Log.session, "power off requested");
         root.run(["systemctl", "poweroff"], qsTr("Couldn't power off"));
+    }
+
+    /// Restart or Shut down ("restart" or "shutdown") from a button that asks twice: the first
+    /// press arms it for Tokens.sessionConfirmWindow, a second one within that time runs it,
+    /// unless it comes within Tokens.sessionConfirmGuard (a double-click or a held key). Does
+    /// nothing where the session can't run it.
+    function press(action: string): void {
+        if (action === "restart" ? !root.canRestart : action === "shutdown" ? !root.canPowerOff : true)
+            return;
+        if (root.armedAction !== action) {
+            root.armedAction = action;
+            disarmTimer.restart();
+            guardTimer.restart();
+            return;
+        }
+        if (guardTimer.running)
+            return;
+        root.disarm();
+        if (action === "restart")
+            root.restart();
+        else
+            root.powerOff();
+    }
+
+    /// Lets go of an armed power button.
+    function disarm(): void {
+        disarmTimer.stop();
+        root.armedAction = "";
     }
 
     /// Suspends the machine. Only in the real session. Lock first (services/Lock.qml's
@@ -135,5 +168,19 @@ Singleton {
             if (code === 0)
                 root.fullName = (passwd.text.split(":")[4] ?? "").split(",")[0].trim();
         }
+    }
+
+    Timer {
+        id: disarmTimer
+
+        interval: Tokens.sessionConfirmWindow
+        onTriggered: root.armedAction = ""
+    }
+
+    // Runs only just after arming; see press().
+    Timer {
+        id: guardTimer
+
+        interval: Tokens.sessionConfirmGuard
     }
 }

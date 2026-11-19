@@ -3,11 +3,10 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import "LauncherModel.js" as LauncherModel
-import qs.theme
 
 // Launcher: the state behind the launcher (launcher/Launcher.qml, design/Launcher.dc.html):
-// the apps it lists, what's typed, the category, which app is highlighted, and which power
-// button waits for its second click. A Super tap toggles it (launcher/LauncherIpc.qml); it
+// the apps it lists, what's typed, the category and which app is highlighted. Its Restart
+// and Shut down buttons ask the session service (Session.press). A Super tap toggles it (launcher/LauncherIpc.qml); it
 // opens on the focused window's screen, as the "launcher" popup of the popups service, which
 // also closes it on Escape, a click outside or a fullscreen window. The list is built from the
 // desktop entries when the launcher opens, and again if they change while it's open; nothing
@@ -28,8 +27,6 @@ Singleton {
     readonly property var results: LauncherModel.results(root.entries, root.typed, root.chosen, ShellState.recentApps)
     /// Index of the highlighted app in `results`, or -1. With a query, the best match.
     readonly property int highlighted: root.results.length === 0 ? -1 : Math.min(root.picked, root.results.length - 1)
-    /// The power button waiting for its confirming click: "restart", "shutdown" or "".
-    readonly property string armed: root.armedAction
 
     /// Internal: the apps that can be listed, built by rebuild(). A var: plain objects.
     property var entries: []
@@ -39,8 +36,6 @@ Singleton {
     property string chosen: "All"
     /// Internal: the highlighted index as chosen, before it's fitted to the results.
     property int picked: -1
-    /// Internal: the state behind `armed`.
-    property string armedAction: ""
     /// Internal: the app started last, remembered as recently used once the launcher has
     /// faded out, so the grid doesn't reorder while it fades.
     property string started: ""
@@ -59,7 +54,7 @@ Singleton {
         root.typed = "";
         root.chosen = "All";
         root.picked = -1;
-        root.armedAction = "";
+        Session.disarm();
         root.rebuild();
         Popups.open("launcher", screen, 0);
     }
@@ -108,34 +103,6 @@ Singleton {
             root.launch(e.id);
     }
 
-    /// Restart or Shut down ("restart" or "shutdown"): the first press arms it for
-    /// Tokens.sessionConfirmWindow, a second one within that time runs it, unless it comes
-    /// within Tokens.sessionConfirmGuard (a double-click or a held key). Does nothing where
-    /// the session can't run it.
-    function power(action: string): void {
-        if (action === "restart" ? !Session.canRestart : action === "shutdown" ? !Session.canPowerOff : true)
-            return;
-        if (root.armedAction !== action) {
-            root.armedAction = action;
-            disarmTimer.restart();
-            guardTimer.restart();
-            return;
-        }
-        if (guardTimer.running)
-            return;
-        root.disarm();
-        if (action === "restart")
-            Session.restart();
-        else
-            Session.powerOff();
-    }
-
-    /// Lets go of an armed power button.
-    function disarm(): void {
-        disarmTimer.stop();
-        root.armedAction = "";
-    }
-
     // Reads the desktop entries into plain objects for the model, without the hidden ones.
     function rebuild(): void {
         const list = [];
@@ -157,7 +124,7 @@ Singleton {
 
     onOpenChanged: {
         if (!root.open)
-            root.disarm();
+            Session.disarm();
     }
 
     Connections {
@@ -181,19 +148,5 @@ Singleton {
         }
 
         target: Popups
-    }
-
-    Timer {
-        id: disarmTimer
-
-        interval: Tokens.sessionConfirmWindow
-        onTriggered: root.armedAction = ""
-    }
-
-    // Runs only just after arming; see power().
-    Timer {
-        id: guardTimer
-
-        interval: Tokens.sessionConfirmGuard
     }
 }

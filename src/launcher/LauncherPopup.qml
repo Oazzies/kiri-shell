@@ -40,8 +40,8 @@ PopupSurface {
         Accessible.role: Accessible.Pane
         Accessible.name: qsTr("Application launcher")
         Keys.onEscapePressed: event => {
-            if (Launcher.armed !== "")
-                Launcher.disarm();
+            if (Session.armed !== "")
+                Session.disarm();
             else
                 event.accepted = false;
         }
