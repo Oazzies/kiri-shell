@@ -57,11 +57,15 @@ if $reload && systemctl --user is-active --quiet kiri-session.target 2>/dev/null
 fi
 
 # The settings go back first, while Kiri's colour scheme is still installed, newest first.
+# One that can't be put back stays in the manifest (kept_settings), so a later uninstall
+# can try again; the rest of the uninstall goes on.
+declare -A kept_settings=()
 for ((i = ${#SETTING_KEYS[@]} - 1; i >= 0; i--)); do
 	key="${SETTING_KEYS[$i]}"
 	[[ -n "${PREV_SETTINGS[$key]:-}" ]] || continue
 	if ! setting_available "$key"; then
-		warn "can't put back $key: the tool it needs is missing"
+		warn "can't put back $key yet: the tool it needs is missing; run uninstall again once it's there"
+		kept_settings["$key"]="${PREV_SETTINGS[$key]}"
 		continue
 	fi
 	if [[ "$(setting_read "$key")" != "$(setting_target "$key")" ]]; then
@@ -69,7 +73,10 @@ for ((i = ${#SETTING_KEYS[@]} - 1; i >= 0; i--)); do
 		continue
 	fi
 	info "putting back $key"
-	setting_write "$key" "${PREV_SETTINGS[$key]}"
+	if ! setting_write "$key" "${PREV_SETTINGS[$key]}"; then
+		warn "couldn't put back $key (state '${PREV_SETTINGS[$key]}'); run uninstall again to retry"
+		kept_settings["$key"]="${PREV_SETTINGS[$key]}"
+	fi
 done
 
 for path in "${!PREV_FILES[@]}"; do
@@ -94,7 +101,14 @@ for path in "${!PREV_BACKUPS[@]}"; do
 		act mv "$copy" "$path"
 	fi
 done
-act rm -f "$MANIFEST"
+if [[ ${#kept_settings[@]} -eq 0 ]]; then
+	act rm -f "$MANIFEST"
+elif ! $dry_run; then
+	# Only the settings still to put back. Read by write_manifest through namerefs.
+	# shellcheck disable=SC2034
+	declare -A no_files=() no_dirs=() no_backups=() no_created=()
+	write_manifest no_files no_dirs no_backups no_created kept_settings
+fi
 
 # Remove the directories the install created, deepest first, if they're now empty (rmdir
 # never removes content).

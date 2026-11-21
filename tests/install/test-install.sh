@@ -266,18 +266,23 @@ if command -v plasma-apply-colorscheme >/dev/null && command -v ghostty >/dev/nu
 		"$(sed -nE 's/.*property color popup: "(#[0-9A-Fa-f]{6})".*/\1/p' "$repo/src/theme/Tokens.qml")")"
 	dark_view="$(kreadconfig6 --file /usr/share/color-schemes/BreezeDark.colors --group Colors:View --key BackgroundNormal)"
 
+	# The GTK theme is set only with adw-gtk3 there to build on (an import GTK can't find
+	# leaves apps unstyled).
+	gtk_theme=Breeze
+	[[ -f /usr/share/themes/adw-gtk3/gtk-3.0/gtk.css && -f /usr/share/themes/adw-gtk3/gtk-4.0/gtk.css ]] && gtk_theme=Kiri
 	run_in "$set_home" install --allow-dirty || fail "settings install exited non-zero: $(tail -n1 "$tmp/out.log")"
 	[[ "$(conf .config/kdeglobals General ColorScheme)" == Kiri ]] || fail "install didn't set the KDE colour scheme"
 	[[ "$(conf .config/kdeglobals Colors:View BackgroundNormal)" == "$popup_rgb" ]] ||
 		fail "install didn't apply Kiri's colours: $(conf .config/kdeglobals Colors:View BackgroundNormal)"
 	[[ "$(conf .config/kdeglobals Icons Theme)" == Kiri ]] || fail "install didn't set the KDE icon theme"
 	[[ "$(conf .config/kdeglobals KDE SingleClick)" == false ]] || fail "install lost another kdeglobals setting"
-	[[ "$(conf .config/gtk-3.0/settings.ini Settings gtk-theme-name)" == Kiri ]] || fail "install didn't set the GTK 3 theme"
+	[[ "$(conf .config/gtk-3.0/settings.ini Settings gtk-theme-name)" == "$gtk_theme" ]] ||
+		fail "the GTK 3 theme after install isn't $gtk_theme"
 	[[ "$(conf .config/gtk-3.0/settings.ini Settings gtk-application-prefer-dark-theme)" == false ]] ||
 		fail "install didn't turn off GTK's dark preference"
 	[[ "$(conf .config/gtk-3.0/settings.ini Settings gtk-font-name)" == "Noto Sans,  10" ]] || fail "install lost the GTK font"
 	[[ "$(conf .config/gtk-4.0/settings.ini Settings gtk-icon-theme-name)" == Kiri ]] || fail "install didn't set the GTK 4 icons"
-	[[ "$(gs gtk-theme)" == "'Kiri'" ]] || fail "install didn't set GSettings' GTK theme: $(gs gtk-theme)"
+	[[ "$(gs gtk-theme)" == "'$gtk_theme'" ]] || fail "GSettings' GTK theme after install isn't $gtk_theme: $(gs gtk-theme)"
 	[[ "$(gs color-scheme)" == "'prefer-light'" ]] || fail "install didn't set libadwaita's light scheme"
 	[[ "$(cat "$set_home/.config/ghostty/config")" == $'theme = Kiri\nfont-size = 12' ]] ||
 		fail "install didn't set Ghostty's theme alone: $(cat "$set_home/.config/ghostty/config")"
@@ -287,8 +292,8 @@ if command -v plasma-apply-colorscheme >/dev/null && command -v ghostty >/dev/nu
 		fail "the manifest doesn't remember the colour scheme came from Plasma's defaults"
 
 	run_in "$set_home" install --allow-dirty || fail "second settings install exited non-zero"
-	grep -qx $'setting\tgtk3.theme\t=Breeze' "$set_home/.local/state/kiri-shell/install-manifest" ||
-		fail "a second install forgot the GTK theme from before the first"
+	grep -qx $'setting\tgtk3.preferDark\t=true' "$set_home/.local/state/kiri-shell/install-manifest" ||
+		fail "a second install forgot GTK's dark preference from before the first"
 
 	# The user picks another terminal theme after the install: uninstall leaves it.
 	sed -i 's/^theme = Kiri$/theme = Nord/' "$set_home/.config/ghostty/config"
@@ -309,6 +314,34 @@ if command -v plasma-apply-colorscheme >/dev/null && command -v ghostty >/dev/nu
 		fail "uninstall changed a theme the user picked after the install"
 	[[ ! -e "$set_home/.local/share/icons/Kiri" && ! -e "$set_home/.local/share/color-schemes/Kiri.colors" ]] ||
 		fail "uninstall left the icon theme or colour scheme"
+
+	# A setting that can't be put back (its old scheme is gone) stays in the manifest, the
+	# rest of the uninstall still happens, and a later uninstall can finish it.
+	fail_home="$(new_home settings-fail)"
+	run_in "$fail_home" install --allow-dirty || fail "install into fail_home exited non-zero"
+	manifest="$fail_home/.local/state/kiri-shell/install-manifest"
+	sed -i -E $'s/^setting\tkde.colorScheme\t.*/setting\tkde.colorScheme\t=NoSuchScheme/' "$manifest"
+	run_in "$fail_home" uninstall || fail "uninstall with a scheme that's gone exited non-zero: $(tail -n1 "$tmp/out.log")"
+	[[ "$(cat "$manifest" 2>/dev/null)" == $'setting\tkde.colorScheme\t=NoSuchScheme' ]] ||
+		fail "uninstall didn't keep just the setting it couldn't put back: $(cat "$manifest" 2>/dev/null)"
+	[[ ! -e "$fail_home/.local/share/kiri-shell/shell" ]] || fail "a failed setting stopped the rest of the uninstall"
+	sed -i -E $'s/=NoSuchScheme$/-BreezeLight/' "$manifest"
+	run_in "$fail_home" uninstall || fail "the second uninstall exited non-zero: $(tail -n1 "$tmp/out.log")"
+	[[ ! -e "$manifest" ]] || fail "the second uninstall didn't finish"
+
+	# With a theme line in both of Ghostty's files, the one Ghostty reads last
+	# (config.ghostty) gets Kiri's.
+	ghost_home="$(new_home settings-ghostty)"
+	mkdir -p "$ghost_home/.config/ghostty"
+	echo "theme = A" >"$ghost_home/.config/ghostty/config"
+	echo "theme = B" >"$ghost_home/.config/ghostty/config.ghostty"
+	run_in "$ghost_home" install --allow-dirty || fail "install into ghost_home exited non-zero"
+	[[ "$(cat "$ghost_home/.config/ghostty/config.ghostty")" == "theme = Kiri" &&
+		"$(cat "$ghost_home/.config/ghostty/config")" == "theme = A" ]] ||
+		fail "install didn't set the theme in config.ghostty alone"
+	run_in "$ghost_home" uninstall || fail "uninstall from ghost_home exited non-zero"
+	[[ "$(cat "$ghost_home/.config/ghostty/config.ghostty")" == "theme = B" ]] ||
+		fail "uninstall didn't put config.ghostty's theme back"
 else
 	echo "test-install: SKIPPED: app settings, plasma-apply-colorscheme or ghostty is not installed" >&2
 fi

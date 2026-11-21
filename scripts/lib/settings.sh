@@ -19,6 +19,10 @@ readonly ABSENT="@kiri-absent@"
 # Kiri, directly elsewhere).
 readonly GNOME_SCHEMA=org.gnome.desktop.interface
 readonly PLASMA_CHANGEICONS=/usr/lib/plasma-changeicons
+# The GTK theme Kiri's GTK theme imports (package adw-gtk-theme, scripts/gen-themes). A GTK
+# theme whose import is missing leaves GTK apps unstyled (transparent windows), so the GTK
+# theme is only set while it's there.
+readonly ADW_GTK3_DIR=/usr/share/themes/adw-gtk3
 
 # Every setting, in the order install applies them (uninstall goes in reverse). Kiri's theme
 # name is THEME_NAME (install.sh).
@@ -82,16 +86,27 @@ gnome_key() {
 }
 
 # Prints the Ghostty config file that sets the theme: the first of Ghostty's two default
-# files with a theme line, else config.ghostty (Ghostty's default name).
+# files with a theme line, in the order that wins (Ghostty 1.4 loads config.ghostty after
+# config), else config.ghostty (Ghostty's default name).
 ghostty_file() {
 	local f
-	for f in "$CONFIG_HOME/ghostty/config" "$CONFIG_HOME/ghostty/config.ghostty"; do
+	for f in "$CONFIG_HOME/ghostty/config.ghostty" "$CONFIG_HOME/ghostty/config"; do
 		if [[ -f "$f" ]] && grep -qE '^[[:space:]]*theme[[:space:]]*=' "$f"; then
 			printf '%s\n' "$f"
 			return
 		fi
 	done
 	printf '%s\n' "$CONFIG_HOME/ghostty/config.ghostty"
+}
+
+# Returns 0 if install may set setting $1 to Kiri's value: its tools are there, and for the
+# GTK theme, so is the theme it builds on.
+setting_ready() {
+	case "$1" in
+	gtk3.theme | gtk4.theme | gnome.gtkTheme)
+		[[ -f "$ADW_GTK3_DIR/gtk-3.0/gtk.css" && -f "$ADW_GTK3_DIR/gtk-4.0/gtk.css" ]] || return 1 ;;
+	esac
+	setting_available "$1"
 }
 
 # Returns 0 if the tools setting $1 needs are installed (and, for GNOME, the key exists).
@@ -145,33 +160,45 @@ setting_read() {
 
 # Sets setting $1 to state $2. A "-" state removes the user's own value; for the KDE
 # settings it first applies the value that will show through again, because Plasma's tools
-# won't apply a scheme they think is already current.
+# won't apply a scheme they think is already current. Returns 1 if a tool failed or the
+# setting doesn't read back as asked (gsettings, for one, exits 0 when it can't reach dconf).
 setting_write() {
 	local key="$1" state="$2" value="${2:1}" file group name
 	case "$key" in
 	kde.colorScheme)
-		act plasma-apply-colorscheme "$value"
-		[[ "$state" == -* ]] && act kwriteconfig6 --file "$CONFIG_HOME/kdeglobals" --group General --key ColorScheme --delete
+		act plasma-apply-colorscheme "$value" || return 1
+		if [[ "$state" == -* ]]; then
+			act kwriteconfig6 --file "$CONFIG_HOME/kdeglobals" --group General --key ColorScheme --delete || return 1
+		fi
 		;;
 	kde.iconTheme)
-		act "$PLASMA_CHANGEICONS" "$value"
-		[[ "$state" == -* ]] && act kwriteconfig6 --file "$CONFIG_HOME/kdeglobals" --group Icons --key Theme --delete
+		act "$PLASMA_CHANGEICONS" "$value" || return 1
+		if [[ "$state" == -* ]]; then
+			act kwriteconfig6 --file "$CONFIG_HOME/kdeglobals" --group Icons --key Theme --delete || return 1
+		fi
 		;;
 	gtk*)
 		{ read -r file && read -r group && read -r name; } < <(ini_location "$key")
 		if [[ "$state" == =* ]]; then
-			act mkdir -p "$(dirname "$file")"
-			act kwriteconfig6 --file "$file" --group "$group" --key "$name" "$value"
+			act mkdir -p "$(dirname "$file")" || return 1
+			act kwriteconfig6 --file "$file" --group "$group" --key "$name" "$value" || return 1
 		else
-			act kwriteconfig6 --file "$file" --group "$group" --key "$name" --delete
+			act kwriteconfig6 --file "$file" --group "$group" --key "$name" --delete || return 1
 		fi
 		;;
-	gnome.*) act gsettings set "$GNOME_SCHEMA" "$(gnome_key "$key")" "$value" ;;
-	ghostty.theme) ghostty_write "$state" ;;
+	gnome.*) act gsettings set "$GNOME_SCHEMA" "$(gnome_key "$key")" "$value" || return 1 ;;
+	ghostty.theme) ghostty_write "$state" || return 1 ;;
 	*) die "unknown setting '$key'" ;;
 	esac
-	# act's output in a dry run already says what would happen.
-	return 0
+	"${dry_run:-false}" && return 0
+	# "-" states only promise the user's own value is gone; what shows through may differ.
+	local now
+	now="$(setting_read "$key")" || return 1
+	if [[ "$state" == =* ]]; then
+		[[ "$now" == "$state" ]]
+	else
+		[[ "$now" == -* ]]
+	fi
 }
 
 # Sets Ghostty's theme line to state $1: replaces the last theme line (or adds one), or for
@@ -182,6 +209,9 @@ ghostty_write() {
 	if "${dry_run:-false}"; then
 		printf 'would: set the theme line in %s to "%s"\n' "$file" "$state"
 		return
+	fi
+	if grep -qsE '^[[:space:]]*config-file[[:space:]]*=' "$CONFIG_HOME/ghostty/config" "$CONFIG_HOME/ghostty/config.ghostty"; then
+		warn "Ghostty's config includes other files; a theme set in one of them wins over $file"
 	fi
 	mkdir -p "$(dirname "$file")"
 	[[ -f "$file" ]] || : >"$file"

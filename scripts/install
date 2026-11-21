@@ -176,11 +176,11 @@ done
 # holds Kiri's value, else its state now (the user may have changed it since).
 declare -A settings_before=() settings_apply=()
 for key in "${SETTING_KEYS[@]}"; do
-	if ! setting_available "$key"; then
+	if ! setting_ready "$key"; then
 		# A setting an earlier install changed stays in the record, so uninstall can still
 		# put it back once the tool is there again.
 		[[ -n "${PREV_SETTINGS[$key]:-}" ]] && settings_before["$key"]="${PREV_SETTINGS[$key]}"
-		warn "not setting $key: the tool it needs is missing"
+		warn "not setting $key: what it needs is missing (its tool, or for the GTK theme, adw-gtk3)"
 		continue
 	fi
 	now="$(setting_read "$key")" || die "couldn't read setting $key"
@@ -242,7 +242,7 @@ fi
 for key in "${SETTING_KEYS[@]}"; do
 	[[ -n "${settings_apply[$key]:-}" ]] || continue
 	info "setting $key"
-	setting_write "$key" "${settings_apply[$key]}"
+	setting_write "$key" "${settings_apply[$key]}" || warn "couldn't set $key; it keeps its old value"
 done
 
 # 4. The final record: what this install shipped, the backups, the folders it created, and
