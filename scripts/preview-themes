@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# preview-themes: shows apps with Kiri's app themes without installing them. It installs
+# Kiri into a throwaway HOME under .dev/, then starts labwc nested (a window in the current
+# desktop) with that HOME, so the apps it opens read Kiri's colour scheme, icons, GTK theme
+# and terminal colours. Nothing reaches the real home or session: the environment starts
+# empty, D-Bus is private, GSettings is a key file in the throwaway HOME, and the apps see
+# that HOME (their own settings and history start fresh). The shell isn't started.
+set -euo pipefail
+
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
+
+usage() {
+	cat <<EOF
+Usage: scripts/preview-themes [--screenshot DIR] [COMMAND...]
+
+Opens a nested labwc window with each COMMAND running in it (default: dolphin, kate,
+ghostty). Close the window to stop.
+
+  --screenshot DIR  Run headless instead: start each COMMAND alone, wait for it to draw, save
+                    DIR/NAME.png (NAME is the command's first word), and stop it.
+EOF
+}
+
+shots=""
+if [[ "${1:-}" == --screenshot ]]; then
+	[[ $# -ge 2 ]] || {
+		usage >&2
+		exit 2
+	}
+	shots="$(realpath -m "$2")"
+	shift 2
+elif [[ "${1:-}" == -h || "${1:-}" == --help ]]; then
+	usage
+	exit 0
+fi
+apps=("$@")
+[[ ${#apps[@]} -gt 0 ]] || apps=(dolphin kate ghostty)
+
+require_cmd labwc dbus-run-session
+[[ -n "$shots" ]] && require_cmd grim
+[[ -n "$shots" ]] || require_nested_host
+
+# How long an app gets to open its window before a screenshot.
+readonly DRAW_WAIT_S=4
+readonly SOCKET_WAIT_TENTHS=100
+
+dir="$DEV_DIR/theme-preview"
+rm -rf "${dir:?}"
+mkdir -p "$dir/home" "$dir/runtime"
+chmod 700 "$dir/runtime"
+base_env=(env -i PATH="$PATH" LANG="${LANG:-C.UTF-8}" HOME="$dir/home" XDG_RUNTIME_DIR="$dir/runtime"
+	XDG_CONFIG_DIRS=/etc/xdg GSETTINGS_BACKEND=keyfile "${NESTED_ENV[@]}")
+
+info "installing Kiri into $dir/home"
+"${base_env[@]}" QT_QPA_PLATFORM=offscreen dbus-run-session -- "$REPO_ROOT/scripts/install" --no-reload --allow-dirty \
+	>"$dir/install.log" 2>&1 || die "the install failed; see $dir/install.log"
+"$REPO_ROOT/scripts/gen-labwc" "$dir/labwc" >/dev/null 2>&1 || die "generating the labwc config failed; run scripts/gen-labwc to see why"
+
+# The session as the installed environment file sets it (pointer, Qt's platform theme).
+mapfile -t session_env < <(grep -E '^(QT_QPA_PLATFORMTHEME|XCURSOR_[A-Z]+)=' "$dir/home/.config/labwc/environment")
+
+# Runs inside labwc's D-Bus session: waits for labwc's socket, then runs the apps.
+cat >"$dir/inside.sh" <<'EOF'
+#!/usr/bin/env bash
+set -u
+dir="$1" shots="$2" draw_wait="$3" socket_wait="$4"
+shift 4
+labwc -C "$dir/labwc/config/labwc" >"$dir/labwc.log" 2>&1 &
+labwc_pid=$!
+for ((i = 0; i < socket_wait; i++)); do
+	compgen -G "$XDG_RUNTIME_DIR/wayland-?" >/dev/null && break
+	sleep 0.1
+done
+socket="$(compgen -G "$XDG_RUNTIME_DIR/wayland-?" | head -n1)"
+[[ -n "$socket" ]] || { echo "preview-themes: labwc didn't start; see $dir/labwc.log" >&2; kill "$labwc_pid"; exit 1; }
+export WAYLAND_DISPLAY="${socket##*/}"
+for app in "$@"; do
+	name="${app%% *}"
+	# Each command is one string from the user, split into words on purpose.
+	# shellcheck disable=SC2086
+	$app >"$dir/$name.log" 2>&1 &
+	if [[ -n "$shots" ]]; then
+		app_pid=$!
+		sleep "$draw_wait"
+		grim "$shots/$name.png"
+		kill "$app_pid" 2>/dev/null
+		wait "$app_pid" 2>/dev/null
+	fi
+done
+[[ -n "$shots" ]] && kill "$labwc_pid"
+wait "$labwc_pid"
+EOF
+chmod +x "$dir/inside.sh"
+
+if [[ -n "$shots" ]]; then
+	mkdir -p "$shots"
+	backend=(WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=1)
+else
+	# labwc connects to the host's display by its full path, as XDG_RUNTIME_DIR is its own.
+	backend=(WLR_BACKENDS=wayland WAYLAND_DISPLAY="${XDG_RUNTIME_DIR:?}/$WAYLAND_DISPLAY")
+fi
+info "starting labwc with: ${apps[*]}"
+"${base_env[@]}" "${backend[@]}" "${session_env[@]}" dbus-run-session -- \
+	"$dir/inside.sh" "$dir" "$shots" "$DRAW_WAIT_S" "$SOCKET_WAIT_TENTHS" "${apps[@]}"
+[[ -z "$shots" ]] || info "screenshots in $shots"
