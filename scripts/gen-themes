@@ -1,0 +1,405 @@
+#!/usr/bin/env python3
+"""gen-themes: renders Kiri's app themes from src/theme/Tokens.qml and src/theme/IconData.js.
+
+Apps can't read QML, and every design value must live only in Tokens (CLAUDE.local.md), so
+these files are generated instead of committed. Each part maps the design's roles onto the
+format's own (design/Window.dc.html, the Files window, is the reference):
+
+  OUT/data/color-schemes/Kiri.colors     KDE colour scheme, for Qt and KDE apps
+  OUT/data/icons/Kiri/                   icon theme: Kiri's app, place and file icons under
+                                         freedesktop names, Breeze for the rest
+  OUT/data/themes/Kiri/gtk-3.0/gtk.css   GTK 3 theme on top of adw-gtk3
+  OUT/data/themes/Kiri/gtk-4.0/gtk.css   GTK 4 theme on top of adw-gtk3 (apps without
+                                         libadwaita; libadwaita apps ignore themes)
+  OUT/config/ghostty/themes/Kiri         Ghostty theme from design/Terminal.dc.html
+
+OUT is created, or replaced if an earlier run made it. Standard library only. The functions
+are imported by tests/themes/test_gen_themes.py.
+"""
+
+import re
+import shutil
+import sys
+from functools import partial
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+TOKENS_FILE = REPO_ROOT / "src/theme/Tokens.qml"
+ICONS_FILE = REPO_ROOT / "src/theme/IconData.js"
+MARKER = ".kiri-generated"
+THEME_NAME = "Kiri"
+
+# The GTK theme Kiri's builds on (package adw-gtk-theme): a GTK 3 port of libadwaita's look,
+# flat and complete, recoloured through libadwaita's named colours.
+ADW_GTK3_DIR = "/usr/share/themes/adw-gtk3"
+
+# The icon theme that fills in every icon Kiri doesn't draw (chosen with the owner): Breeze's
+# light variant, which suits Kiri's light palette. hicolor is the spec's last resort.
+ICON_INHERITS = "breeze,hicolor"
+
+# Where each Kiri icon goes in the icon theme, and the names it's saved under: the
+# freedesktop name first (Icon Naming Specification), then the names the default dock pins
+# use (their desktop files' Icon= at the time of writing), so those apps show Kiri's icon
+# everywhere, as on the dock. The design: "Files are saved with freedesktop names
+# (utilities-terminal.svg, folder-download.svg) so KDE picks them up as an icon theme."
+ICON_FILES = {
+    "settings": ("apps", ["preferences-system", "systemsettings"]),
+    "monitor": ("apps", ["utilities-system-monitor", "org.kde.plasma-systemmonitor"]),
+    "mixer": ("apps", ["multimedia-volume-control", "org.pulseaudio.pavucontrol"]),
+    "games": ("apps", ["applications-games", "steam"]),
+    "files": ("apps", ["system-file-manager", "org.kde.dolphin"]),
+    "terminal": ("apps", ["utilities-terminal", "com.mitchellh.ghostty", "Alacritty", "org.kde.konsole"]),
+    "notes": ("apps", ["accessories-text-editor", "kwrite", "org.kde.kwrite"]),
+    "browser": ("apps", ["web-browser", "internet-web-browser", "firefox"]),
+    "code": ("apps", ["kate", "org.kde.kate"]),
+    "music": ("apps", ["multimedia-audio-player", "youtube-music-desktop-app"]),
+    "screenshot": ("apps", ["applets-screenshooter", "spectacle", "org.kde.spectacle"]),
+    "home": ("places", ["user-home", "folder-home"]),
+    "documents": ("places", ["folder-documents"]),
+    "downloads": ("places", ["folder-download", "folder-downloads"]),
+    "pictures": ("places", ["folder-pictures", "folder-images"]),
+    "trash": ("places", ["user-trash", "user-trash-full"]),
+    "textFile": ("mimetypes", ["text-x-generic", "text-plain"]),
+    "image": ("mimetypes", ["image-x-generic"]),
+    "archive": ("mimetypes", ["package-x-generic", "application-x-archive"]),
+}
+
+# The design's sizes for app icons: "48 dock and launcher, 32 file grid, 24 menus. At 22 px
+# and below use the tray set instead" (design/Icons.dc.html). Below MinSize, Breeze's own
+# small icons are used.
+ICON_SIZE = 48
+ICON_MIN_SIZE = 24
+ICON_MAX_SIZE = 512
+
+# KDE's own colour effects for disabled and inactive widgets, copied from Breeze Light
+# (/usr/share/color-schemes/BreezeLight.colors in Plasma 6.8): the design draws no disabled
+# app widgets, so KDE's defaults stay.
+KDE_EFFECTS = """[ColorEffects:Disabled]
+Color=56,56,56
+ColorAmount=0
+ColorEffect=0
+ContrastAmount=0.65
+ContrastEffect=1
+IntensityAmount=0.1
+IntensityEffect=2
+
+[ColorEffects:Inactive]
+ChangeSelectionColor=true
+Color=112,111,110
+ColorAmount=0.025
+ColorEffect=2
+ContrastAmount=0.1
+ContrastEffect=2
+Enable=false
+IntensityAmount=0
+IntensityEffect=0
+"""
+
+# The terminal palette's order (design/Terminal.dc.html): black, red, green, yellow, blue,
+# magenta, cyan, white. KDE and GTK borrow the terminal's muted hues for the states the
+# design doesn't colour (links, success, notices), so they sit in the same palette.
+ANSI = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"]
+
+
+class GenError(Exception):
+    """A token or icon the generator needs is missing or unreadable."""
+
+
+def parse_tokens(text):
+    """Returns {name: value} for Tokens.qml's literal properties: colours as "#rrggbb",
+    numbers as int or float, strings as str, colour lists as lists. Properties that alias
+    another token (root.x) take its value; computed ones are skipped."""
+    values = {}
+    aliases = {}
+    pattern = re.compile(r'^\s*readonly property (color|int|real|string|list<color>) ([A-Za-z]\w*): (.+?)\s*$')
+    for line in text.splitlines():
+        m = pattern.match(line)
+        if not m:
+            continue
+        kind, name, raw = m.groups()
+        alias = re.fullmatch(r"root\.([A-Za-z]\w*)", raw)
+        if alias:
+            aliases[name] = alias.group(1)
+        elif kind == "list<color>":
+            values[name] = [c.lower() for c in re.findall(r'"(#[0-9A-Fa-f]{6})"', raw)]
+        elif kind == "color":
+            c = re.fullmatch(r'"(#[0-9A-Fa-f]{6})"', raw)
+            if c:
+                values[name] = c.group(1).lower()
+        elif kind == "string":
+            s = re.fullmatch(r'"([^"]*)"', raw)
+            if s:
+                values[name] = s.group(1)
+        elif re.fullmatch(r"-?\d+", raw):
+            values[name] = int(raw)
+        elif re.fullmatch(r"-?\d*\.\d+", raw):
+            values[name] = float(raw)
+    for name, target in aliases.items():
+        if target in values:
+            values[name] = values[target]
+    if not values:
+        raise GenError("no tokens found")
+    return values
+
+
+def parse_icons(text):
+    """Returns {name: (w, h, body)} for IconData.js's ICONS table."""
+    pattern = re.compile(r'"(\w+)":\s*\{\s*"w":\s*(\d+),\s*"h":\s*(\d+),\s*"body":\s*\'([^\']*)\'\s*\}')
+    icons = {m.group(1): (int(m.group(2)), int(m.group(3)), m.group(4)) for m in pattern.finditer(text)}
+    if not icons:
+        raise GenError("no icons found")
+    return icons
+
+
+def token(tokens, name):
+    """Returns tokens[name], or raises GenError naming the missing token."""
+    if name not in tokens:
+        raise GenError(f"token '{name}' is missing from Tokens.qml")
+    return tokens[name]
+
+
+def rgb(hex_colour):
+    """Returns "r,g,b" (KDE's colour format) for "#rrggbb"."""
+    h = hex_colour.lstrip("#")
+    if not re.fullmatch(r"[0-9a-fA-F]{6}", h):
+        raise GenError(f"'{hex_colour}' isn't a #rrggbb colour")
+    return ",".join(str(int(h[i:i + 2], 16)) for i in (0, 2, 4))
+
+
+def terminal(tokens, name):
+    """Returns the terminal palette's colour called `name` (ANSI), normal intensity."""
+    return token(tokens, "terminalNormal")[ANSI.index(name)]
+
+
+def icon_svg(body, w, h, ink):
+    """Returns a standalone SVG for an IconData icon. The design's glyph is a knockout ("Cut
+    out, don't draw on", design/Icons.dc.html), so the surface shows through on any
+    background: the body becomes a luminance mask (ink white, cut-out black, painted in
+    order, so a mark drawn over a cut-out comes back), and one ink rectangle shows through it."""
+    mask = body.replace("@fg@", "#fff").replace("@cut@", "#000")
+    if "@" in mask:
+        raise GenError("icon body has an unknown colour slot")
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
+        f'<mask id="glyph" maskUnits="userSpaceOnUse" x="0" y="0" width="{w}" height="{h}">{mask}</mask>'
+        f'<rect width="{w}" height="{h}" fill="{ink}" mask="url(#glyph)"/></svg>\n'
+    )
+
+
+def icon_index(dirs):
+    """Returns the icon theme's index.theme for the given context directories."""
+    lines = [
+        "[Icon Theme]",
+        f"Name={THEME_NAME}",
+        "Comment=Kiri's icons, generated from the design by scripts/gen-themes",
+        f"Inherits={ICON_INHERITS}",
+        "Directories=" + ",".join(f"scalable/{d}" for d in dirs),
+        "",
+    ]
+    contexts = {"apps": "Applications", "places": "Places", "mimetypes": "MimeTypes"}
+    for d in dirs:
+        lines += [
+            f"[scalable/{d}]",
+            f"Size={ICON_SIZE}",
+            f"MinSize={ICON_MIN_SIZE}",
+            f"MaxSize={ICON_MAX_SIZE}",
+            f"Context={contexts[d]}",
+            "Type=Scalable",
+            "",
+        ]
+    return "\n".join(lines)
+
+
+def kde_scheme(tokens):
+    """Returns Kiri.colors: the design's roles in KDE's colour sets. Window is the app's
+    chrome (the Files sidebar: panel), View its content (popup), Header its toolbar (popup),
+    Selection the ink fill with popup text (the selected place), Tooltip and Complementary
+    the shell's dark tooltip (ink with popup text)."""
+    def t(name):
+        return rgb(token(tokens, name))
+
+    common = {
+        "DecorationFocus": t("text"),
+        "DecorationHover": t("borderStrong"),
+        "ForegroundActive": t("ink"),
+        "ForegroundInactive": t("inkSoft"),
+        "ForegroundLink": rgb(terminal(tokens, "blue")),
+        "ForegroundNegative": t("dangerText"),
+        "ForegroundNeutral": rgb(terminal(tokens, "yellow")),
+        "ForegroundNormal": t("text"),
+        "ForegroundPositive": rgb(terminal(tokens, "green")),
+        "ForegroundVisited": rgb(terminal(tokens, "magenta")),
+    }
+    on_dark = dict(common, ForegroundNormal=t("popup"), ForegroundActive=t("popup"),
+                   ForegroundInactive=t("border"), DecorationFocus=t("popup"))
+    sets = {
+        "Button": dict(common, BackgroundNormal=t("popup"), BackgroundAlternate=t("hover")),
+        "Complementary": dict(on_dark, BackgroundNormal=t("ink"), BackgroundAlternate=t("text")),
+        "Header": dict(common, BackgroundNormal=t("popup"), BackgroundAlternate=t("panel")),
+        "Header][Inactive": dict(common, BackgroundNormal=t("popup"), BackgroundAlternate=t("panel")),
+        "Selection": dict(on_dark, BackgroundNormal=t("ink"), BackgroundAlternate=t("inkSoft")),
+        "Tooltip": dict(on_dark, BackgroundNormal=t("ink"), BackgroundAlternate=t("text")),
+        "View": dict(common, BackgroundNormal=t("popup"), BackgroundAlternate=t("appSelection")),
+        "Window": dict(common, BackgroundNormal=t("panel"), BackgroundAlternate=t("hoverOnPopup")),
+    }
+    out = ["# Kiri: KDE colour scheme, generated from src/theme/Tokens.qml by scripts/gen-themes.", "", KDE_EFFECTS]
+    for name in sorted(sets):
+        out.append(f"[Colors:{name}]")
+        out += [f"{k}={v}" for k, v in sorted(sets[name].items())]
+        out.append("")
+    out += [
+        "[General]",
+        f"ColorScheme={THEME_NAME}",
+        f"Name={THEME_NAME}",
+        "shadeSortColumn=true",
+        "",
+        "[KDE]",
+        "contrast=4",
+        "",
+        "[WM]",
+        f"activeBackground={t('panel')}",
+        f"activeBlend={t('panel')}",
+        f"activeForeground={t('text')}",
+        f"inactiveBackground={t('panel')}",
+        f"inactiveBlend={t('panel')}",
+        f"inactiveForeground={t('inkSoft')}",
+        "",
+    ]
+    return "\n".join(out)
+
+
+def gtk_colours(tokens):
+    """Returns libadwaita's named colours (which adw-gtk3 uses) mapped to the design's roles,
+    in the order they're written."""
+    t = partial(token, tokens)
+    return [
+        ("accent_color", t("ink")),
+        ("accent_bg_color", t("ink")),
+        ("accent_fg_color", t("popup")),
+        ("destructive_color", t("dangerText")),
+        ("destructive_bg_color", t("dangerFill")),
+        ("destructive_fg_color", t("onDanger")),
+        ("success_color", terminal(tokens, "green")),
+        ("success_bg_color", terminal(tokens, "green")),
+        ("success_fg_color", t("popup")),
+        ("warning_color", terminal(tokens, "yellow")),
+        ("warning_bg_color", terminal(tokens, "yellow")),
+        ("warning_fg_color", t("popup")),
+        ("error_color", t("dangerText")),
+        ("error_bg_color", t("dangerFill")),
+        ("error_fg_color", t("onDanger")),
+        ("window_bg_color", t("popup")),
+        ("window_fg_color", t("text")),
+        ("view_bg_color", t("popup")),
+        ("view_fg_color", t("text")),
+        ("headerbar_bg_color", t("panel")),
+        ("headerbar_fg_color", t("text")),
+        ("headerbar_border_color", t("border")),
+        ("headerbar_backdrop_color", t("panel")),
+        ("headerbar_shade_color", t("border")),
+        ("sidebar_bg_color", t("panel")),
+        ("sidebar_fg_color", t("text")),
+        ("sidebar_backdrop_color", t("panel")),
+        ("sidebar_shade_color", t("wallpaper")),
+        ("card_bg_color", t("panel")),
+        ("card_fg_color", t("text")),
+        ("card_shade_color", t("border")),
+        ("dialog_bg_color", t("popup")),
+        ("dialog_fg_color", t("text")),
+        ("popover_bg_color", t("popup")),
+        ("popover_fg_color", t("text")),
+        ("popover_shade_color", t("border")),
+        ("shade_color", t("border")),
+        ("scrollbar_outline_color", t("popup")),
+        ("borders", t("border")),
+    ]
+
+
+def gtk_css(tokens, version):
+    """Returns the GTK `version` ("3" or "4") theme: adw-gtk3's matching theme, recoloured.
+    Later @define-color names win, so Kiri's override adw-gtk3's own."""
+    lines = [
+        f"/* Kiri: GTK {version} theme, generated from src/theme/Tokens.qml by scripts/gen-themes. */",
+        f'@import url("file://{ADW_GTK3_DIR}/gtk-{version}.0/gtk.css");',
+        "",
+    ]
+    lines += [f"@define-color {name} {value};" for name, value in gtk_colours(tokens)]
+    return "\n".join(lines) + "\n"
+
+
+def ghostty_theme(tokens):
+    """Returns the Ghostty theme: design/Terminal.dc.html's colours, and JetBrains Mono (the
+    design's terminal font). The user's own config still wins over anything set here."""
+    t = partial(token, tokens)
+    normal, bright = t("terminalNormal"), t("terminalBright")
+    if len(normal) != len(ANSI) or len(bright) != len(ANSI):
+        raise GenError("terminalNormal and terminalBright must have 8 colours each")
+    lines = ["# Kiri: Ghostty theme, generated from src/theme/Tokens.qml by scripts/gen-themes."]
+    lines += [f"palette = {i}={c}" for i, c in enumerate(normal + bright)]
+    lines += [
+        f"background = {t('terminalBackground')}",
+        f"foreground = {t('terminalForeground')}",
+        f"cursor-color = {t('terminalCursor')}",
+        f"cursor-text = {t('terminalBackground')}",
+        f"selection-background = {t('terminalSelection')}",
+        f"selection-foreground = {t('terminalForeground')}",
+        f"font-family = {t('fontMono')}",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def render(out, tokens, icons):
+    """Writes every theme file under `out`, which must already exist and be empty."""
+    data = out / "data"
+    write(data / "color-schemes" / f"{THEME_NAME}.colors", kde_scheme(tokens))
+
+    icon_root = data / "icons" / THEME_NAME
+    dirs = []
+    ink = token(tokens, "ink")
+    for icon, (context, names) in ICON_FILES.items():
+        if icon not in icons:
+            raise GenError(f"icon '{icon}' is missing from IconData.js")
+        w, h, body = icons[icon]
+        if context not in dirs:
+            dirs.append(context)
+        for name in names:
+            write(icon_root / "scalable" / context / f"{name}.svg", icon_svg(body, w, h, ink))
+    write(icon_root / "index.theme", icon_index(dirs))
+
+    for version in ("3", "4"):
+        write(data / "themes" / THEME_NAME / f"gtk-{version}.0" / "gtk.css", gtk_css(tokens, version))
+    write(out / "config" / "ghostty" / "themes" / THEME_NAME, ghostty_theme(tokens))
+
+
+def write(path, text):
+    """Writes `text` to `path`, creating its folders."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def main(argv):
+    if len(argv) != 1 or argv[0].startswith("-"):
+        print("Usage: scripts/gen-themes OUT\n\nRenders Kiri's app themes from src/theme/Tokens.qml "
+              "and src/theme/IconData.js into OUT.\nOUT must not exist, or must have been made by "
+              "an earlier run.", file=sys.stderr)
+        return 2
+    out = Path(argv[0])
+    if out.exists():
+        if not (out / MARKER).exists():
+            print(f"gen-themes: '{out}' exists and wasn't made by gen-themes; refusing to replace it", file=sys.stderr)
+            return 1
+        shutil.rmtree(out)
+    try:
+        tokens = parse_tokens(TOKENS_FILE.read_text(encoding="utf-8"))
+        icons = parse_icons(ICONS_FILE.read_text(encoding="utf-8"))
+        out.mkdir(parents=True)
+        (out / MARKER).touch()
+        render(out, tokens, icons)
+    except (GenError, OSError) as e:
+        print(f"gen-themes: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

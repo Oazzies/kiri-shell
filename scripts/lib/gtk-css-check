@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""gtk-css-check: loads a generated GTK theme's gtk-3.0/gtk.css and gtk-4.0/gtk.css in GTK
+itself (through PyGObject), so a stylesheet GTK can't parse, or an import it can't find,
+fails scripts/check instead of silently falling back to plain Adwaita in apps.
+
+Usage: gtk-css-check THEME_DIR. Each GTK version runs in its own process, because one
+process can load only one GTK version.
+"""
+
+import subprocess
+import sys
+from pathlib import Path
+
+# Run in a child for one GTK version: prints each parsing error and exits 1 if there was any.
+CHILD = r"""
+import sys
+import gi
+version = sys.argv[1]
+gi.require_version("Gtk", version + ".0")
+from gi.repository import Gtk, GLib
+errors = []
+provider = Gtk.CssProvider()
+def on_error(_provider, section, error):
+    where = section.to_string() if hasattr(section, "to_string") else "?"
+    errors.append(f"{where}: {error.message}")
+provider.connect("parsing-error", on_error)
+try:
+    provider.load_from_path(sys.argv[2])
+except GLib.Error as e:
+    errors.append(e.message)
+for e in errors:
+    print(f"gtk-css-check: GTK {version}: {e}", file=sys.stderr)
+sys.exit(1 if errors else 0)
+"""
+
+
+def main(argv):
+    if len(argv) != 1:
+        print("Usage: gtk-css-check THEME_DIR", file=sys.stderr)
+        return 2
+    status = 0
+    for version in ("3", "4"):
+        css = Path(argv[0]) / f"gtk-{version}.0" / "gtk.css"
+        if not css.is_file():
+            print(f"gtk-css-check: {css} is missing", file=sys.stderr)
+            status = 1
+            continue
+        # No display is needed to parse CSS; GTK may still warn that it found none.
+        result = subprocess.run([sys.executable, "-B", "-c", CHILD, version, str(css)],
+                                env={"PATH": "/usr/bin:/bin", "GDK_BACKEND": "offscreen"},
+                                stderr=subprocess.PIPE, text=True, check=False)
+        for line in result.stderr.splitlines():
+            if line.startswith("gtk-css-check:"):
+                print(line, file=sys.stderr)
+        if result.returncode != 0:
+            status = 1
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

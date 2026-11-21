@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # check: the repo's static checks plus unit tests. It runs qmlformat (no diff allowed),
-# qmllint (zero warnings), shellcheck (zero warnings) and the Qt Quick Test unit tests. The
-# pre-commit hook runs this; every check must pass before a commit.
+# qmllint (zero warnings), shellcheck (zero warnings), the Qt Quick Test unit tests and the
+# theme generator's Python unit tests. The pre-commit hook runs this; every check must pass
+# before a commit.
 set -euo pipefail
 
 # shellcheck source=scripts/lib/common.sh
@@ -29,7 +30,7 @@ case "${1:-}" in
 	;;
 esac
 
-require_cmd git shellcheck xmllint systemd-analyze
+require_cmd git shellcheck xmllint systemd-analyze python3 rsvg-convert
 qmlformat="$(qt_tool qmlformat)"
 qmllint="$(qt_tool qmllint)"
 qmltestrunner="$(qt_tool qmltestrunner)"
@@ -137,6 +138,29 @@ else
 	failed+=("labwc templates")
 fi
 rm -rf "${gen_dir:?}"
+
+# 4b. The app themes render from the tokens: the generator's unit tests pass, every SVG
+# parses and renders, and the GTK themes load in GTK (once adw-gtk3, which they build on,
+# is installed).
+info "app themes"
+if ! theme_tests="$(python3 -B -m unittest discover -s "$REPO_ROOT/tests/themes" 2>&1)"; then
+	printf '%s\n' "$theme_tests" >&2
+	failed+=("app theme unit tests")
+fi
+themes_dir="$(mktemp -d)"
+if "$REPO_ROOT/scripts/gen-themes" "$themes_dir/out"; then
+	while IFS= read -r -d '' f; do
+		xmllint --noout "$f" && rsvg-convert "$f" >/dev/null || failed+=("app theme svg: ${f#"$themes_dir"/out/}")
+	done < <(find "$themes_dir/out" -type f -name '*.svg' -print0)
+	if [[ -d /usr/share/themes/adw-gtk3 ]]; then
+		python3 -B "$REPO_ROOT/scripts/lib/gtk-css-check" "$themes_dir/out/data/themes/Kiri" || failed+=("gtk themes")
+	else
+		warn "SKIPPED: GTK theme load check, adw-gtk3 (package adw-gtk-theme) is not installed"
+	fi
+else
+	failed+=("app themes")
+fi
+rm -rf "${themes_dir:?}"
 
 # 5. systemd unit files. verify exits 0 even when it reports a problem, so any output fails.
 mapfile -t unit_files < <(repo_files 'systemd/*.service' 'systemd/*.target')
