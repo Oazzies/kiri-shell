@@ -376,3 +376,38 @@ the real session until the owner has tested the recovery steps (`recovery.md`).
 Not built: turning the screens off while locked (DPMS), and locking when the lid closes or
 something else suspends the machine. Backlog B-032.
 
+
+## App theming (2026-12-07, Phase 7)
+
+**Chosen with the owner:** Kiri's look in every session (Plasma too), Ghostty as the
+terminal, Breeze for every icon Kiri doesn't draw, and GTK built on adw-gtk3. Everything is
+generated from the tokens by `scripts/gen-themes`.
+
+| What | Choice | Why |
+|---|---|---|
+| Where it applies | Every session. `scripts/install` sets KDE's colour scheme and icon theme (`kdeglobals`), the GTK theme, icons and dark preference (`gtk-3.0`/`gtk-4.0` `settings.ini` and GSettings), libadwaita's scheme and accent, and Ghostty's `theme` line. The manifest keeps each old value; `scripts/uninstall` puts it back, unless it was changed after the install | The owner's choice. Plasma's panel, Plasma style, global theme and login screen are untouched; KWin's title bars in Plasma take the scheme's colours |
+| KDE colours (`Kiri.colors`) | Window = `panel` (the Files sidebar), View = `popup` (the content), Header = `popup` (the toolbar), Button = `popup` with `hover`, Selection and Tooltip = `ink` with `popup` text, focus = `text`, hover outline = `borderStrong`, inactive text = `inkSoft`, errors = `dangerText` | `design/Window.dc.html` and the shell's own controls |
+| States the design doesn't colour | Links, visited links, success and notices use the terminal palette's blue, magenta, green and yellow | Muted hues that already belong to the design; red stays for warnings |
+| Disabled and inactive widgets | Breeze Light's own colour effects | The design draws no disabled app widgets |
+| Qt and KDE apps outside Plasma | The Kiri session sets `QT_QPA_PLATFORMTHEME=kde` (plasma-integration), so they read `kdeglobals` as in Plasma; the shell's unit unsets it | Without it, Qt apps in labwc fall back to Fusion and Qt's default palette. The shell draws from its tokens and needn't load KDE's libraries |
+| Qt 5 | Nothing to do: no Qt 5 is installed. A Qt 5 app would need `plasma5-integration` | |
+| GTK 3 and GTK 4 | A `Kiri` theme that imports adw-gtk3 and redefines libadwaita's named colours (`window_bg_color`, `accent_bg_color`, …) with the same roles as the KDE scheme | Complete and flat, close to the design's look, and maintained upstream |
+| libadwaita apps | They ignore GTK themes; they get the light scheme (`prefer-light`) and the `slate` accent, the closest of libadwaita's accents to Kiri's ink | libadwaita's limit, not a choice |
+| Icons | A `Kiri` icon theme: the 11 app icons and the 8 places and files icons, scalable, for sizes 24 to 512, saved under freedesktop names and under the default dock pins' own icon names, so Firefox, Steam and the rest look as on the dock. It inherits Breeze (light), then hicolor | `design/Icons.dc.html`: "Files are saved with freedesktop names", and "Brands: never copy a logo" |
+| The knockout | Each icon is one ink rectangle seen through a mask of the drawing, so the glyph is truly cut out and any surface shows through | "Cut out, don't draw on" |
+| Left out | `preferences-system`, although System Settings uses it: KDE trims names it can't find at a size (`preferences-system-bluetooth` → `preferences-system`), so about a hundred settings pages would show Kiri's settings ring. Below 24 px Breeze's own small icons are used | Seen in System Settings with the first version |
+| Cursor | `breeze_cursors` at 24 px (tokens `cursorTheme`, `cursorSize`) in the Kiri session, as in Plasma | Not in the design; the pointer looks the same in both sessions |
+| Fonts | Unchanged: Plasma already uses Noto Sans; JetBrains Mono is set in the Ghostty theme; Montserrat stays the shell's | |
+| Terminal | Ghostty with a `Kiri` theme: the 16 colours, background, text, cursor and selection from `design/Terminal.dc.html`, and JetBrains Mono. The user's own Ghostty settings (font size, padding) stay; only the `theme` line changes. Super+Return, the dock's Terminal pin and "Update now" open Ghostty | |
+
+**The Files window (`design/Window.dc.html`) against Dolphin**, the closest real app. Only
+colours, icons and fonts come from Kiri; the rest is Dolphin's and Breeze's:
+
+- The toolbar is Dolphin's: Split, search and the menu instead of the design's segmented
+  Icons/Details switch, which Dolphin offers as a drop-down.
+- A selected file is filled `ink` with `popup` text by Breeze; the design keeps the tile in
+  `appSelection` and puts only the name on an `ink` chip.
+- Breeze draws its own corner radii (3 to 4 px) and focus frames, not the design's 6 to 8 px.
+- Dolphin's places panel has its own groups (Places, Remote, Recent, Devices). Places with a
+  Kiri icon (Home, Documents, Downloads, Pictures, Trash) use it; the others use Breeze's.
+- KDE's 10 pt body text is 13.3 px at 96 dpi; the design uses 13 px.

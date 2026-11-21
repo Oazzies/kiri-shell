@@ -68,8 +68,15 @@ scripts/install
 ```
 
 The install starts nothing. It copies the files, then runs `systemctl --user daemon-reload`.
-Plasma ignores all of it: the labwc and portal files are read only by a labwc session, and no
-unit is enabled.
+The labwc and portal files are read only by a labwc session, and no unit is enabled.
+
+Since Phase 7 the install also changes how apps look **in Plasma too** (the owner's choice):
+the KDE colour scheme and icon theme become Kiri's, GTK apps get the Kiri theme, and
+Ghostty's `theme` line reads `Kiri`. The old values are kept in the manifest and
+`scripts/uninstall` puts them back. To undo only the look by hand, in Plasma: System Settings
+→ Colours & Themes → Colours → Breeze Dark, → Icons → Breeze Dark, → Application Style →
+Configure GNOME/GTK Application Style → Breeze; and `theme = Catppuccin Mocha` in
+`~/.config/ghostty/config`.
 
 ## Start a Kiri session
 

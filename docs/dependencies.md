@@ -90,6 +90,20 @@ it, its part of quick settings hides and the shell logs one line (see `docs/desi
 | cachy-update | 4.5.1-1 | `arch-update`, the default "Update now" command; its own notices are filed quietly |
 | util-linux | 2.42.4-1.1 | `setsid -f`, which starts a command detached in the development session |
 
+## Used but not pinned (Phase 7)
+
+| Package | Installed | What Kiri uses |
+|---|---|---|
+| adw-gtk-theme | not yet | The GTK 3 and 4 theme Kiri's builds on (`/usr/share/themes/adw-gtk3`). Without it, GTK apps fall back to plain Adwaita and `scripts/check` skips its GTK load check |
+| plasma-integration | 6.8.4-1.1 | Qt's `kde` platform theme in the Kiri session, so Qt and KDE apps read the Kiri colour scheme and icons |
+| plasma-workspace | 6.8.4-1.1 | `plasma-apply-colorscheme` and `/usr/lib/plasma-changeicons`, which `scripts/install` uses to set the colour scheme and icon theme as Plasma's own settings do |
+| kconfig | 6.32.0-1.1 | `kreadconfig6` and `kwriteconfig6`, which read and write `kdeglobals` and GTK's `settings.ini` |
+| glib2 | 2.90.2-1.1 | `gsettings`, for the GTK and libadwaita settings |
+| breeze-icons | 6.32.0-1.1 | The icons Kiri's icon theme doesn't draw (it inherits Breeze) |
+| breeze-cursors | 6.8.4-1.1 | The pointer in the Kiri session |
+| librsvg | 2:2.63.4-1.1 | `rsvg-convert` in `scripts/check`, which renders every generated icon |
+| python-gobject | 3.58.1-1 | Also `scripts/lib/gtk-css-check`, which loads the generated GTK themes in GTK 3 and 4 |
+
 ## Used by the tests only (Phase 4d)
 
 | Package | Installed | What uses it |

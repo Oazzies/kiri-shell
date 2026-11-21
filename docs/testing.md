@@ -446,3 +446,22 @@ for 10 minutes everywhere (TTY, `sudo`), so type carefully. `recovery.md` has th
 - [ ] Playing a video (MPRIS) or a fullscreen window holds idle off: nothing dims or locks
       while it plays.
 
+
+### App theming (Phase 7)
+
+`scripts/preview-themes` installs Kiri into a throwaway home under `.dev/` and opens a nested
+labwc window with Dolphin, Kate and Ghostty using it, so nothing changes in the real
+settings. `--screenshot DIR` takes headless screenshots instead.
+
+- [ ] Dolphin: the sidebar in the panel colour, the content in the popup colour, the selected
+      place filled ink with light text, Kiri's icons for Home, Documents, Downloads,
+      Pictures and Trash. Compare with `design/Window.dc.html`; the known differences are in
+      `design-notes.md`.
+- [ ] Kate and System Settings: the same colours; System Settings' pages keep their own
+      icons (none shows Kiri's settings ring).
+- [ ] Ghostty: the background, text and 16 colours from `design/Terminal.dc.html`
+      (`ls --color`, `git status`), JetBrains Mono.
+- [ ] A GTK 3 app (`scripts/preview-themes gtk3-demo` or Firefox): adw-gtk3's shapes in Kiri's
+      colours.
+- [ ] After the install (with the owner's go): the same in the Kiri session, and in Plasma,
+      Dolphin and Firefox in Kiri's colours. `scripts/uninstall` brings Breeze Dark back.
