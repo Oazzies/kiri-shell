@@ -1204,9 +1204,17 @@ expect none "and closes the launcher" popup
 expect true "labwc confirms every output shows the lock" lock_field secure
 expect true "the state file remembers the lock" lock_field remembered
 expect "$WALLPAPER" "the lock covers the dock" lock_pixel
+refusals() { grep -c 'kiri.lock: unlock refused' "$run_dir/qs.log" || true; }
 type_password wrong-password
 expect "wrong password" "a wrong password says so" lock_field problem
 expect true "and the screen stays locked" lock_field locked
+expect 1 "one try was made" refusals
+# The field is emptied without undo history, and Undo is ignored: an earlier attempt can't
+# be brought back and sent again.
+wtype -M ctrl -k z -m ctrl
+wtype -k Return
+sleep 1
+expect 1 "Ctrl+Z and Enter don't send it again" refusals
 type_password kiri-test-password
 expect false "the right password unlocks" lock_field locked
 expect false "and the state file follows" lock_field remembered

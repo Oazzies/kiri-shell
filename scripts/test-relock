@@ -10,6 +10,9 @@
 #   screen unlocked: in Quickshell 0.3.2 it ends the shell with the screen still locked
 #   (backlog B-034), and a new shell locks again; if a later release keeps the shell alive,
 #   the lock must still show;
+# - a lock labwc never grants (another locker holds one) is given up after its timeout, with a
+#   toast, and the shell doesn't take the screen for locked;
+# - a state file that says the screen was locked in an earlier boot doesn't lock a new shell;
 # - the shells' logs have no warnings, apart from that reload's own errors.
 # labwc ends a session whose startup command (-S) ends, and that command waits for the first
 # shell, so it's paused while the first shell is dead: in the real session the shell is a
@@ -75,6 +78,19 @@ lock_state() {
 start_shell() {
 	env -i "${first_env[@]}" qs --no-color --log-times -p "$REPO_ROOT/src" >"$1" 2>&1 &
 	SHELL_PID=$!
+	shells+=("$SHELL_PID")
+}
+# On any exit: the shells started here run outside the session's process group, and the
+# paused startup command must go on so labwc can end.
+shells=()
+holder=""
+cleanup() {
+	local pid
+	for pid in "${shells[@]}"; do
+		kill -TERM "$pid" 2>/dev/null || true
+	done
+	[[ -z "$holder" ]] || kill -CONT "$holder" 2>/dev/null || true
+	kill_headless_session
 }
 # Reports the warnings in log $1 (only up to a line matching $2, if given) as check $3.
 log_clean() {
@@ -99,10 +115,29 @@ printf 'auth [success=done default=ignore] pam_exec.so expose_authtok quiet %s\n
 	"$REPO_ROOT/scripts/lib/fake-password" >"$pam_dir/kiri-test"
 export KIRI_DEV_TEST=1 KIRI_PAM_DIR="$pam_dir" KIRI_PAM_SERVICE=kiri-test
 start_headless_session 1 "$run_dir"
+trap cleanup EXIT
 wait_for_shell_ready "$run_dir" 1 20 || die "shell did not start; see ${run_dir#"$REPO_ROOT"/}/qs.log"
 export WAYLAND_DISPLAY
 WAYLAND_DISPLAY="$(<"$run_dir/wayland-display")"
 sleep 1
+
+# Another locker first: a minimal Quickshell config holding the session lock.
+holder_dir="$DEV_DIR/test-relock-holder"
+mkdir -p "$holder_dir"
+printf 'import Quickshell\nimport Quickshell.Wayland\nShellRoot {\n    WlSessionLock {\n        locked: true\n        WlSessionLockSurface {}\n    }\n}\n' >"$holder_dir/shell.qml"
+qs --no-color -p "$holder_dir" >"$run_dir/holder.log" 2>&1 &
+other=$!
+shells+=("$other")
+sleep 2
+lock_field() { QS_CONFIG_PATH="$REPO_ROOT/src" qs ipc call test lock | python3 -I -c 'import json,sys; print(str(json.load(sys.stdin)[sys.argv[1]]).lower())' "$1"; }
+QS_CONFIG_PATH="$REPO_ROOT/src" qs ipc call lock lock
+sleep "$(($(token lockConfirmTimeout) / 1000))"
+expect false "a lock another locker blocks is given up" lock_field locked
+expect 1 "and said so" lock_lines "labwc refused or ended the lock" "$run_dir/qs.log"
+toasts() { QS_CONFIG_PATH="$REPO_ROOT/src" qs ipc call test notifications | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["toasts"])'; }
+expect 1 "with a toast" toasts
+kill -TERM "$other"
+wait "$other" || true
 
 QS_CONFIG_PATH="$REPO_ROOT/src" qs ipc call lock lock
 expect "$WALLPAPER" "the first shell locks: the lock covers the dock" pixel $((DOCK_WIDTH - 4)) 300
@@ -158,9 +193,22 @@ expect "$(token panel)" "the test password unlocks it" pixel $((DOCK_WIDTH - 4))
 log_clean "$run_dir/qs2.log" "Reloading configuration" "the second shell's log, up to the reload,"
 [[ "$last" == "$run_dir/qs2.log" ]] || log_clean "$last" "" "the third shell's log"
 
+
+# A state file from an earlier boot: locked, with another boot's ID.
+kill -TERM "$last_pid" 2>/dev/null || true
+wait "$last_pid" || true
+printf '{ "version": 1, "locked": true, "lockedBoot": "00000000-0000-4000-8000-000000000000" }\n' >"$run_dir/state.json"
+start_shell "$run_dir/qs4.log"
+last_pid=$SHELL_PID
+expect 1 "a lock from an earlier boot doesn't lock a new shell" lock_lines "the screen was locked in an earlier boot" "$run_dir/qs4.log"
+expect "$(token panel)" "and the dock shows" pixel $((DOCK_WIDTH - 4)) 300
+log_clean "$run_dir/qs4.log" "" "the fourth shell's log"
+
 kill -TERM "$last_pid" 2>/dev/null || true
 wait "$last_pid" || true
 kill -CONT "$holder"
+holder=""
+shells=()
 stop_headless_session "$run_dir" || true
 ((failures == 0)) || die "$failures check(s) failed"
 info "all relock checks passed"
