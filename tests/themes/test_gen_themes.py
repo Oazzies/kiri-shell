@@ -72,6 +72,10 @@ class Icons(unittest.TestCase):
         names = [n for _, ns in gen.ICON_FILES.values() for n in ns]
         self.assertEqual(len(names), len(set(names)))
 
+    def test_no_name_that_settings_pages_fall_back_to(self):
+        names = [n for _, ns in gen.ICON_FILES.values() for n in ns]
+        self.assertNotIn("preferences-system", names)
+
     def test_knockout(self):
         svg = gen.icon_svg('<circle cx="20" cy="20" r="18" fill="@fg@"/><path d="M1 1h2" stroke="@cut@"/>',
                            40, 40, "#3b3934")

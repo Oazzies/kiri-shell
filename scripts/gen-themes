@@ -45,8 +45,11 @@ ICON_INHERITS = "breeze,hicolor"
 # use (their desktop files' Icon= at the time of writing), so those apps show Kiri's icon
 # everywhere, as on the dock. The design: "Files are saved with freedesktop names
 # (utilities-terminal.svg, folder-download.svg) so KDE picks them up as an icon theme."
+# preferences-system is left out although System Settings uses it: KDE's icon lookup trims a
+# name it can't find at the size asked for (preferences-system-bluetooth becomes
+# preferences-system), so about a hundred settings pages would show Kiri's settings ring.
 ICON_FILES = {
-    "settings": ("apps", ["preferences-system", "systemsettings"]),
+    "settings": ("apps", ["systemsettings"]),
     "monitor": ("apps", ["utilities-system-monitor", "org.kde.plasma-systemmonitor"]),
     "mixer": ("apps", ["multimedia-volume-control", "org.pulseaudio.pavucontrol"]),
     "games": ("apps", ["applications-games", "steam"]),
