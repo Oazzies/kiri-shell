@@ -12,6 +12,8 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 # shellcheck source=scripts/lib/install.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/install.sh"
+# shellcheck source=scripts/lib/settings.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/settings.sh"
 
 usage() {
 	cat <<EOF
@@ -21,17 +23,25 @@ Usage: scripts/install [--dry-run] [--no-reload] [--allow-dirty]
   --no-reload    Don't reload the systemd user manager or restart a running shell
                  (used by the tests).
   --allow-dirty  Install even if what it installs (src/, labwc/, systemd/, portals/,
-                 scripts/gen-labwc) has uncommitted changes.
+                 scripts/gen-labwc, scripts/gen-themes) has uncommitted changes.
 
 Installs:
   ~/.local/share/kiri-shell/shell/          the shell (a copy of src/)
-  ~/.local/share/themes/Kiri/labwc/   the window theme
+  ~/.local/share/themes/Kiri/           the window theme (labwc/) and the GTK themes
+  ~/.local/share/icons/Kiri/            the icon theme
+  ~/.local/share/color-schemes/Kiri.colors   the KDE colour scheme
+  ~/.config/ghostty/themes/Kiri         the terminal colours
   ~/.config/labwc/                      rc.xml, autostart, shutdown, environment
   ~/.config/xdg-desktop-portal/labwc-portals.conf
   ~/.config/xdg-desktop-portal-wlr/labwc
   ~/.config/systemd/user/               kiri-session.target, kiri-shell.service
   ~/.config/kiri-shell/                     created empty if missing, for the user's config.json
 The manifest goes to ~/.local/state/kiri-shell/install-manifest.
+
+Sets, in every session (Plasma too), remembering the old values for scripts/uninstall:
+  the KDE colour scheme and icon theme (kdeglobals), the GTK theme, icon theme and dark
+  preference (gtk-3.0 and gtk-4.0 settings.ini, and GSettings), libadwaita's colour scheme
+  and accent, and Ghostty's theme line.
 EOF
 }
 
@@ -57,7 +67,7 @@ done
 
 resolve_install_paths
 read_manifest
-sources=(src labwc systemd portals scripts/gen-labwc)
+sources=(src labwc systemd portals scripts/gen-labwc scripts/gen-themes)
 if ! $allow_dirty && [[ -n "$(git -C "$REPO_ROOT" status --porcelain -- "${sources[@]}")" ]]; then
 	die "${sources[*]} have uncommitted changes; commit them or pass --allow-dirty"
 fi
@@ -77,6 +87,11 @@ KIRI_APP_LAUNCHER=uwsm
 # Power off is offered. Development sessions don't set it (src/services/Session.qml).
 KIRI_SESSION=uwsm
 EOF
+"$REPO_ROOT/scripts/gen-themes" "$work/themes" || die "generating the app themes failed; run scripts/gen-themes to see why"
+cat "$work/themes/session/environment" >>"$work/environment"
+# One theme folder for labwc and GTK.
+mkdir -p "$work/theme"
+cp -R "$work/gen/data/themes/$THEME_NAME/." "$work/themes/data/themes/$THEME_NAME/." "$work/theme/"
 
 # xdpw's chooser is the installed share picker; its config needs the absolute path.
 sed "s|@sharePicker@|$SHARE_PICKER|" "$REPO_ROOT/portals/xdpw-labwc.conf" >"$work/xdpw-labwc.conf"
@@ -92,6 +107,8 @@ files=(
 	"$REPO_ROOT/portals/kiri-share-picker|$SHARE_PICKER|0755"
 	"$REPO_ROOT/systemd/kiri-session.target|$CONFIG_HOME/systemd/user/kiri-session.target|0644"
 	"$REPO_ROOT/systemd/kiri-shell.service|$CONFIG_HOME/systemd/user/kiri-shell.service|0644"
+	"$work/themes/data/color-schemes/$THEME_NAME.colors|$DATA_HOME/color-schemes/$THEME_NAME.colors|0644"
+	"$work/themes/config/ghostty/themes/$THEME_NAME|$CONFIG_HOME/ghostty/themes/$THEME_NAME|0644"
 )
 # The shell: the tracked files of src/, so editor files and local junk stay out.
 mkdir -p "$work/shell"
@@ -102,7 +119,8 @@ done < <(git -C "$REPO_ROOT" ls-files -z -- src)
 # Directories Kiri owns entirely: "source|target".
 dirs=(
 	"$work/shell|$SHELL_DIR"
-	"$work/gen/data/themes/Kiri|$THEME_DIR"
+	"$work/theme|$THEME_DIR"
+	"$work/themes/data/icons/$THEME_NAME|$ICON_DIR"
 )
 
 # Runs a command, or prints it in dry-run mode.
@@ -154,6 +172,27 @@ done
 for dir in "${INSTALL_PARENTS[@]}"; do
 	[[ -d "$dir" ]] || created["$dir"]=1
 done
+# Each setting's state before Kiri: what an earlier install recorded while the setting still
+# holds Kiri's value, else its state now (the user may have changed it since).
+declare -A settings_before=() settings_apply=()
+for key in "${SETTING_KEYS[@]}"; do
+	if ! setting_available "$key"; then
+		# A setting an earlier install changed stays in the record, so uninstall can still
+		# put it back once the tool is there again.
+		[[ -n "${PREV_SETTINGS[$key]:-}" ]] && settings_before["$key"]="${PREV_SETTINGS[$key]}"
+		warn "not setting $key: the tool it needs is missing"
+		continue
+	fi
+	now="$(setting_read "$key")" || die "couldn't read setting $key"
+	target="$(setting_target "$key")"
+	if [[ "$now" == "$target" && -n "${PREV_SETTINGS[$key]:-}" ]]; then
+		settings_before["$key"]="${PREV_SETTINGS[$key]}"
+	else
+		settings_before["$key"]="$now"
+	fi
+	assert_setting "$key" "${settings_before[$key]}"
+	[[ "$now" == "$target" ]] || settings_apply["$key"]="$target"
+done
 
 # 2. Record what's about to happen, together with what earlier installs left, so uninstall
 # can undo an install that stops halfway.
@@ -165,7 +204,7 @@ for path in "${!PREV_DIRS[@]}" "${!new_dirs[@]}"; do all_dirs["$path"]=1; done
 if $dry_run; then
 	printf 'would: write the manifest %s\n' "$MANIFEST"
 else
-	write_manifest all_files all_dirs backups created
+	write_manifest all_files all_dirs backups created settings_before
 fi
 
 # 3. Make the changes.
@@ -199,9 +238,17 @@ if [[ ! -d "$CONFIG_HOME/kiri-shell" ]]; then
 	act mkdir -p "$CONFIG_HOME/kiri-shell"
 fi
 
-# 4. The final record: what this install shipped, the backups, and the folders it created.
+# The settings come last: Plasma's tools only take a colour scheme that's installed.
+for key in "${SETTING_KEYS[@]}"; do
+	[[ -n "${settings_apply[$key]:-}" ]] || continue
+	info "setting $key"
+	setting_write "$key" "${settings_apply[$key]}"
+done
+
+# 4. The final record: what this install shipped, the backups, the folders it created, and
+# the settings it changed.
 if ! $dry_run; then
-	write_manifest new_files new_dirs backups created
+	write_manifest new_files new_dirs backups created settings_before
 fi
 
 if $reload && ! $dry_run; then

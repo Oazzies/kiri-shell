@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # uninstall: removes everything scripts/install wrote, as listed in its manifest, and puts
-# back any file the install had backed up. Directories the install created are removed if
-# they're empty; nothing else is touched. It also undoes an install that stopped halfway.
+# back any file the install had backed up and every app setting it changed (unless the user
+# has changed that setting since). Directories the install created are removed if they're
+# empty; nothing else is touched. It also undoes an install that stopped halfway.
 set -euo pipefail
 
 # shellcheck source=scripts/lib/common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 # shellcheck source=scripts/lib/install.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/install.sh"
+# shellcheck source=scripts/lib/settings.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/settings.sh"
 
 usage() {
 	cat <<EOF
@@ -52,6 +55,22 @@ act() {
 if $reload && systemctl --user is-active --quiet kiri-session.target 2>/dev/null; then
 	warn "kiri-session.target is running; its processes keep running until the session ends"
 fi
+
+# The settings go back first, while Kiri's colour scheme is still installed, newest first.
+for ((i = ${#SETTING_KEYS[@]} - 1; i >= 0; i--)); do
+	key="${SETTING_KEYS[$i]}"
+	[[ -n "${PREV_SETTINGS[$key]:-}" ]] || continue
+	if ! setting_available "$key"; then
+		warn "can't put back $key: the tool it needs is missing"
+		continue
+	fi
+	if [[ "$(setting_read "$key")" != "$(setting_target "$key")" ]]; then
+		info "leaving $key: it was changed after the install"
+		continue
+	fi
+	info "putting back $key"
+	setting_write "$key" "${PREV_SETTINGS[$key]}"
+done
 
 for path in "${!PREV_FILES[@]}"; do
 	# A file whose backup was planned but never made is still the user's original: the

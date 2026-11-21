@@ -7,11 +7,14 @@
 #   dir<TAB>PATH              a directory Kiri owns entirely (the shell, the theme)
 #   backup<TAB>PATH<TAB>COPY  a file that existed before the install, moved to COPY
 #   created<TAB>PATH          a directory the install created; uninstall removes it if empty
+#   setting<TAB>KEY<TAB>STATE an app setting the install changed, and its state before
+#                             (scripts/lib/settings.sh)
 # The install writes the manifest before it changes anything, listing what it's about to do,
 # so an interrupted install can still be undone or finished.
 
-# Sets CONFIG_HOME, DATA_HOME, STATE_HOME, SHELL_DIR, SHARE_PICKER, THEME_DIR, MANIFEST,
-# INSTALL_FILES and INSTALL_PARENTS from HOME and the XDG base directory variables.
+# Sets CONFIG_HOME, DATA_HOME, STATE_HOME, SHELL_DIR, SHARE_PICKER, THEME_NAME, THEME_DIR,
+# ICON_DIR, MANIFEST, INSTALL_FILES and INSTALL_PARENTS from HOME and the XDG base directory
+# variables.
 # The variables it sets are read by the scripts that source this file, which shellcheck
 # can't see when it checks this file on its own.
 # shellcheck disable=SC2034
@@ -25,7 +28,11 @@ resolve_install_paths() {
 		die "XDG_DATA_HOME='$DATA_HOME' isn't supported: kiri-shell.service expects the shell in ~/.local/share/kiri-shell/shell"
 	SHELL_DIR="$DATA_HOME/kiri-shell/shell"
 	SHARE_PICKER="$DATA_HOME/kiri-shell/share-picker"
-	THEME_DIR="$DATA_HOME/themes/Kiri"
+	THEME_NAME=Kiri
+	# The window theme (labwc) and the GTK themes share one theme folder, as GTK and labwc
+	# both look for themes by name in ~/.local/share/themes.
+	THEME_DIR="$DATA_HOME/themes/$THEME_NAME"
+	ICON_DIR="$DATA_HOME/icons/$THEME_NAME"
 	MANIFEST="$STATE_HOME/kiri-shell/install-manifest"
 	# Every file an install has ever written. The manifest may name only these, so a damaged
 	# manifest can't make uninstall delete anything else. A file a later version stops
@@ -40,6 +47,8 @@ resolve_install_paths() {
 		"$CONFIG_HOME/systemd/user/kiri-session.target"
 		"$CONFIG_HOME/systemd/user/kiri-shell.service"
 		"$DATA_HOME/kiri-shell/share-picker"
+		"$DATA_HOME/color-schemes/$THEME_NAME.colors"
+		"$CONFIG_HOME/ghostty/themes/$THEME_NAME"
 	)
 	# Directories an install may create, deepest first so uninstall can remove them in order.
 	INSTALL_PARENTS=(
@@ -49,8 +58,12 @@ resolve_install_paths() {
 		"$CONFIG_HOME/xdg-desktop-portal"
 		"$CONFIG_HOME/xdg-desktop-portal-wlr"
 		"$CONFIG_HOME/kiri-shell"
+		"$CONFIG_HOME/ghostty/themes"
+		"$CONFIG_HOME/ghostty"
 		"$DATA_HOME/kiri-shell"
 		"$DATA_HOME/themes"
+		"$DATA_HOME/icons"
+		"$DATA_HOME/color-schemes"
 		"$STATE_HOME/kiri-shell"
 	)
 }
@@ -66,7 +79,7 @@ is_one_of() {
 }
 
 # Exits unless $2 is a path the install may write or remove as a record of kind $1:
-# a known install file, its backup copy, one of the two directories Kiri owns, or one of
+# a known install file, its backup copy, one of the three directories Kiri owns, or one of
 # the parent directories. Guards every removal against a damaged manifest.
 assert_managed_path() {
 	local kind="$1" path="$2"
@@ -75,7 +88,7 @@ assert_managed_path() {
 		die "manifest names file '$path', which Kiri doesn't install; refusing to touch it" ;;
 	copy) is_one_of "${path%.kiri-backup}" "${INSTALL_FILES[@]}" && [[ "$path" == *.kiri-backup ]] ||
 		die "manifest names backup '$path', which isn't a Kiri backup; refusing to touch it" ;;
-	dir) [[ "$path" == "$SHELL_DIR" || "$path" == "$THEME_DIR" ]] ||
+	dir) [[ "$path" == "$SHELL_DIR" || "$path" == "$THEME_DIR" || "$path" == "$ICON_DIR" ]] ||
 		die "manifest names directory '$path', which Kiri doesn't own; refusing to touch it" ;;
 	created) is_one_of "$path" "${INSTALL_PARENTS[@]}" ||
 		die "manifest names directory '$path', which Kiri doesn't create; refusing to touch it" ;;
@@ -88,13 +101,14 @@ present() {
 	[[ -e "$1" || -L "$1" ]]
 }
 
-# Reads the manifest (if any) into PREV_FILES, PREV_DIRS, PREV_CREATED and PREV_BACKUPS
-# (path -> copy), checking every path first.
+# Reads the manifest (if any) into PREV_FILES, PREV_DIRS, PREV_CREATED, PREV_BACKUPS
+# (path -> copy) and PREV_SETTINGS (key -> state before the install), checking every record
+# first. Needs settings.sh.
 # The variables it sets are read by the scripts that source this file, which shellcheck
 # can't see when it checks this file on its own.
 # shellcheck disable=SC2034
 read_manifest() {
-	declare -gA PREV_FILES=() PREV_DIRS=() PREV_CREATED=() PREV_BACKUPS=()
+	declare -gA PREV_FILES=() PREV_DIRS=() PREV_CREATED=() PREV_BACKUPS=() PREV_SETTINGS=()
 	[[ -f "$MANIFEST" ]] || return 0
 	local kind path copy
 	while IFS=$'\t' read -r kind path copy; do
@@ -116,6 +130,10 @@ read_manifest() {
 			assert_managed_path copy "$copy"
 			PREV_BACKUPS["$path"]="$copy"
 			;;
+		setting)
+			assert_setting "$path" "$copy"
+			PREV_SETTINGS["$path"]="$copy"
+			;;
 		"") ;;
 		*) die "unreadable manifest line in $MANIFEST: '$kind'" ;;
 		esac
@@ -123,9 +141,10 @@ read_manifest() {
 }
 
 # Writes a manifest from the associative arrays named by $1 (files), $2 (dirs), $3 (backups:
-# path -> copy) and $4 (created dirs), replacing the old one in a single rename.
+# path -> copy), $4 (created dirs) and $5 (settings: key -> state before), replacing the old
+# one in a single rename.
 write_manifest() {
-	local -n w_files="$1" w_dirs="$2" w_backups="$3" w_created="$4"
+	local -n w_files="$1" w_dirs="$2" w_backups="$3" w_created="$4" w_settings="$5"
 	local path
 	mkdir -p "$(dirname "$MANIFEST")"
 	{
@@ -133,6 +152,7 @@ write_manifest() {
 		for path in "${!w_dirs[@]}"; do printf 'dir\t%s\n' "$path"; done
 		for path in "${!w_backups[@]}"; do printf 'backup\t%s\t%s\n' "$path" "${w_backups[$path]}"; done
 		for path in "${!w_created[@]}"; do printf 'created\t%s\n' "$path"; done
+		for path in "${!w_settings[@]}"; do printf 'setting\t%s\t%s\n' "$path" "${w_settings[$path]}"; done
 	} | sort >"$MANIFEST.tmp"
 	mv -f "$MANIFEST.tmp" "$MANIFEST"
 }

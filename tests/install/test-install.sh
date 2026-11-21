@@ -1,16 +1,33 @@
 #!/usr/bin/env bash
 # test-install.sh: runs scripts/install and scripts/uninstall against a throwaway HOME and
-# checks what they write, back up, restore and remove. scripts/check runs it. It never sees
-# the real home: HOME points into a temporary directory, the XDG variables are unset, and
-# --no-reload keeps it away from the systemd user manager.
+# checks what they write, back up, restore and remove, the app settings included.
+# scripts/check runs it. It never sees the real home or session: every run starts from an
+# empty environment with HOME in a temporary directory, its own D-Bus (so KDE's change
+# notices reach no real app), GSettings in a key file under that HOME (never the real
+# dconf), no display, and --no-reload keeps it away from the systemd user manager. The real
+# settings files are compared before and after to prove it.
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "${tmp:?}"' EXIT
 fake_home="$tmp/home"
-mkdir -p "$fake_home"
+mkdir -p "$fake_home" "$tmp/runtime"
+chmod 700 "$tmp/runtime"
 failures=0
+
+# The real files the settings live in, read only, to check nothing here changed them.
+real_settings=(
+	"$HOME/.config/kdeglobals" "$HOME/.config/gtk-3.0/settings.ini" "$HOME/.config/gtk-4.0/settings.ini"
+	"$HOME/.config/dconf/user" "$HOME/.config/ghostty/config" "$HOME/.config/ghostty/config.ghostty"
+)
+real_state() {
+	local f
+	for f in "${real_settings[@]}"; do
+		if [[ -e "$f" ]]; then sha256sum "$f"; else echo "missing $f"; fi
+	done
+}
+real_before="$(real_state)"
 
 # Prints a failure and counts it.
 fail() {
@@ -18,20 +35,25 @@ fail() {
 	failures=$((failures + 1))
 }
 
+# Runs a command with HOME=$1, isolated as the header says.
+isolated() {
+	local home="$1"
+	shift
+	env -i PATH="$PATH" LANG=C.UTF-8 HOME="$home" XDG_RUNTIME_DIR="$tmp/runtime" XDG_CONFIG_DIRS=/etc/xdg \
+		QT_QPA_PLATFORM=offscreen GSETTINGS_BACKEND=keyfile \
+		dbus-run-session -- "$@"
+}
+
 # Runs scripts/$1 with the fake HOME and the given arguments.
 run() {
-	local script="$1"
-	shift
-	env -u XDG_CONFIG_HOME -u XDG_DATA_HOME -u XDG_STATE_HOME -u XDG_CACHE_HOME HOME="$fake_home" \
-		"$repo/scripts/$script" --no-reload "$@" >"$tmp/out.log" 2>&1
+	run_in "$fake_home" "$@"
 }
 
 # Runs scripts/$2 with HOME=$1 and the remaining arguments.
 run_in() {
 	local home="$1" script="$2"
 	shift 2
-	env -u XDG_CONFIG_HOME -u XDG_DATA_HOME -u XDG_STATE_HOME -u XDG_CACHE_HOME HOME="$home" \
-		"$repo/scripts/$script" --no-reload "$@" >"$tmp/out.log" 2>&1
+	isolated "$home" "$repo/scripts/$script" --no-reload "$@" >"$tmp/out.log" 2>&1
 }
 
 # Prints every file, symlink and directory under $1 (default: the fake HOME), with a
@@ -73,10 +95,24 @@ expected=(
 	.local/share/kiri-shell/share-picker
 	.local/share/themes/Kiri/labwc/themerc
 	.local/share/themes/Kiri/labwc/close-active.svg
+	.local/share/themes/Kiri/gtk-3.0/gtk.css
+	.local/share/themes/Kiri/gtk-4.0/gtk.css
+	.local/share/icons/Kiri/index.theme
+	.local/share/icons/Kiri/scalable/apps/utilities-terminal.svg
+	.local/share/color-schemes/Kiri.colors
+	.config/ghostty/themes/Kiri
 	.local/state/kiri-shell/install-manifest
 )
 
-# 1. A dry run changes nothing.
+# Settings files uninstall may leave behind, emptied of Kiri's values: they're the user's
+# (or would have been made by their desktop), not Kiri's. Section 11 checks their content.
+settings_left='^\./\.config/(kdeglobals|gtk-[34]\.0/|gtk-[34]\.0/settings\.ini|glib-2\.0/.*|ghostty/|ghostty/config\.ghostty) '
+settings_dirs='^\./\.config/(gtk-[34]\.0|glib-2\.0(/settings)?|ghostty)/$'
+
+
+# 1. A dry run changes nothing. (The key-file GSettings backend makes its folder even to read
+# a value, which dconf, the real backend, doesn't; it's made here first.)
+mkdir -p "$fake_home/.config/glib-2.0/settings"
 before="$(snapshot)"
 run install --allow-dirty --dry-run || fail "dry-run install exited non-zero: $(tail -n1 "$tmp/out.log")"
 [[ "$(snapshot)" == "$before" ]] || fail "dry-run install changed files"
@@ -94,6 +130,12 @@ grep -q "^QS_CONFIG_PATH=$fake_home/.local/share/kiri-shell/shell$" "$fake_home/
 	fail "environment doesn't point QS_CONFIG_PATH at the installed shell"
 grep -qx 'KIRI_APP_LAUNCHER=uwsm' "$fake_home/.config/labwc/environment" ||
 	fail "environment doesn't tell the shell to launch apps through uwsm"
+grep -qx 'QT_QPA_PLATFORMTHEME=kde' "$fake_home/.config/labwc/environment" ||
+	fail "environment doesn't give Qt apps KDE's platform theme"
+grep -qx 'XCURSOR_THEME=breeze_cursors' "$fake_home/.config/labwc/environment" ||
+	fail "environment doesn't set the pointer theme"
+grep -qx 'UnsetEnvironment=QT_QPA_PLATFORMTHEME' "$fake_home/.config/systemd/user/kiri-shell.service" ||
+	fail "the shell's unit doesn't keep KDE's platform theme out of the shell"
 for app in dolphin ghostty; do
 	grep -q "command=\"uwsm app -t service -- $app\"" "$fake_home/.config/labwc/rc.xml" ||
 		fail "installed rc.xml doesn't launch $app through uwsm"
@@ -131,7 +173,7 @@ $(snapshot "$other_home")"
 mkdir -p "$fake_home/.config/kiri-shell"
 echo '{"version": 1}' >"$fake_home/.config/kiri-shell/config.json"
 run uninstall || fail "uninstall exited non-zero: $(tail -n1 "$tmp/out.log")"
-left="$(snapshot)"
+left="$(snapshot | grep -vE "$settings_left" | grep -vE "$settings_dirs")"
 [[ "$left" == "./.config/
 ./.config/kiri-shell/
 ./.config/kiri-shell/config.json $(echo '{"version": 1}' | sha256sum | cut -c1-16)
@@ -200,6 +242,79 @@ run_in "$link_home" install --allow-dirty || fail "install over a dangling symli
 run_in "$link_home" uninstall || fail "uninstall after a dangling symlink exited non-zero"
 [[ -L "$link_home/.config/labwc/rc.xml" && "$(readlink "$link_home/.config/labwc/rc.xml")" == "$link_home/nowhere" ]] ||
 	fail "a dangling symlink wasn't restored"
+
+# 11. App settings: install sets Kiri's, keeping what was there; a second install keeps the
+# first record; uninstall puts each back, except one the user changed since; and every
+# other line in those files survives.
+if command -v plasma-apply-colorscheme >/dev/null && command -v ghostty >/dev/null; then
+	set_home="$(new_home settings)"
+	mkdir -p "$set_home/.config/kdedefaults" "$set_home/.config/gtk-3.0" "$set_home/.config/ghostty"
+	printf '[General]\nColorScheme=BreezeDark\n\n[Icons]\nTheme=breeze-dark\n' >"$set_home/.config/kdedefaults/kdeglobals"
+	printf '[KDE]\nSingleClick=false\n' >"$set_home/.config/kdeglobals"
+	printf '[Settings]\ngtk-application-prefer-dark-theme=true\ngtk-font-name=Noto Sans,  10\ngtk-theme-name=Breeze\n' \
+		>"$set_home/.config/gtk-3.0/settings.ini"
+	printf 'theme = Catppuccin Mocha\nfont-size = 12\n' >"$set_home/.config/ghostty/config"
+	isolated "$set_home" gsettings set org.gnome.desktop.interface gtk-theme Breeze
+	# Reads key $3 of group $2 in file $1 (relative to the settings HOME), or "<none>".
+	conf() {
+		kreadconfig6 --file "$set_home/$1" --group "$2" --key "$3" --default "<none>"
+	}
+	gs() {
+		isolated "$set_home" gsettings get org.gnome.desktop.interface "$1"
+	}
+	popup_rgb="$(python3 -B -c 'import sys; h=sys.argv[1].lstrip("#"); print(",".join(str(int(h[i:i+2],16)) for i in (0,2,4)))' \
+		"$(sed -nE 's/.*property color popup: "(#[0-9A-Fa-f]{6})".*/\1/p' "$repo/src/theme/Tokens.qml")")"
+	dark_view="$(kreadconfig6 --file /usr/share/color-schemes/BreezeDark.colors --group Colors:View --key BackgroundNormal)"
+
+	run_in "$set_home" install --allow-dirty || fail "settings install exited non-zero: $(tail -n1 "$tmp/out.log")"
+	[[ "$(conf .config/kdeglobals General ColorScheme)" == Kiri ]] || fail "install didn't set the KDE colour scheme"
+	[[ "$(conf .config/kdeglobals Colors:View BackgroundNormal)" == "$popup_rgb" ]] ||
+		fail "install didn't apply Kiri's colours: $(conf .config/kdeglobals Colors:View BackgroundNormal)"
+	[[ "$(conf .config/kdeglobals Icons Theme)" == Kiri ]] || fail "install didn't set the KDE icon theme"
+	[[ "$(conf .config/kdeglobals KDE SingleClick)" == false ]] || fail "install lost another kdeglobals setting"
+	[[ "$(conf .config/gtk-3.0/settings.ini Settings gtk-theme-name)" == Kiri ]] || fail "install didn't set the GTK 3 theme"
+	[[ "$(conf .config/gtk-3.0/settings.ini Settings gtk-application-prefer-dark-theme)" == false ]] ||
+		fail "install didn't turn off GTK's dark preference"
+	[[ "$(conf .config/gtk-3.0/settings.ini Settings gtk-font-name)" == "Noto Sans,  10" ]] || fail "install lost the GTK font"
+	[[ "$(conf .config/gtk-4.0/settings.ini Settings gtk-icon-theme-name)" == Kiri ]] || fail "install didn't set the GTK 4 icons"
+	[[ "$(gs gtk-theme)" == "'Kiri'" ]] || fail "install didn't set GSettings' GTK theme: $(gs gtk-theme)"
+	[[ "$(gs color-scheme)" == "'prefer-light'" ]] || fail "install didn't set libadwaita's light scheme"
+	[[ "$(cat "$set_home/.config/ghostty/config")" == $'theme = Kiri\nfont-size = 12' ]] ||
+		fail "install didn't set Ghostty's theme alone: $(cat "$set_home/.config/ghostty/config")"
+	grep -qx $'setting\tghostty.theme\t=Catppuccin Mocha' "$set_home/.local/state/kiri-shell/install-manifest" ||
+		fail "the manifest doesn't remember Ghostty's theme"
+	grep -qx $'setting\tkde.colorScheme\t-BreezeDark' "$set_home/.local/state/kiri-shell/install-manifest" ||
+		fail "the manifest doesn't remember the colour scheme came from Plasma's defaults"
+
+	run_in "$set_home" install --allow-dirty || fail "second settings install exited non-zero"
+	grep -qx $'setting\tgtk3.theme\t=Breeze' "$set_home/.local/state/kiri-shell/install-manifest" ||
+		fail "a second install forgot the GTK theme from before the first"
+
+	# The user picks another terminal theme after the install: uninstall leaves it.
+	sed -i 's/^theme = Kiri$/theme = Nord/' "$set_home/.config/ghostty/config"
+	run_in "$set_home" uninstall || fail "settings uninstall exited non-zero: $(tail -n1 "$tmp/out.log")"
+	[[ "$(conf .config/kdeglobals General ColorScheme)" == "<none>" ]] ||
+		fail "uninstall didn't hand the colour scheme back to Plasma's defaults"
+	[[ "$(conf .config/kdeglobals Colors:View BackgroundNormal)" == "$dark_view" ]] ||
+		fail "uninstall didn't put Breeze Dark's colours back"
+	[[ "$(conf .config/kdeglobals Icons Theme)" == "<none>" ]] || fail "uninstall didn't hand the icon theme back"
+	[[ "$(conf .config/kdeglobals KDE SingleClick)" == false ]] || fail "uninstall lost another kdeglobals setting"
+	[[ "$(conf .config/gtk-3.0/settings.ini Settings gtk-theme-name)" == Breeze ]] || fail "uninstall didn't put the GTK theme back"
+	[[ "$(conf .config/gtk-3.0/settings.ini Settings gtk-application-prefer-dark-theme)" == true ]] ||
+		fail "uninstall didn't put GTK's dark preference back"
+	[[ "$(conf .config/gtk-4.0/settings.ini Settings gtk-theme-name)" == "<none>" ]] ||
+		fail "uninstall left a GTK 4 theme that wasn't there before"
+	[[ "$(gs gtk-theme)" == "'Breeze'" ]] || fail "uninstall didn't put GSettings' GTK theme back: $(gs gtk-theme)"
+	[[ "$(cat "$set_home/.config/ghostty/config")" == $'theme = Nord\nfont-size = 12' ]] ||
+		fail "uninstall changed a theme the user picked after the install"
+	[[ ! -e "$set_home/.local/share/icons/Kiri" && ! -e "$set_home/.local/share/color-schemes/Kiri.colors" ]] ||
+		fail "uninstall left the icon theme or colour scheme"
+else
+	echo "test-install: SKIPPED: app settings, plasma-apply-colorscheme or ghostty is not installed" >&2
+fi
+
+# Nothing above touched the real settings.
+[[ "$(real_state)" == "$real_before" ]] || fail "the real settings files changed during the test"
 
 if ((failures > 0)); then
 	echo "test-install: $failures failure(s)" >&2

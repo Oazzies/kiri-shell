@@ -1,0 +1,200 @@
+# shellcheck shell=bash
+# settings.sh: the app appearance settings scripts/install changes so apps look like Kiri in
+# every session, Plasma included (the owner's choice for Phase 7), and how each is read,
+# written and put back. Source it after common.sh and install.sh, and define act() first
+# (it runs a command, or prints it in a dry run).
+#
+# A setting's state is "=VALUE" (set to VALUE) or "-VALUE" (not set in the user's own file;
+# VALUE is what applied instead, from Plasma's global theme defaults or KDE's own, or "").
+# The manifest keeps each setting's state from before the first install as
+# "setting<TAB>KEY<TAB>STATE". Uninstall puts it back, unless the user has changed the
+# setting since, in which case their newer choice stays.
+
+# KDE's own defaults when neither the user nor the Plasma global theme names one.
+readonly KDE_DEFAULT_COLOR_SCHEME=BreezeLight
+readonly KDE_DEFAULT_ICON_THEME=breeze
+# What kreadconfig6 prints for a key the file doesn't have.
+readonly ABSENT="@kiri-absent@"
+# The GSettings schema GTK apps read their theme from (through xdg-desktop-portal-gtk in
+# Kiri, directly elsewhere).
+readonly GNOME_SCHEMA=org.gnome.desktop.interface
+readonly PLASMA_CHANGEICONS=/usr/lib/plasma-changeicons
+
+# Every setting, in the order install applies them (uninstall goes in reverse). Kiri's theme
+# name is THEME_NAME (install.sh).
+SETTING_KEYS=(
+	kde.colorScheme kde.iconTheme
+	gtk3.theme gtk3.iconTheme gtk3.preferDark
+	gtk4.theme gtk4.iconTheme gtk4.preferDark
+	gnome.gtkTheme gnome.iconTheme gnome.colorScheme gnome.accentColor
+	ghostty.theme
+)
+
+# Prints the state Kiri sets for setting $1. GNOME values are GVariant text, as gsettings
+# prints them. libadwaita apps ignore GTK themes, so they get Kiri's light scheme and the
+# closest accent libadwaita offers to Kiri's ink (slate).
+setting_target() {
+	case "$1" in
+	kde.colorScheme | kde.iconTheme | gtk3.theme | gtk3.iconTheme | gtk4.theme | gtk4.iconTheme | ghostty.theme)
+		printf '=%s\n' "$THEME_NAME" ;;
+	gtk3.preferDark | gtk4.preferDark) printf '=false\n' ;;
+	gnome.gtkTheme | gnome.iconTheme) printf "='%s'\n" "$THEME_NAME" ;;
+	gnome.colorScheme) printf "='prefer-light'\n" ;;
+	gnome.accentColor) printf "='slate'\n" ;;
+	*) die "unknown setting '$1'" ;;
+	esac
+}
+
+# Returns 0 if $1 is a setting Kiri manages.
+is_setting() {
+	is_one_of "$1" "${SETTING_KEYS[@]}"
+}
+
+# Exits unless $2 is a state the manifest may hold for setting $1: a known key and a value
+# with no tab or newline.
+assert_setting() {
+	is_setting "$1" || die "manifest names setting '$1', which Kiri doesn't change; refusing to touch it"
+	[[ "$2" =~ ^[=-][^$'\t\n']*$ ]] || die "manifest holds an unreadable state for setting '$1'"
+}
+
+# Prints the file, group and key behind an ini-style setting $1.
+ini_location() {
+	case "$1" in
+	gtk3.theme) printf '%s\n' "$CONFIG_HOME/gtk-3.0/settings.ini" Settings gtk-theme-name ;;
+	gtk3.iconTheme) printf '%s\n' "$CONFIG_HOME/gtk-3.0/settings.ini" Settings gtk-icon-theme-name ;;
+	gtk3.preferDark) printf '%s\n' "$CONFIG_HOME/gtk-3.0/settings.ini" Settings gtk-application-prefer-dark-theme ;;
+	gtk4.theme) printf '%s\n' "$CONFIG_HOME/gtk-4.0/settings.ini" Settings gtk-theme-name ;;
+	gtk4.iconTheme) printf '%s\n' "$CONFIG_HOME/gtk-4.0/settings.ini" Settings gtk-icon-theme-name ;;
+	gtk4.preferDark) printf '%s\n' "$CONFIG_HOME/gtk-4.0/settings.ini" Settings gtk-application-prefer-dark-theme ;;
+	kde.colorScheme) printf '%s\n' "$CONFIG_HOME/kdeglobals" General ColorScheme ;;
+	kde.iconTheme) printf '%s\n' "$CONFIG_HOME/kdeglobals" Icons Theme ;;
+	esac
+}
+
+# Prints the GSettings key behind setting $1.
+gnome_key() {
+	case "$1" in
+	gnome.gtkTheme) echo gtk-theme ;;
+	gnome.iconTheme) echo icon-theme ;;
+	gnome.colorScheme) echo color-scheme ;;
+	gnome.accentColor) echo accent-color ;;
+	esac
+}
+
+# Prints the Ghostty config file that sets the theme: the first of Ghostty's two default
+# files with a theme line, else config.ghostty (Ghostty's default name).
+ghostty_file() {
+	local f
+	for f in "$CONFIG_HOME/ghostty/config" "$CONFIG_HOME/ghostty/config.ghostty"; do
+		if [[ -f "$f" ]] && grep -qE '^[[:space:]]*theme[[:space:]]*=' "$f"; then
+			printf '%s\n' "$f"
+			return
+		fi
+	done
+	printf '%s\n' "$CONFIG_HOME/ghostty/config.ghostty"
+}
+
+# Returns 0 if the tools setting $1 needs are installed (and, for GNOME, the key exists).
+setting_available() {
+	case "$1" in
+	kde.colorScheme) command -v plasma-apply-colorscheme >/dev/null && command -v kreadconfig6 >/dev/null ;;
+	kde.iconTheme) [[ -x "$PLASMA_CHANGEICONS" ]] && command -v kreadconfig6 >/dev/null ;;
+	gtk*) command -v kreadconfig6 >/dev/null && command -v kwriteconfig6 >/dev/null ;;
+	gnome.*) command -v gsettings >/dev/null && gsettings range "$GNOME_SCHEMA" "$(gnome_key "$1")" >/dev/null 2>&1 ;;
+	ghostty.theme) command -v ghostty >/dev/null ;;
+	*) return 1 ;;
+	esac
+}
+
+# Prints setting $1's current state.
+setting_read() {
+	local key="$1" file group name value default
+	case "$key" in
+	kde.* | gtk*)
+		{ read -r file && read -r group && read -r name; } < <(ini_location "$key")
+		value="$(kreadconfig6 --file "$file" --group "$group" --key "$name" --default "$ABSENT")"
+		if [[ "$value" != "$ABSENT" ]]; then
+			printf '=%s\n' "$value"
+			return
+		fi
+		value=""
+		if [[ "$key" == kde.* ]]; then
+			# What applies instead: Plasma's global theme defaults (~/.config/kdedefaults, which
+			# Plasma adds to XDG_CONFIG_DIRS in its own session), else KDE's own.
+			value="$(XDG_CONFIG_DIRS="$CONFIG_HOME/kdedefaults:${XDG_CONFIG_DIRS:-/etc/xdg}" \
+				kreadconfig6 --file kdeglobals --group "$group" --key "$name")"
+			default="$KDE_DEFAULT_COLOR_SCHEME"
+			[[ "$key" == kde.iconTheme ]] && default="$KDE_DEFAULT_ICON_THEME"
+			value="${value:-$default}"
+		fi
+		printf -- '-%s\n' "$value"
+		;;
+	gnome.*) printf '=%s\n' "$(gsettings get "$GNOME_SCHEMA" "$(gnome_key "$key")")" ;;
+	ghostty.theme)
+		file="$(ghostty_file)"
+		value="$( [[ -f "$file" ]] && sed -nE 's/^[[:space:]]*theme[[:space:]]*=[[:space:]]*(.*[^[:space:]])?[[:space:]]*$/\1/p' "$file" | tail -n1)"
+		if [[ -f "$file" ]] && grep -qE '^[[:space:]]*theme[[:space:]]*=' "$file"; then
+			printf '=%s\n' "$value"
+		else
+			printf -- '-\n'
+		fi
+		;;
+	*) die "unknown setting '$key'" ;;
+	esac
+}
+
+# Sets setting $1 to state $2. A "-" state removes the user's own value; for the KDE
+# settings it first applies the value that will show through again, because Plasma's tools
+# won't apply a scheme they think is already current.
+setting_write() {
+	local key="$1" state="$2" value="${2:1}" file group name
+	case "$key" in
+	kde.colorScheme)
+		act plasma-apply-colorscheme "$value"
+		[[ "$state" == -* ]] && act kwriteconfig6 --file "$CONFIG_HOME/kdeglobals" --group General --key ColorScheme --delete
+		;;
+	kde.iconTheme)
+		act "$PLASMA_CHANGEICONS" "$value"
+		[[ "$state" == -* ]] && act kwriteconfig6 --file "$CONFIG_HOME/kdeglobals" --group Icons --key Theme --delete
+		;;
+	gtk*)
+		{ read -r file && read -r group && read -r name; } < <(ini_location "$key")
+		if [[ "$state" == =* ]]; then
+			act mkdir -p "$(dirname "$file")"
+			act kwriteconfig6 --file "$file" --group "$group" --key "$name" "$value"
+		else
+			act kwriteconfig6 --file "$file" --group "$group" --key "$name" --delete
+		fi
+		;;
+	gnome.*) act gsettings set "$GNOME_SCHEMA" "$(gnome_key "$key")" "$value" ;;
+	ghostty.theme) ghostty_write "$state" ;;
+	*) die "unknown setting '$key'" ;;
+	esac
+	# act's output in a dry run already says what would happen.
+	return 0
+}
+
+# Sets Ghostty's theme line to state $1: replaces the last theme line (or adds one), or for
+# "-" removes theme lines. Every other line of the user's config stays as it is.
+ghostty_write() {
+	local state="$1" file
+	file="$(ghostty_file)"
+	if "${dry_run:-false}"; then
+		printf 'would: set the theme line in %s to "%s"\n' "$file" "$state"
+		return
+	fi
+	mkdir -p "$(dirname "$file")"
+	[[ -f "$file" ]] || : >"$file"
+	STATE="$state" awk '
+		BEGIN { state = ENVIRON["STATE"]; value = substr(state, 2) }
+		{ lines[NR] = $0; if ($0 ~ /^[[:space:]]*theme[[:space:]]*=/) last = NR }
+		END {
+			for (i = 1; i <= NR; i++) {
+				if (i == last && substr(state, 1, 1) == "=") print "theme = " value
+				else if (!(lines[i] ~ /^[[:space:]]*theme[[:space:]]*=/ && substr(state, 1, 1) == "-")) print lines[i]
+			}
+			if (!last && substr(state, 1, 1) == "=") print "theme = " value
+		}' "$file" >"$file.kiri-tmp"
+	cat "$file.kiri-tmp" >"$file"
+	rm -f "$file.kiri-tmp"
+}
