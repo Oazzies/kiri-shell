@@ -12,6 +12,9 @@ format's own (design/Window.dc.html, the Files window, is the reference):
   OUT/data/themes/Kiri/gtk-4.0/gtk.css   GTK 4 theme on top of adw-gtk3 (apps without
                                          libadwaita; libadwaita apps ignore themes)
   OUT/config/ghostty/themes/Kiri         Ghostty theme from design/Terminal.dc.html
+  OUT/session/environment                lines for labwc's environment file in the
+                                         installed session: the cursor, and Qt's platform
+                                         theme
 
 OUT is created, or replaced if an earlier run made it. Standard library only. The functions
 are imported by tests/themes/test_gen_themes.py.
@@ -348,6 +351,20 @@ def ghostty_theme(tokens):
     return "\n".join(lines) + "\n"
 
 
+def session_environment(tokens):
+    """Returns the lines scripts/install adds to labwc's environment file: the pointer (labwc
+    and apps read XCURSOR_*), and plasma-integration as Qt's platform theme, so Qt and KDE
+    apps read the KDE colour scheme, icon theme and fonts outside Plasma too."""
+    return "\n".join([
+        "# Qt and KDE apps read the Kiri colour scheme, icons and fonts from kdeglobals",
+        "# (plasma-integration); the shell's own unit unsets it.",
+        "QT_QPA_PLATFORMTHEME=kde",
+        "# The pointer, as in Plasma.",
+        f"XCURSOR_THEME={token(tokens, 'cursorTheme')}",
+        f"XCURSOR_SIZE={token(tokens, 'cursorSize')}",
+    ]) + "\n"
+
+
 def render(out, tokens, icons):
     """Writes every theme file under `out`, which must already exist and be empty."""
     data = out / "data"
@@ -369,6 +386,7 @@ def render(out, tokens, icons):
     for version in ("3", "4"):
         write(data / "themes" / THEME_NAME / f"gtk-{version}.0" / "gtk.css", gtk_css(tokens, version))
     write(out / "config" / "ghostty" / "themes" / THEME_NAME, ghostty_theme(tokens))
+    write(out / "session" / "environment", session_environment(tokens))
 
 
 def write(path, text):

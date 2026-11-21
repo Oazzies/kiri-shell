@@ -722,6 +722,14 @@ Singleton {
     /// Movement easing, cubic-bezier(.4, 0, .2, 1).
     readonly property list<real> easeMove: [0.4, 0, 0.2, 1, 1, 1]
 
+    // App themes (scripts/gen-themes). The cursor isn't in the design: Kiri keeps Breeze's,
+    // the one Plasma uses, so the pointer looks the same in both sessions.
+
+    /// The mouse pointer theme in the Kiri session. Not in the design.
+    readonly property string cursorTheme: "breeze_cursors"
+    /// The mouse pointer size, in pixels. Not in the design.
+    readonly property int cursorSize: 24
+
     // Terminal colour scheme (design/Terminal.dc.html), used to generate app themes in Phase 7.
 
     /// Terminal background.

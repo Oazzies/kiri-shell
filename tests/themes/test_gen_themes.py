@@ -175,6 +175,14 @@ class Ghostty(unittest.TestCase):
             gen.ghostty_theme(tokens)
 
 
+class Session(unittest.TestCase):
+    def test_environment(self):
+        lines = gen.session_environment(real_tokens()).splitlines()
+        self.assertIn("QT_QPA_PLATFORMTHEME=kde", lines)
+        self.assertIn("XCURSOR_THEME=breeze_cursors", lines)
+        self.assertIn("XCURSOR_SIZE=24", lines)
+
+
 class Render(unittest.TestCase):
     def test_refuses_a_folder_it_did_not_make(self):
         with tempfile.TemporaryDirectory() as d:
