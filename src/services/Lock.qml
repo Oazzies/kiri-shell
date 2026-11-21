@@ -15,8 +15,8 @@ import qs.theme
 // file remembers "locked" and the boot it happened in, and a shell that starts in the same
 // boot while it says so locks again at once (systemd restarts the shell when it fails); a
 // fresh boot doesn't. The password is never logged or kept: it goes straight to PAM and is
-// dropped. Test sessions (KIRI_DEV_TEST=1) may name another PAM folder and service
-// (KIRI_PAM_DIR, KIRI_PAM_SERVICE), so tests never need the user's password.
+// dropped. Test sessions (KIRI_DEV_TEST=1, never the installed one) may name another PAM
+// folder and service (KIRI_PAM_DIR, KIRI_PAM_SERVICE), so tests never need the user's password.
 Singleton {
     id: root
 
@@ -47,14 +47,15 @@ Singleton {
     /// Internal: whether the boot ID has been read, or failed to be.
     property bool bootRead: false
     /// Internal: true in a test session, where the PAM folder and service may be overridden.
-    readonly property bool testSession: Quickshell.env("KIRI_DEV_TEST") === "1"
+    readonly property bool testSession: Quickshell.env("KIRI_DEV_TEST") === "1" && !Session.realSession
 
-    /// Locks the screen. Popups close first.
+    /// Locks the screen. Popups close and an armed Restart or Shut down lets go first.
     function lock(): void {
         if (root.wanted)
             return;
         console.info(Log.lock, "locking");
         Popups.close();
+        Session.disarm();
         root.problemText = "";
         root.wanted = true;
         ShellState.setLocked(true, root.bootId);
@@ -123,23 +124,24 @@ Singleton {
         Notifications.post(qsTr("Couldn't lock the screen"), qsTr("Another program may be holding the lock."), "alerts");
     }
 
-    // Suspends, once.
+    /// Internal: suspends, once.
     function suspendNow(): void {
         root.sleepWhenSecure = false;
         Session.suspend();
     }
 
-    // Unlocks after a right password.
+    /// Internal: unlocks after a right password.
     function finishUnlock(): void {
         console.info(Log.lock, "unlocked");
         root.wanted = false;
         root.secureNow = false;
+        root.sleepWhenSecure = false;
         root.problemText = "";
         ShellState.setLocked(false, "");
     }
 
-    // Locks again if the state file says the screen was locked in this boot when the shell
-    // stopped. A file without a boot, or a boot that can't be read, locks again.
+    /// Internal: locks again if the state file says the screen was locked in this boot when
+    /// the shell stopped. A file without a boot, or a boot that can't be read, locks again.
     function relockIfNeeded(): void {
         if (!ShellState.loaded || !root.bootRead || !ShellState.locked || root.wanted)
             return;

@@ -51,7 +51,6 @@ WlSessionLockSurface {
                 font.pixelSize: Tokens.fontSizeLockUser
                 font.weight: Tokens.fontWeightDisplay
                 font.letterSpacing: Tokens.fontSizeLockUser * Tokens.trackingDisplay
-                lineHeight: 1
             }
 
             PasswordRow {

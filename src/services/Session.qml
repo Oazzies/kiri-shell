@@ -14,9 +14,9 @@ import qs.theme
 // in labwc's environment; uwsm (the tool that runs labwc as a systemd user session) ends it
 // with `uwsm stop`. Anywhere else is a development session inside the owner's desktop:
 // Log out quits the shell and ends only its own labwc (`labwc --exit`, which signals
-// $LABWC_PID, the labwc that started the shell), and Restart and Power off are unavailable, so
-// testing never restarts or powers off the machine. Locking arrives with the lock screen in Phase 6. A command that fails says so in a
-// toast.
+// $LABWC_PID, the labwc that started the shell), and Restart, Power off and Sleep are
+// unavailable, so testing never restarts, powers off or suspends the machine. A command that
+// fails says so in a toast.
 Singleton {
     id: root
 
