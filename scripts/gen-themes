@@ -65,14 +65,17 @@ ICON_FILES = {
     "downloads": ("places", ["folder-download", "folder-downloads"]),
     "pictures": ("places", ["folder-pictures", "folder-images"]),
     "trash": ("places", ["user-trash", "user-trash-full"]),
-    "textFile": ("mimetypes", ["text-x-generic", "text-plain"]),
-    "image": ("mimetypes", ["image-x-generic"]),
-    "archive": ("mimetypes", ["package-x-generic", "application-x-archive"]),
+    # Only the exact type: GTK tries every name of a lookup (text-x-python, then the generic
+    # text-x-generic) in one theme before its parent, so a generic name here would replace
+    # Breeze's icon for every kind of text file. The image and archive icons have no exact
+    # type of their own, so they aren't used.
+    "textFile": ("mimetypes", ["text-plain"]),
 }
 
-# The design's sizes for app icons: "48 dock and launcher, 32 file grid, 24 menus. At 22 px
-# and below use the tray set instead" (design/Icons.dc.html). Below MinSize, Breeze's own
-# small icons are used.
+# The design's sizes for app icons: "48 dock and launcher, 32 file grid, 24 menus" (design/
+# Icons.dc.html). Lookups at 16 and 22 px still get these drawings scaled down, because a
+# theme's closest size wins over its parent's exact one; the design's tray set has no
+# drawings for these names.
 ICON_SIZE = 48
 ICON_MIN_SIZE = 24
 ICON_MAX_SIZE = 512
@@ -334,8 +337,9 @@ def gtk_css(tokens, version):
 
 
 def ghostty_theme(tokens):
-    """Returns the Ghostty theme: design/Terminal.dc.html's colours, and JetBrains Mono (the
-    design's terminal font). The user's own config still wins over anything set here."""
+    """Returns the Ghostty theme: design/Terminal.dc.html's colours. The design's terminal
+    font, JetBrains Mono, is already Ghostty's own default, and a font set here would come
+    before the user's own choice, so the theme leaves fonts alone."""
     t = partial(token, tokens)
     normal, bright = t("terminalNormal"), t("terminalBright")
     if len(normal) != len(ANSI) or len(bright) != len(ANSI):
@@ -349,7 +353,6 @@ def ghostty_theme(tokens):
         f"cursor-text = {t('terminalBackground')}",
         f"selection-background = {t('terminalSelection')}",
         f"selection-foreground = {t('terminalForeground')}",
-        f"font-family = {t('fontMono')}",
     ]
     return "\n".join(lines) + "\n"
 

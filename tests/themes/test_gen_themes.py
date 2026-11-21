@@ -75,6 +75,8 @@ class Icons(unittest.TestCase):
     def test_no_name_that_settings_pages_fall_back_to(self):
         names = [n for _, ns in gen.ICON_FILES.values() for n in ns]
         self.assertNotIn("preferences-system", names)
+        for generic in ["text-x-generic", "image-x-generic", "package-x-generic"]:
+            self.assertNotIn(generic, names)
 
     def test_knockout(self):
         svg = gen.icon_svg('<circle cx="20" cy="20" r="18" fill="@fg@"/><path d="M1 1h2" stroke="@cut@"/>',
@@ -164,14 +166,14 @@ class Gtk(unittest.TestCase):
 
 
 class Ghostty(unittest.TestCase):
-    def test_palette_and_font(self):
+    def test_palette(self):
         tokens = real_tokens()
         lines = gen.ghostty_theme(tokens).splitlines()
         self.assertIn(f"palette = 0={tokens['terminalNormal'][0]}", lines)
         self.assertIn(f"palette = 15={tokens['terminalBright'][7]}", lines)
         self.assertIn(f"background = {tokens['terminalBackground']}", lines)
         self.assertIn(f"selection-background = {tokens['terminalSelection']}", lines)
-        self.assertIn("font-family = JetBrains Mono", lines)
+        self.assertFalse(any(line.startswith("font-") for line in lines))
 
     def test_short_palette_fails(self):
         tokens = dict(real_tokens(), terminalBright=["#000000"])
