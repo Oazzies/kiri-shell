@@ -470,6 +470,10 @@ Singleton {
     /// The battery chip's icon width (its height is lockChipIconSize).
     readonly property int lockBatteryIconWidth: 20
 
+    /// How long the lock may wait for labwc to confirm it shows on every screen before the
+    /// shell takes it as refused (another locker holds the lock). Not in the design.
+    readonly property int lockConfirmTimeout: 10000
+
     // Idle dimming. Not in the design: the screens dim under a `clockBlack` veil before the
     // lock, fading in over durationSlow; any input removes it at once.
 

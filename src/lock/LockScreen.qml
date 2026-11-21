@@ -12,9 +12,17 @@ import qs.services
 // A reload (the shell's files changing) makes every object again, the lock service too,
 // which starts unlocked. WlSessionLock hands its lock to its new self, but unlocks if the new
 // one doesn't say locked at that moment (Quickshell 0.3.2), so "locked" is kept across the
-// reload in PersistentProperties, declared first so it's restored first.
+// reload in PersistentProperties, declared first so it's restored first. If labwc refuses
+// the lock (another locker holds it) or ends it without an unlock, the lock service is told,
+// so the shell never believes a screen is locked that isn't.
 Scope {
     id: root
+
+    // Reports a lock the lock service wants but labwc doesn't hold.
+    function checkHeld(): void {
+        if (Lock.locked && !lock.locked)
+            Lock.reportLost();
+    }
 
     PersistentProperties {
         id: memory
@@ -34,6 +42,9 @@ Scope {
     Connections {
         function onLockedChanged() {
             memory.locked = Lock.locked;
+            // After the session lock has had its turn to act on the change.
+            if (Lock.locked)
+                Qt.callLater(root.checkHeld);
         }
 
         target: Lock
@@ -45,6 +56,7 @@ Scope {
         reloadableId: "kiriSessionLock"
         locked: Lock.locked || memory.locked
         onSecureChanged: Lock.reportSecure(lock.secure)
+        onLockedChanged: root.checkHeld()
 
         LockSurface {}
     }

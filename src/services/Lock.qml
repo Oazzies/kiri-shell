@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pam
+import qs.theme
 
 // Lock: the lock screen's state (lock/LockScreen.qml draws it). Locking goes through the
 // ext-session-lock protocol: once the shell asks labwc to lock, labwc shows nothing but the
@@ -94,6 +95,20 @@ Singleton {
             root.suspendNow();
     }
 
+    /// Called when labwc refused or ended the lock without an unlock (such as another locker
+    /// holding it), as the lock screen sees it, or when labwc never confirms the lock: the
+    /// screen isn't locked, so the state says so too.
+    function reportLost(): void {
+        if (!root.wanted)
+            return;
+        console.error(Log.lock, "labwc refused or ended the lock; the screen is not locked");
+        root.wanted = false;
+        root.secureNow = false;
+        root.sleepWhenSecure = false;
+        ShellState.setLocked(false, "");
+        Notifications.post(qsTr("Couldn't lock the screen"), qsTr("Another program may be holding the lock."), "alerts");
+    }
+
     // Suspends, once.
     function suspendNow(): void {
         root.sleepWhenSecure = false;
@@ -129,6 +144,15 @@ Singleton {
         }
 
         target: ShellState
+    }
+
+    // labwc doesn't answer a lock it won't grant while another locker holds one (labwc
+    // 0.20.3, seen headless): no refusal arrives, only no confirmation. Runs only while a
+    // lock waits for it.
+    Timer {
+        interval: Tokens.lockConfirmTimeout
+        running: root.wanted && !root.secureNow
+        onTriggered: root.reportLost()
     }
 
     FileView {
