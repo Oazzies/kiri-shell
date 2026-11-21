@@ -149,11 +149,11 @@
       <action name="Execute" command="@appLaunch@dolphin" />
     </keybind>
     <!--
-      Super+Return: a terminal, as labwc's default does, but restated here so it gets the same
-      uwsm treatment in the installed session.
+      Super+Return: Ghostty, the terminal Kiri themes (chosen with the owner). labwc's default
+      picks the first terminal it finds, which would be Alacritty.
     -->
     <keybind key="W-Return">
-      <action name="Execute" command="@appLaunch@lab-sensible-terminal" />
+      <action name="Execute" command="@appLaunch@ghostty" />
     </keybind>
     <!--
       Volume keys: wpctl (WirePlumber's command-line tool) changes the default output

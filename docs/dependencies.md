@@ -62,7 +62,7 @@ version. Breakage would show up in `scripts/check`, the smoke test or the real-s
 | python | 3.14.10-3 | `scripts/lib/png.py` and JSON parsing in `scripts/test-ui` (standard library only) |
 | kate | 26.08.3-1.1 | Kate and KWrite: the dock's Code and Notes defaults, and the apps `scripts/test-ui` drives |
 | wlr-randr | 0.5.0-1.1 | Optional: the hot-plug and output size checks in `scripts/test-ui` |
-| alacritty | 0.17.0-1.2 | Super+Return, through labwc's `lab-sensible-terminal`. It picks the first terminal it finds. |
+| ghostty | 1.4.0-2.1 | The terminal (chosen with the owner, Phase 7): Super+Return, the dock's Terminal pin and "Update now" |
 
 ## Used but not pinned (Phase 4b)
 

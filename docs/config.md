@@ -35,7 +35,7 @@ User settings live in `$XDG_CONFIG_HOME/kiri-shell/config.json`, which by defaul
     "temperature": 4000
   },
   "updates": {
-    "command": ["alacritty", "-e", "arch-update"],
+    "command": ["ghostty", "-e", "arch-update"],
     "interval": 2
   },
   "clipboard": {
@@ -56,7 +56,7 @@ User settings live in `$XDG_CONFIG_HOME/kiri-shell/config.json`, which by defaul
       { "app": "org.pulseaudio.pavucontrol", "icon": "mixer" },
       { "app": "steam", "icon": "games" },
       { "app": "org.kde.dolphin", "icon": "files" },
-      { "app": "Alacritty", "icon": "terminal" },
+      { "app": "com.mitchellh.ghostty", "icon": "terminal" },
       { "app": "org.kde.kwrite", "icon": "notes" },
       { "app": "firefox", "icon": "browser" },
       { "app": "org.kde.kate", "icon": "code" },
@@ -75,7 +75,7 @@ User settings live in `$XDG_CONFIG_HOME/kiri-shell/config.json`, which by defaul
 | `nightLight.from` | `"HH:MM"`, 24-hour | `"20:00"` | When the night light starts turning warm. It eases in over about an hour. |
 | `nightLight.to` | `"HH:MM"`, 24-hour | `"07:00"` | When it eases back to daylight colour. Must differ from `from`; if they're the same, both defaults are used. |
 | `nightLight.temperature` | whole number, 1000–6000 | `4000` | How warm the night colour is, in kelvin: lower is warmer. Daylight is 6500. |
-| `updates.command` | list of words, the program first | `["alacritty", "-e", "arch-update"]` | What the updates card's "Update now" runs: a terminal with an interactive updater, so the password prompt stays in the terminal. The shell never runs `sudo` itself. A list rather than one string, so no quoting is needed. |
+| `updates.command` | list of words, the program first | `["ghostty", "-e", "arch-update"]` | What the updates card's "Update now" runs: a terminal with an interactive updater, so the password prompt stays in the terminal. The shell never runs `sudo` itself. A list rather than one string, so no quoting is needed. |
 | `clipboard.maxItems` | whole number, 10–750 | `100` | How many entries the clipboard history keeps, newest first. It's stored by cliphist in `~/.cache/cliphist/db`, unencrypted, and survives logging out. Entries a password manager marks as sensitive are never stored. "Clear all" in the clipboard popup empties it. |
 | `idle.dimAfter` | whole number of seconds, 0–86400 | `300` | How long without input before the screens dim. Any input brightens them again. `0` never dims. |
 | `idle.lockAfter` | whole number of seconds, 0–86400 | `600` | How long without input before the screen locks. `0` never locks on idle. None of the idle steps run while a media player plays, a window is fullscreen or an app asks not to idle. |

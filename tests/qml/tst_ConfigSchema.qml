@@ -368,7 +368,7 @@ TestCase {
 
     function test_updatesDefaults() {
         compare(Schema.defaults().updates, {
-            "command": ["alacritty", "-e", "arch-update"],
+            "command": ["ghostty", "-e", "arch-update"],
             "interval": 2
         });
     }

@@ -35,7 +35,7 @@ const SCHEMA = {
     },
     "updates.command": {
         "type": "command",
-        "fallback": ["alacritty", "-e", "arch-update"]
+        "fallback": ["ghostty", "-e", "arch-update"]
     },
     "updates.interval": {
         "type": "updateHours",
@@ -63,7 +63,7 @@ const SCHEMA = {
     },
     "dock.pinned": {
         "type": "pinnedApps",
-        "fallback": [pin("systemsettings", "settings"), pin("org.kde.plasma-systemmonitor", "monitor"), pin("org.pulseaudio.pavucontrol", "mixer"), pin("steam", "games"), pin("org.kde.dolphin", "files"), pin("Alacritty", "terminal"), pin("org.kde.kwrite", "notes"), pin("firefox", "browser"), pin("org.kde.kate", "code"), pin("youtube-music-desktop-app", "music"), pin("org.kde.spectacle", "screenshot")]
+        "fallback": [pin("systemsettings", "settings"), pin("org.kde.plasma-systemmonitor", "monitor"), pin("org.pulseaudio.pavucontrol", "mixer"), pin("steam", "games"), pin("org.kde.dolphin", "files"), pin("com.mitchellh.ghostty", "terminal"), pin("org.kde.kwrite", "notes"), pin("firefox", "browser"), pin("org.kde.kate", "code"), pin("youtube-music-desktop-app", "music"), pin("org.kde.spectacle", "screenshot")]
     }
 };
 

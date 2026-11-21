@@ -255,7 +255,7 @@ session: in the test and nested sessions wlsunset runs on their own outputs.
 | Update checks | A minute after start, every 2 hours (`updates.interval`), and half a minute after pacman writes its log, so the icon clears soon after updating. Held while a window is fullscreen. | checkupdates downloads the package lists, so not more often |
 | Notable packages | Kernels, mesa, NVIDIA, systemd, glibc, in that order; otherwise the first two alphabetically | The design's example names the kernel and mesa |
 | "Restart needed after." | When a kernel, NVIDIA, systemd or glibc is updated | They only take effect after a restart |
-| "Update now" | Alacritty running `arch-update` (`updates.command`), started like an app | The password prompt and every choice stay in the terminal; the shell never runs sudo |
+| "Update now" | Ghostty running `arch-update` (`updates.command`), started like an app | The password prompt and every choice stay in the terminal; the shell never runs sudo |
 | Clipboard rows | Up to two lines of text, cut short with "…"; images as "Image · PNG · 12 KiB" in soft ink | Thumbnails would cost a process per row |
 | Clipboard clicks | Left click or Enter puts it back and closes; right click or Delete removes it; Up and Down move | Like the notification cards' right click |
 | Empty clipboard | "Nothing copied yet"; "Clipboard history unavailable" when wl-paste or cliphist is missing | |

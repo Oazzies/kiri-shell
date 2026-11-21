@@ -342,7 +342,7 @@ inside it (KWrite, or a terminal there with `wl-copy`). Its history lives in
 - [ ] If you use KeePassXC: a copied password doesn't appear in the history.
 - [ ] Updates (this one uses the real `checkupdates`, a minute after the nested shell
       starts): with updates pending, the bar shows the updates icon and the card appears.
-      "Later" closes it; clicking the icon shows it again. "Update now" opens Alacritty with
+      "Later" closes it; clicking the icon shows it again. "Update now" opens Ghostty with
       `arch-update`. Quit it with `n` if you don't want to update now.
 - [ ] After updating (in the real session, or `arch-update` in any terminal), the icon goes
       within a minute or so.

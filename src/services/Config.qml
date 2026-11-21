@@ -24,7 +24,7 @@ Singleton {
     readonly property string nightLightTo: root.current.nightLight.to
     /// The night light's warmth in kelvin (lower is warmer).
     readonly property int nightLightTemperature: root.current.nightLight.temperature
-    /// The program and arguments "Update now" runs, such as ["alacritty", "-e", "arch-update"].
+    /// The program and arguments "Update now" runs, such as ["ghostty", "-e", "arch-update"].
     readonly property list<string> updatesCommand: root.current.updates.command
     /// Hours between update checks.
     readonly property int updatesInterval: root.current.updates.interval
