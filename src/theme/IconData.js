@@ -86,6 +86,49 @@ const ICONS = {
         "body": '<rect x="2" y="4" width="36" height="32" rx="5" fill="@fg@"/><path d="M9 12h22" stroke="@cut@" stroke-width="2.4" stroke-linecap="round"/>'
     },
 
+    // Places and files (40 grid), design/Icons.dc.html "Set · places and files". The shell
+    // doesn't draw them; scripts/gen-themes puts them in the Kiri icon theme for file managers.
+    "home": {
+        "w": 40,
+        "h": 40,
+        "body": '<path d="M2 9a3 3 0 0 1 3-3h10l4 4h16a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z" fill="@fg@"/><path d="M20 15l-8 6.5V29h5v-5h6v5h5v-7.5z" fill="@cut@"/>'
+    },
+    "documents": {
+        "w": 40,
+        "h": 40,
+        "body": '<path d="M2 9a3 3 0 0 1 3-3h10l4 4h16a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z" fill="@fg@"/><path d="M13 20h14M13 25h14M13 30h9" stroke="@cut@" stroke-width="2.4" stroke-linecap="round"/>'
+    },
+    "downloads": {
+        "w": 40,
+        "h": 40,
+        "body": '<path d="M2 9a3 3 0 0 1 3-3h10l4 4h16a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z" fill="@fg@"/><path d="M20 16v11M15 22.5l5 5 5-5M14 31h12" fill="none" stroke="@cut@" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'
+    },
+    "pictures": {
+        "w": 40,
+        "h": 40,
+        "body": '<path d="M2 9a3 3 0 0 1 3-3h10l4 4h16a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z" fill="@fg@"/><path d="M11 30l7-10 5 6 3-3.5 5 7.5z" fill="@cut@"/><circle cx="27" cy="18" r="2.2" fill="@cut@"/>'
+    },
+    "textFile": {
+        "w": 40,
+        "h": 40,
+        "body": '<path d="M7 3h18l8 8v23a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="@fg@"/><path d="M25 3v8h8z" fill="@cut@"/><path d="M12.5 18h15M12.5 23h15M12.5 28h10" stroke="@cut@" stroke-width="2.4" stroke-linecap="round"/>'
+    },
+    "image": {
+        "w": 40,
+        "h": 40,
+        "body": '<path d="M7 3h18l8 8v23a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="@fg@"/><path d="M25 3v8h8z" fill="@cut@"/><path d="M11.5 31l6-8 4 5 2.5-3 4.5 6z" fill="@cut@"/><circle cx="24" cy="18.5" r="2" fill="@cut@"/>'
+    },
+    "archive": {
+        "w": 40,
+        "h": 40,
+        "body": '<rect x="2" y="2" width="36" height="36" rx="6" fill="@fg@"/><path d="M20 6v4M20 13v4M20 20v4" stroke="@cut@" stroke-width="2.6" stroke-linecap="round"/><rect x="16" y="25" width="8" height="8" rx="2" fill="@cut@"/>'
+    },
+    "trash": {
+        "w": 40,
+        "h": 40,
+        "body": '<path d="M7 9h26l-2 26a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2z" fill="@fg@"/><rect x="4" y="5" width="32" height="4" rx="2" fill="@fg@"/><path d="M16 15v16M24 15v16" stroke="@cut@" stroke-width="2.4" stroke-linecap="round"/>'
+    },
+
     // Tray (16 grid), design/Icons.dc.html "Set · tray" and the bar in design/Main.dc.html.
     "network": {
         "w": 16,

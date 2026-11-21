@@ -77,7 +77,7 @@ TestCase {
     }
 
     function test_appIconsUseTheFortyGrid() {
-        for (const name of ["settings", "monitor", "mixer", "games", "files", "terminal", "notes", "browser", "code", "music", "screenshot", "night", "app"]) {
+        for (const name of ["settings", "monitor", "mixer", "games", "files", "terminal", "notes", "browser", "code", "music", "screenshot", "night", "app", "home", "documents", "downloads", "pictures", "textFile", "image", "archive", "trash"]) {
             verify(IconData.has(name), name + " exists");
             compare(IconData.grid(name).w, 40, name);
         }
