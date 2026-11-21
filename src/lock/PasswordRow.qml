@@ -7,8 +7,10 @@ import qs.theme
 
 // PasswordRow: the lock screen's password field from design/Lock.dc.html: dots centred in
 // Montserrat on a line that thickens while the field has the keyboard, "PASSWORD" while it's
-// empty, and an arrow that unlocks. Enter unlocks too; Escape empties the field. The
-// password goes to the lock service and is cleared from the field at once.
+// empty, and an arrow that unlocks. Enter unlocks too; Escape empties the field, or stops a
+// check that's still running. The password goes to the lock service and is cleared from the
+// field at once, undo history too (Undo and Redo do nothing here, so an earlier attempt can't
+// be brought back). When PAM asks a question after the password, the field answers it.
 Item {
     id: root
 
@@ -19,10 +21,11 @@ Item {
 
     // Hands the typed password to the lock service and empties the field.
     function submit(): void {
-        if (input.text === "" || Lock.checking)
+        if (input.text === "" || (Lock.checking && !Lock.asking))
             return;
         const password = input.text;
-        input.clear();
+        // Setting the text, unlike clear(), leaves nothing to undo.
+        input.text = "";
         Lock.unlock(password);
     }
 
@@ -53,7 +56,8 @@ Item {
         echoMode: TextInput.Password
         focus: true
         clip: true
-        enabled: !Lock.checking
+        // Read-only rather than disabled, so it keeps the keyboard and Escape still works.
+        readOnly: Lock.checking && !Lock.asking
         color: Tokens.clockBlack
         selectionColor: Tokens.ink
         selectedTextColor: Tokens.popup
@@ -66,7 +70,15 @@ Item {
         Accessible.passwordEdit: true
         Keys.onReturnPressed: root.submit()
         Keys.onEnterPressed: root.submit()
-        Keys.onEscapePressed: input.clear()
+        Keys.onEscapePressed: {
+            if (Lock.checking)
+                Lock.cancel();
+            input.text = "";
+        }
+        Keys.onPressed: event => {
+            if (event.matches(StandardKey.Undo) || event.matches(StandardKey.Redo))
+                event.accepted = true;
+        }
 
         // Hidden while the placeholder shows (the thicker line already says the field has
         // the keyboard), so the caret doesn't cut through "PASSWORD".

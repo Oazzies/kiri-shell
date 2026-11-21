@@ -24,6 +24,9 @@ Singleton {
     readonly property bool locked: root.wanted
     /// Whether a password is being checked.
     readonly property bool checking: pam.active
+    /// Whether PAM waits for an answer to a question it asked after the password (such as a
+    /// one-time code); the question is `problem`, and unlock() answers it.
+    readonly property bool asking: pam.active && pam.responseRequired && root.pending === ""
     /// What to tell the user below the password: a wrong password, a PAM message, or "".
     readonly property string problem: root.problemText
     /// Whether labwc has confirmed every screen shows the lock (set by the lock screen).
@@ -68,14 +71,14 @@ Singleton {
             root.suspendNow();
     }
 
-    /// Checks `password` and unlocks if it's right. If PAM is asking something else (such
-    /// as a second factor), `password` answers that.
+    /// Checks `password` and unlocks if it's right. While PAM asks a later question (`asking`),
+    /// `password` answers that instead.
     function unlock(password: string): void {
         if (!root.wanted)
             return;
         root.problemText = "";
         if (pam.active) {
-            if (pam.responseRequired)
+            if (root.asking)
                 pam.respond(password);
             return;
         }
@@ -85,6 +88,16 @@ Singleton {
             root.problemText = qsTr("Couldn't check the password");
             console.warn(Log.lock, "PAM didn't start (service " + pam.config + " in " + pam.configDirectory + ")");
         }
+    }
+
+    /// Stops a password check that's still running or waiting for an answer.
+    function cancel(): void {
+        if (!pam.active)
+            return;
+        console.info(Log.lock, "password check cancelled");
+        pam.abort();
+        root.pending = "";
+        root.problemText = "";
     }
 
     /// Called by the lock screen when labwc confirms (or stops confirming) that every
@@ -105,6 +118,7 @@ Singleton {
         root.wanted = false;
         root.secureNow = false;
         root.sleepWhenSecure = false;
+        root.cancel();
         ShellState.setLocked(false, "");
         Notifications.post(qsTr("Couldn't lock the screen"), qsTr("Another program may be holding the lock."), "alerts");
     }
