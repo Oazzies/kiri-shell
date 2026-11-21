@@ -15,4 +15,8 @@ ExecCondition=/bin/sh -c 'case ":$${XDG_CURRENT_DESKTOP}:" in *:labwc:*) exit 0 
 # scripts/install copies the shell to this folder (ADR 0004).
 ExecStart=/usr/bin/qs --no-color -p %h/.local/share/kiri-shell/shell
 Restart=on-failure
+# The session sets Qt's platform theme so apps read KDE's colours (scripts/gen-themes). The
+# shell draws its own look from its tokens, and loading KDE's platform theme would only cost
+# memory and start-up time, so it doesn't get it.
+UnsetEnvironment=QT_QPA_PLATFORMTHEME
 Slice=session.slice
