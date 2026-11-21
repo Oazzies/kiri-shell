@@ -81,8 +81,11 @@ layers:
    that labwc keeps the output black and locked, that a new shell (started as systemd would)
    locks again from the state file, and that the test password unlocks it. Then a soft
    reload while locked: the screen must never show unlocked (in Quickshell 0.3.2 the reload
-   ends the shell, B-034, and a new one locks again). labwc ends a session whose startup
-   command ends, so the test pauses that command while the shell is dead.
+   ends the shell, B-034, and a new one locks again). Before that, a minimal second
+   Quickshell config holds the lock, and Kiri's lock must be given up after its timeout with
+   a toast; after it, a state file locked in an earlier boot must not lock a new shell. labwc
+   ends a session whose startup command ends, so the test pauses that command while the
+   shell is dead.
 
    A headless session has no pointer, so clicks go through dev-only IPC hooks
    (`src/dev/TestIpc.qml`, loaded only with `KIRI_DEV_TEST=1`). They call the same service

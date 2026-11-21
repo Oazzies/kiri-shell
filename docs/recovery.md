@@ -210,7 +210,8 @@ login.
 
 **Tested in headless test sessions (2026-12-07, `scripts/test-relock`):** killing the shell
 (`kill -9`) while locked left labwc running with every output black and locked; a new shell
-locked again from the state file and the test password unlocked it. A reload while locked
+locked again from the state file and the test password unlocked it; a lock remembered from
+an earlier boot doesn't lock again. A reload while locked
 never showed the screen unlocked: Quickshell 0.3.2 ends the shell then (backlog B-034), and
 the next shell locks again. The installed shell doesn't reload on file changes, and
 `scripts/install` restarts a running shell, which then locks again by itself. **Not yet tested on the real machine (the owner's part, before the

@@ -368,7 +368,10 @@ the real session until the owner has tested the recovery steps (`recovery.md`).
 | Ways to lock | Super+L, the Lock buttons in the launcher and quick settings, idle, Sleep | |
 | Idle | Dim after 5 min, lock after 10, never suspend; each set in `config.json` (`idle.*`, seconds, 0 = off) | Common defaults; suspending on its own is left to the owner to switch on |
 | Dimming | A veil in the clock's black at 50 %, fading in over 400 ms, over everything but the lock; any input removes it at once. It takes no input, so the first click still reaches the window under it | Not in the design. No brightness change: DDC is slow and not every screen has it |
-| Held off | While a media player plays (MPRIS), while a window is fullscreen, and while an app holds an idle inhibitor | Videos and games never dim or lock |
+| Held off | While a media player plays (MPRIS), while a window is fullscreen, and while an app holds an idle inhibitor: dimming, locking and suspending alike | The roadmap's rule. A game played with a controller may send labwc no input at all, so it must never lock. The cost, raised by the review: a fullscreen window or a player stuck on "playing" left open means the machine never locks itself. Open for the owner to change (dim-only holds) |
+| Refused lock | If labwc never confirms the lock within 10 s (another locker holds one, or labwc ends it), the shell gives up, logs an error and shows "Couldn't lock the screen" | labwc 0.20.3 sends no refusal; without this the shell would think the screen was locked |
+| Remembered lock | The state file keeps the boot it was locked in; only a shell started in the same boot locks again | Restart or Shut down from the lock screen mustn't make the next login ask twice |
+| Password field | Emptied without undo history; Undo and Redo do nothing; read-only (not disabled) while a check runs, so Escape can stop it; a question PAM asks after the password (a one-time code) is shown under the row and the field answers it | No earlier attempt can be brought back; a hung check never traps the user |
 
 Not built: turning the screens off while locked (DPMS), and locking when the lid closes or
 something else suspends the machine. Backlog B-032.
