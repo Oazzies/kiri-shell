@@ -94,7 +94,7 @@ grep -q "^QS_CONFIG_PATH=$fake_home/.local/share/kiri-shell/shell$" "$fake_home/
 	fail "environment doesn't point QS_CONFIG_PATH at the installed shell"
 grep -qx 'KIRI_APP_LAUNCHER=uwsm' "$fake_home/.config/labwc/environment" ||
 	fail "environment doesn't tell the shell to launch apps through uwsm"
-for app in dolphin lab-sensible-terminal; do
+for app in dolphin ghostty; do
 	grep -q "command=\"uwsm app -t service -- $app\"" "$fake_home/.config/labwc/rc.xml" ||
 		fail "installed rc.xml doesn't launch $app through uwsm"
 done
