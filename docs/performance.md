@@ -379,3 +379,21 @@ start counting. Kept. **Idle:** CPU unchanged; labwc does the idle timing, and t
 runs no timer for it. Wake-ups vary between runs here (44 to 94 /s in the short variant
 runs), so the +7 /s isn't read as a change. **Memory:** unchanged. Phase 5's own start-up
 measured 178 ms today against 190 ms in its own session: compare within a session only.
+
+## Phase 7 (2026-12-07)
+
+Phase 7 is app theming: nearly all of it lives outside the shell (generated theme files and
+install-time settings). The shell itself only gained two tokens and new config defaults (the
+terminal is Ghostty). The machine was busy during the measurement (load average 12 to 19,
+with the owner's Kiri session running), so both commits were measured back to back in one
+session; the absolute numbers aren't comparable with Phase 6's quieter run.
+
+| Metric | Phase 6 (`162eb36`, tag `phase-6`) | Phase 7 (`fcbb3ce`) |
+|---|---|---|
+| Start-up (median of 10) | 380 ms (min 371, max 394) | 396 ms (min 370, max 441) |
+| Idle CPU over 60 s | 0.450 % (270 ms) | 0.450 % (270 ms) |
+| Pss | 226 MiB | 217 MiB |
+
+**No change read into these:** the start-up ranges overlap (the +16 ms median sits inside
+Phase 7's 71 ms spread under load), idle CPU is identical, and Pss moves with load. Nothing
+in the shell's start-up path changed. Re-measure on a quiet machine next phase.
