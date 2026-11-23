@@ -159,6 +159,8 @@ class Gtk(unittest.TestCase):
             self.assertIn(f"@define-color window_bg_color {tokens['popup']};", lines)
             self.assertIn(f"@define-color accent_bg_color {tokens['ink']};", lines)
             self.assertIn(f"@define-color headerbar_bg_color {tokens['panel']};", lines)
+        self.assertIn(":root { --accent-bg-color: @accent_bg_color; }", gen.gtk_css(tokens, "4").splitlines())
+        self.assertNotIn("--accent-bg-color", gen.gtk_css(tokens, "3"))
 
     def test_names_are_unique(self):
         names = [name for name, _ in gen.gtk_colours(real_tokens())]

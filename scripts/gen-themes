@@ -326,13 +326,17 @@ def gtk_colours(tokens):
 
 def gtk_css(tokens, version):
     """Returns the GTK `version` ("3" or "4") theme: adw-gtk3's matching theme, recoloured.
-    Later @define-color names win, so Kiri's override adw-gtk3's own."""
+    Later @define-color names win, so Kiri's override adw-gtk3's own. In GTK 4, adw-gtk3
+    (6.5) reads them through CSS variables, except the accent, which its tweaks pin to
+    var(--accent-blue); that one variable is pointed back at Kiri's colour."""
     lines = [
         f"/* Kiri: GTK {version} theme, generated from src/theme/Tokens.qml by scripts/gen-themes. */",
         f'@import url("file://{ADW_GTK3_DIR}/gtk-{version}.0/gtk.css");',
         "",
     ]
     lines += [f"@define-color {name} {value};" for name, value in gtk_colours(tokens)]
+    if version == "4":
+        lines += ["", ":root { --accent-bg-color: @accent_bg_color; }"]
     return "\n".join(lines) + "\n"
 
 
