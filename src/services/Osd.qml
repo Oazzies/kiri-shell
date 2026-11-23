@@ -18,7 +18,7 @@ Singleton {
     /// True while the pill fades out; its window stays until finishedLeaving().
     readonly property bool leaving: root.isLeaving
     /// The screen the pill shows on, or null once that screen is gone.
-    readonly property ShellScreen screen: Quickshell.screens.find(s => s.name === root.screenName) ?? null
+    readonly property ShellScreen screen: Screens.byName(root.screenName)
 
     // QML has no private properties; only this file writes these.
     /// Internal: the state behind `shown`.
@@ -33,8 +33,7 @@ Singleton {
     function show(): void {
         if (Popups.current === "quicksettings")
             return;
-        const name = Windows.active?.screens[0]?.name;
-        const screen = Quickshell.screens.find(s => s.name === name) ?? Quickshell.screens[0] ?? null;
+        const screen = Screens.focused();
         if (!screen || Windows.hasFullscreen(screen))
             return;
         if ((!root.isShown && !root.isLeaving) || root.screen === null)

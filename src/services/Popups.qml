@@ -17,7 +17,7 @@ Singleton {
     /// A popup playing its closing animation, or "". Its surface stays loaded until then.
     readonly property string leaving: root.leavingName
     /// The screen the open popup is on, or null.
-    readonly property ShellScreen screen: Quickshell.screens.find(s => s.name === root.openScreenName) ?? null
+    readonly property ShellScreen screen: Screens.byName(root.openScreenName)
     /// Where on that screen the popup centres, in logical pixels from its left edge: the
     /// middle of the bar button that opened it.
     readonly property real anchorX: root.openAnchorX

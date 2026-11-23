@@ -15,7 +15,7 @@ PanelWindow {
     // qmllint enable uncreatable-type
     id: root
 
-    /// The screen this veil covers, supplied by Variants over Quickshell.screens.
+    /// The screen this veil covers, supplied by Variants over Screens.list.
     required property ShellScreen modelData
 
     screen: root.modelData

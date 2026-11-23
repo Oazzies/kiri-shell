@@ -48,8 +48,7 @@ Singleton {
             Popups.close();
             return;
         }
-        const name = Windows.active?.screens[0]?.name ?? "";
-        const screen = Quickshell.screens.find(s => s.name === name) ?? Quickshell.screens[0] ?? null;
+        const screen = Screens.focused();
         console.info(Log.launcher, "toggle requested: opening on " + (screen?.name ?? "no screen"));
         root.typed = "";
         root.chosen = "All";

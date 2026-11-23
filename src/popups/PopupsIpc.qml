@@ -18,8 +18,7 @@ IpcHandler {
     /// Opens or closes the clipboard history on the screen with the focused window, at its
     /// right end, under the bar's status icons.
     function clipboard(): void {
-        const name = Windows.active?.screens[0]?.name;
-        const screen = Quickshell.screens.find(s => s.name === name) ?? Quickshell.screens[0];
+        const screen = Screens.focused();
         if (screen)
             Popups.toggle("clipboard", screen, screen.width);
     }

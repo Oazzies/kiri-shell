@@ -53,7 +53,7 @@ Scope {
     Variants {
         id: cards
 
-        model: Quickshell.screens.filter(s => root.names.indexOf(s.name) >= 0)
+        model: Screens.list.filter(s => root.names.indexOf(s.name) >= 0)
 
         delegate: ShareCard {
             id: card

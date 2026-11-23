@@ -31,7 +31,7 @@ Singleton {
     readonly property bool doNotDisturb: ShellState.doNotDisturb
     /// True while a fullscreen window shows on any screen, such as a game: new notifications
     /// are held, then shown when it ends.
-    readonly property bool autoQuiet: Quickshell.screens.some(s => Windows.hasFullscreen(s))
+    readonly property bool autoQuiet: Screens.list.some(s => Windows.hasFullscreen(s))
 
     // The service's own state. QML has no private properties, so these are writable from
     // outside; only this file writes them. The lists are vars: lists of plain objects.

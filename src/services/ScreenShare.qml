@@ -76,7 +76,7 @@ Singleton {
             console.warn(Log.share, "a share request with an answer path outside the runtime folder was refused");
             return "declined";
         }
-        const names = ShareModel.present(ShareModel.names(outputs), Quickshell.screens.map(s => s.name));
+        const names = ShareModel.present(ShareModel.names(outputs), Screens.list.map(s => s.name));
         if (names.length === 0) {
             console.warn(Log.share, "a share request offered no screen this shell has; declined");
             return "declined";
@@ -125,7 +125,7 @@ Singleton {
         function onScreensChanged() {
             if (!root.pending)
                 return;
-            const names = ShareModel.present(root.offered, Quickshell.screens.map(s => s.name));
+            const names = ShareModel.present(root.offered, Screens.list.map(s => s.name));
             if (names.length === 0) {
                 console.warn(Log.share, "every offered screen is gone; declined");
                 root.answer("");

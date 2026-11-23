@@ -16,10 +16,7 @@ Scope {
     id: root
 
     /// The screen toasts show on: the one with the focused window, else the first.
-    readonly property ShellScreen screen: {
-        const name = Windows.active?.screens[0]?.name;
-        return Quickshell.screens.find(s => s.name === name) ?? Quickshell.screens[0] ?? null;
-    }
+    readonly property ShellScreen screen: Screens.focused()
     // Keeps the window up while the last toast plays its exit animation.
     property bool lingering: false
 

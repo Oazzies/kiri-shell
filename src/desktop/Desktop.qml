@@ -17,7 +17,7 @@ PanelWindow {
     // qmllint enable uncreatable-type
     id: root
 
-    /// The screen this desktop belongs to, supplied by Variants over Quickshell.screens.
+    /// The screen this desktop belongs to, supplied by Variants over Screens.list.
     required property ShellScreen modelData
     /// The screen's name, kept for the removal log line: when a monitor goes away, modelData
     /// is already null by the time this window is destroyed.

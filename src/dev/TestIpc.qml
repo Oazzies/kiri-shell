@@ -75,7 +75,7 @@ Scope {
 
         /// Does what a click on the bar clock of screen `name` does: opens or closes the calendar.
         function clickClock(name: string): void {
-            const screen = Quickshell.screens.find(s => s.name === name);
+            const screen = Screens.byName(name);
             if (screen)
                 Popups.toggle("calendar", screen, screen.width / 2);
         }
@@ -83,7 +83,7 @@ Scope {
         /// Opens or closes quick settings on output `name`, as a click on the bar's volume
         /// icon does (under the bar's right end).
         function clickQuickSettings(name: string): void {
-            const screen = Quickshell.screens.find(s => s.name === name);
+            const screen = Screens.byName(name);
             if (screen)
                 Popups.toggle("quicksettings", screen, screen.width);
         }
@@ -91,7 +91,7 @@ Scope {
         /// Opens or closes the hidden icons on output `name`, as a click on the bar's arrow
         /// does (under the bar's right end).
         function clickHiddenIcons(name: string): void {
-            const screen = Quickshell.screens.find(s => s.name === name);
+            const screen = Screens.byName(name);
             if (screen)
                 Popups.toggle("tray", screen, screen.width);
         }
