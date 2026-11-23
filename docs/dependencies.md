@@ -94,7 +94,7 @@ it, its part of quick settings hides and the shell logs one line (see `docs/desi
 
 | Package | Installed | What Kiri uses |
 |---|---|---|
-| adw-gtk-theme | not yet | The GTK 3 and 4 theme Kiri's builds on (`/usr/share/themes/adw-gtk3`). Without it, GTK apps fall back to plain Adwaita and `scripts/check` skips its GTK load check |
+| adw-gtk-theme | not yet | The GTK 3 and 4 theme Kiri's builds on (`/usr/share/themes/adw-gtk3`). Without it `scripts/install` leaves the GTK theme as it was (a theme whose import is missing leaves GTK apps unstyled, with see-through windows) and `scripts/check` skips its GTK load check |
 | plasma-integration | 6.8.4-1.1 | Qt's `kde` platform theme in the Kiri session, so Qt and KDE apps read the Kiri colour scheme and icons |
 | plasma-workspace | 6.8.4-1.1 | `plasma-apply-colorscheme` and `/usr/lib/plasma-changeicons`, which `scripts/install` uses to set the colour scheme and icon theme as Plasma's own settings do |
 | kconfig | 6.32.0-1.1 | `kreadconfig6` and `kwriteconfig6`, which read and write `kdeglobals` and GTK's `settings.ini` |
