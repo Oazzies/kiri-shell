@@ -42,8 +42,7 @@ TestCase {
     function test_emptyText(data) {
         const r = Schema.parse(data.text);
         compare(r.config, Schema.defaults());
-        compare(r.warnings.length, 1);
-        compare(r.warnings[0].key, "");
+        compare(r.warnings.length, 0, "an empty file is no settings");
     }
 
     function test_malformedJson() {

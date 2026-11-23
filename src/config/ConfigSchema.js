@@ -109,12 +109,14 @@ function defaults() {
 
 /**
  * Parses config file text. It returns { config, warnings }, where warnings are
- * { key, reason } objects. An empty key means the whole file. It never throws.
+ * { key, reason } objects. An empty key means the whole file. It never throws. An empty
+ * file is no settings, not a problem: editors that save by truncating first show the shell
+ * an empty file for a moment.
  */
 function parse(text) {
     try {
         if (typeof text !== "string" || text.trim() === "")
-            return result(defaults(), [warning("", "file is empty, using defaults")]);
+            return result(defaults(), []);
         const body = text.startsWith(BYTE_ORDER_MARK) ? text.slice(BYTE_ORDER_MARK.length) : text;
         let raw;
         try {

@@ -64,7 +64,7 @@ Singleton {
         for (const w of result.warnings)
             console.warn(Log.config, (w.key === "" ? "config file" : w.key) + ": " + w.reason);
         root.current = result.config;
-        console.info(Log.config, "loaded " + root.path + (result.warnings.length > 0 ? " with " + result.warnings.length + " problem(s)" : ""));
+        console.info(Log.config, (text.trim() === "" ? "empty config file " : "loaded ") + root.path + (result.warnings.length > 0 ? " with " + result.warnings.length + " problem(s)" : ""));
         root.reloaded(result.warnings.length);
     }
 
