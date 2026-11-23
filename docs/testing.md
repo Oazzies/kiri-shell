@@ -96,6 +96,24 @@ layers:
    found in `grim` screenshots by colour (`scripts/lib/png.py`). Large screenshots are taken
    as PPM, which `png.py` reads without decoding. The apps run with their
    own config folders under `.dev/test-ui-home/`, never the user's.
+   **Failure-mode test**: `scripts/test-failures` (Phase 8) takes away what a desktop can
+   lose and checks that the shell stays up, hides what depends on it, logs one warning, and
+   recovers. It runs in a headless session with 2 outputs, its own **empty system bus** (no
+   NetworkManager, Bluetooth, UPower or power-profiles-daemon) and its own **PipeWire** with
+   one made-up output, so the machine's sound and system services are never touched:
+   - the network, Bluetooth and power-profile tiles are hidden, and there's no battery;
+   - PipeWire killed and started again, twice: the volume controls hide, then return, with
+     at most one warning each time;
+   - a config file that isn't JSON, one with wrong types (one line per bad key), a folder in
+     its place, an empty one (no settings, no warning), then a good one, all while running;
+   - a state file that isn't JSON, read again by a reload;
+   - an output unplugged with quick settings open on it, then every output: nothing is drawn
+     on Qt's placeholder screen, Super has nowhere to open the launcher, and plugging the
+     outputs back recreates the bar, dock and desktop;
+   - an output unplugged and plugged in again while locked: the lock stays, the new output
+     shows it, and the test password unlocks. With Qt's threaded render loop the unplug
+     sometimes ends the shell (backlog B-039), and the test says so;
+   - the log has no warnings beyond the ones the test provokes.
 4. **Manual checks** in the nested session (`scripts/dev`), using the checklists below. For
    visual changes, add a `grim` screenshot next to the design frame.
 
