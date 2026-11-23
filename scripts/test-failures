@@ -1,0 +1,311 @@
+#!/usr/bin/env bash
+# test-failures: the failure-mode pass (roadmap Phase 8). It starts the shell in a headless
+# labwc with two virtual outputs and takes away what a desktop can lose, then checks that the
+# shell stays up, hides or greys out what depends on it, logs one warning, and recovers:
+# - no system services at all: the shell gets its own empty system bus, so there's no
+#   NetworkManager, Bluetooth, UPower (no battery) or power-profiles-daemon;
+# - PipeWire killed and started again, twice: the shell's PipeWire is a private one with a
+#   made-up output (a null sink), never the machine's sound;
+# - a broken config file (not JSON, wrong types, a folder) and a broken state file, while
+#   running and across a reload;
+# - outputs unplugged: one with a popup open on it, then every output at once, then back;
+# - an output unplugged and plugged in again while the screen is locked: the new output
+#   shows the lock, not the desktop.
+# Nothing here touches the real session, its sound, its system services or its settings.
+# Logs and screenshots are kept in .dev/test-failures/.
+set -euo pipefail
+
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
+
+usage() {
+	cat <<EOF
+Usage: scripts/test-failures
+
+Runs the failure-mode checks in a headless labwc. Takes about two minutes.
+EOF
+}
+[[ $# -eq 0 ]] || {
+	[[ "$1" == -h || "$1" == --help ]] && {
+		usage
+		exit 0
+	}
+	usage >&2
+	die "unknown argument '$1'"
+}
+
+require_cmd labwc qs dbus-run-session dbus-daemon pipewire pw-metadata wlr-randr grim wtype python3
+check_quickshell_version
+
+run_dir="$DEV_DIR/test-failures"
+shots="$run_dir-shots"
+failures=()
+fail() {
+	failures+=("$*")
+	warn "FAIL: $*"
+}
+pass() { info "ok: $*"; }
+
+token() {
+	sed -nE "s/^[[:space:]]*readonly property [a-z]+ $1: \"?([^\"]*)\"?$/\1/p" "$REPO_ROOT/src/theme/Tokens.qml"
+}
+DOCK_WIDTH="$(token dockWidth)"
+WALLPAPER="$(token wallpaper)"
+readonly DOCK_WIDTH WALLPAPER
+# wlroots' headless outputs are 1280x720.
+readonly OUT_H=720
+
+png() { python3 -I "$REPO_ROOT/scripts/lib/png.py" "$@"; }
+ipc() { QS_CONFIG_PATH="$REPO_ROOT/src" qs ipc call test "$@"; }
+# Prints field $2.$3 of the JSON test hook $1 (lower case), or "missing".
+hook_field() {
+	ipc "$1" | python3 -I -c 'import json,sys
+v=json.load(sys.stdin)
+for k in sys.argv[1:]:
+    v=v.get(k, "missing") if isinstance(v, dict) else "missing"
+print(str(v).lower())' "${@:2}"
+}
+popup() { ipc popups | python3 -I -c 'import json,sys; p=json.load(sys.stdin); print((p["open"] + " " + p["screen"]) if p["open"] else "none")'; }
+alive() { kill -0 "$(<"$run_dir/qs.pid")" 2>/dev/null && echo yes || echo no; }
+# Prints how many log lines since mark contain fixed string $1.
+since_mark() { tail -n +$((mark_line + 1)) "$run_dir/qs.log" | grep -cF -- "$1" || true; }
+mark() { mark_line="$(wc -l <"$run_dir/qs.log")"; }
+mark_line=0
+wait_for() {
+	local deadline=$((SECONDS + $1))
+	shift
+	while ((SECONDS < deadline)); do
+		[[ "$("$@" 2>/dev/null)" == "$EXPECTED" ]] && return 0
+		sleep 0.1
+	done
+	return 1
+}
+expect() {
+	local want="$1" what="$2" got
+	EXPECTED="$want" wait_for 10 "${@:3}" && pass "$what" && return 0
+	got="$("${@:3}" 2>/dev/null || true)"
+	fail "$what (expected '$want', got '$got')"
+}
+
+# The private system bus and PipeWire live in a short folder of their own: socket paths
+# have a length limit that a deep checkout could pass.
+aux="$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/kiri-failures.XXXXXX")"
+bus_pid=""
+pw_pid=""
+cleanup() {
+	[[ -z "$pw_pid" ]] || kill "$pw_pid" 2>/dev/null || true
+	[[ -z "$bus_pid" ]] || kill "$bus_pid" 2>/dev/null || true
+	kill_headless_session
+	rm -rf "${aux:?}"
+}
+trap cleanup EXIT
+
+# An empty system bus: anyone may own any name, and nobody does. The policy is the permissive
+# one python-dbusmock uses; without eavesdrop="true" the bus doesn't answer a client's Hello,
+# and every client (labwc too) waits out D-Bus's 25-second timeout.
+cat >"$aux/system.conf" <<EOF
+<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig>
+  <type>system</type>
+  <listen>unix:path=$aux/system_bus</listen>
+  <auth>EXTERNAL</auth>
+  <policy context="default">
+    <allow send_destination="*" eavesdrop="true"/>
+    <allow eavesdrop="true"/>
+    <allow own="*"/>
+  </policy>
+</busconfig>
+EOF
+bus_pid="$(dbus-daemon --config-file="$aux/system.conf" --fork --print-pid)"
+export DBUS_SYSTEM_BUS_ADDRESS="unix:path=$aux/system_bus"
+
+# A PipeWire with no devices and one made-up output. No session manager runs, so the
+# default output is set by hand, as WirePlumber would.
+mkdir -m 700 "$aux/pw"
+cat >"$aux/pipewire.conf" <<'EOF'
+context.properties = { core.daemon = true core.name = pipewire-0 support.dbus = false }
+context.spa-libs = { audio.convert.* = audioconvert/libspa-audioconvert support.* = support/libspa-support }
+context.modules = [
+  { name = libpipewire-module-protocol-native }
+  { name = libpipewire-module-metadata }
+  { name = libpipewire-module-spa-node-factory }
+  { name = libpipewire-module-client-node }
+  { name = libpipewire-module-access }
+  { name = libpipewire-module-adapter }
+]
+context.objects = [
+  { factory = metadata args = { metadata.name = default } }
+  { factory = spa-node-factory args = { factory.name = support.node.driver node.name = Dummy-Driver priority.driver = 20000 } }
+  { factory = adapter args = { factory.name = support.null-audio-sink node.name = kiri-test-sink
+      node.description = "Test output" media.class = Audio/Sink audio.position = "FL,FR" } }
+]
+EOF
+export PIPEWIRE_RUNTIME_DIR="$aux/pw"
+unset PIPEWIRE_REMOTE
+start_pipewire() {
+	env -u DBUS_SESSION_BUS_ADDRESS pipewire -c "$aux/pipewire.conf" >>"$run_dir-pipewire.log" 2>&1 &
+	pw_pid=$!
+	local tries
+	for ((tries = 0; tries < 50; tries++)); do
+		pw-metadata 0 default.audio.sink '{"name":"kiri-test-sink"}' Spa:String:JSON >/dev/null 2>&1 && return 0
+		sleep 0.1
+	done
+	die "the test PipeWire didn't start; see ${run_dir#"$REPO_ROOT"/}-pipewire.log"
+}
+stop_pipewire() {
+	kill "-$1" "$pw_pid" 2>/dev/null || true
+	wait "$pw_pid" 2>/dev/null || true
+	pw_pid=""
+}
+
+# The lock screen's password goes to a PAM service in the run's own folder that accepts
+# only a made-up password (scripts/lib/fake-password), as in scripts/test-ui.
+pam_dir="$run_dir-pam"
+mkdir -p "$pam_dir"
+printf 'auth [success=done default=ignore] pam_exec.so expose_authtok quiet %s\nauth requisite pam_deny.so\naccount required pam_permit.so\n' \
+	"$REPO_ROOT/scripts/lib/fake-password" >"$pam_dir/kiri-test"
+export KIRI_PAM_DIR="$pam_dir" KIRI_PAM_SERVICE=kiri-test KIRI_DEV_TEST=1
+
+rm -rf "${shots:?}" "$run_dir-pipewire.log"
+mkdir -p "$shots"
+env_before="$(snapshot_user_env)"
+start_pipewire
+generate_labwc
+start_headless_session 2 "$run_dir"
+# start_headless_session sets its own exit trap; this one also stops the bus and PipeWire.
+trap cleanup EXIT
+wait_for_shell_ready "$run_dir" 2 20 || die "the shell didn't start; see ${run_dir#"$REPO_ROOT"/}/qs.log"
+WAYLAND_DISPLAY="$(<"$run_dir/wayland-display")"
+export WAYLAND_DISPLAY
+config="$run_dir/no-config.json"
+state="$run_dir/state.json"
+
+# No system services.
+expect false "with no NetworkManager the network tile has no device" hook_field status network available
+expect false "with no Bluetooth service the Bluetooth tile is hidden" hook_field status bluetooth available
+expect false "with no power-profiles-daemon the profile switch is hidden" hook_field status power available
+expect -1 "with no UPower there's no battery" hook_field status power battery
+expect true "the test output is the shell's sound output" hook_field audio available
+
+# PipeWire killed and started again.
+for round in 1 2; do
+	mark
+	stop_pipewire KILL
+	expect false "PipeWire killed ($round): the volume controls hide" hook_field audio available
+	expect yes "and the shell keeps running" alive
+	start_pipewire
+	expect true "PipeWire back ($round): the volume controls return" hook_field audio available
+	expect 1 "the shell logs that it's back" since_mark "kiri.services.audio: output: Test output"
+	warnings="$(since_mark "WARN kiri.services.audio")"
+	if ((warnings <= 1)); then pass "with at most one warning ($warnings)"; else fail "with at most one warning (got $warnings)"; fi
+done
+
+# A broken config file, while running. The shell watches it and reloads on every change.
+mark
+printf '{ "version": 1, "desktop": ' >"$config"
+expect 1 "a config that isn't JSON is logged" since_mark "config file: not valid JSON"
+mark
+printf '%s' '{"version":1,"desktop":{"sun":{"visible":"yes"}},"idle":{"dimAfter":-5},"dock":{"pinned":7},"motion":[]}' >"$config"
+expect 1 "wrong types: one line names desktop.sun.visible" since_mark "desktop.sun.visible: expected true or false"
+expect 1 "one names idle.dimAfter" since_mark "idle.dimAfter: expected a whole number"
+expect 1 "one names dock.pinned" since_mark "dock.pinned: expected a list of apps"
+expect 1 "one names motion" since_mark "motion: must be an object"
+mark
+rm -f "$config"
+mkdir "$config"
+expect 1 "a folder where the config should be is logged" since_mark "cannot read $config"
+rmdir "$config"
+mark
+: >"$config"
+expect 1 "an empty config is read as no settings" since_mark "empty config file $config"
+expect 0 "without a warning" since_mark "WARN kiri.services.config"
+mark
+printf '{ "version": 1 }\n' >"$config"
+expect 1 "a fixed config loads cleanly" since_mark "INFO kiri.services.config: loaded $config"
+expect yes "the shell ran through every broken config" alive
+
+# A broken state file, read again by a reload (which restarts every service).
+mark
+printf 'nonsense{' >"$state"
+ipc reload >/dev/null
+expect 1 "a state file that isn't JSON is logged" since_mark "state file: not valid JSON"
+expect 1 "and the reloaded shell starts" since_mark "kiri.shell: started"
+expect yes "and keeps running" alive
+expect false "with the state's defaults" hook_field lock remembered
+
+# Outputs unplugged: one with a popup on it, then every output.
+mark
+ipc clickQuickSettings HEADLESS-2
+expect "quicksettings HEADLESS-2" "quick settings opens on HEADLESS-2" popup
+wlr-randr --output HEADLESS-2 --off
+expect none "unplugging HEADLESS-2 closes it" popup
+wlr-randr --output HEADLESS-1 --off
+expect 1 "unplugging every output removes every bar" since_mark "kiri.bar: bar removed from HEADLESS-1"
+sleep 1
+expect 0 "with no output, nothing is drawn on Qt's placeholder screen" sh -c "tail -n +$((mark_line + 1)) '$run_dir/qs.log' | grep -cE 'created on \$' || true"
+QS_CONFIG_PATH="$REPO_ROOT/src" qs ipc call launcher toggle >/dev/null
+expect 1 "Super with no output has nowhere to open the launcher" since_mark "can't open launcher without a screen"
+expect yes "and the shell keeps running" alive
+mark
+wlr-randr --output HEADLESS-1 --on
+wlr-randr --output HEADLESS-2 --on
+expect 2 "plugging both back recreates both bars" since_mark "kiri.bar: bar created on HEADLESS-"
+expect 2 "and both docks" since_mark "kiri.dock: dock created on HEADLESS-"
+expect 2 "and both desktops" since_mark "kiri.desktop: desktop created on HEADLESS-"
+
+# An output unplugged and plugged in again while locked: the lock stays, and the new output
+# shows it. The pixel is in the dock's column, which the lock covers with the wallpaper
+# colour. With Qt's threaded render loop the unplug can end the shell (backlog B-039); the
+# session then stays locked, but the rest of this block can't run.
+lock_pixel() {
+	grim -o "$1" "$shots/lock-$1.png"
+	png pixel "$shots/lock-$1.png" $((DOCK_WIDTH - 4)) $((OUT_H / 2))
+}
+wtype -M logo -k l -m logo
+expect true "Super+L locks" hook_field lock locked
+expect true "on every output" hook_field lock secure
+wlr-randr --output HEADLESS-2 --off
+sleep 1
+if [[ "$(alive)" == no ]]; then
+	fail "unplugging HEADLESS-2 while locked ended the shell (backlog B-039)"
+else
+	expect true "unplugging HEADLESS-2 while locked keeps the lock" hook_field lock locked
+	wlr-randr --output HEADLESS-2 --on
+	expect true "plugging it back keeps every output locked" hook_field lock secure
+	expect "$WALLPAPER" "and HEADLESS-2 shows the lock, not the desktop" lock_pixel HEADLESS-2
+	wtype -k Shift_L -s 300 kiri-test-password
+	wtype -k Return
+	expect false "the test password unlocks" hook_field lock locked
+	expect yes "the shell is still running at the end" alive
+fi
+
+# Warnings provoked on purpose above; anything else in the log is a failure.
+provoked=(
+	"Could not launch service org.freedesktop.UPower"
+	"Could not start UPower"
+	"Could not start PowerProfilesDaemon"
+	'Failed to create DBusObjectManagerInterface for "org.bluez"'
+	"Pipewire error on object 0"
+	"Network will not work. Could not find an available backend."
+	"kiri.services.audio: no sound output"
+	"kiri.services.config: "
+	"kiri.services.state: state file: not valid JSON"
+	"kiri.popups: can't open launcher without a screen"
+)
+mapfile -t problems < <(shell_log_problems "$run_dir/qs.log" | grep -vF "${provoked[@]/#/-e}" || true)
+if [[ ${#problems[@]} -gt 0 ]]; then
+	fail "shell log has ${#problems[@]} unexpected warning/error line(s):"
+	printf '    %s\n' "${problems[@]}" >&2
+else
+	pass "the shell log has no warnings beyond the provoked ones"
+fi
+
+stop_headless_session "$run_dir" || fail "labwc did not exit within 10 s of stopping the shell"
+verify_user_env_unchanged "$env_before"
+
+if [[ ${#failures[@]} -gt 0 ]]; then
+	printf '  - %s\n' "${failures[@]}" >&2
+	die "${#failures[@]} failure-mode check(s) failed; logs in ${run_dir#"$REPO_ROOT"/}"
+fi
+info "all failure-mode checks passed"
