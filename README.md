@@ -45,3 +45,8 @@ decisions behind the stack.
 | `packaging/` | PKGBUILD (Phase 8) |
 | `design/` | The visual spec, exported from the design tool |
 | `docs/` | Roadmap, ADRs, config schema, testing, performance, design notes |
+
+## Licence
+
+Kiri is free software under the GNU General Public License, version 3 or (at your option)
+any later version (`GPL-3.0-or-later`). The full text is in [LICENSE](LICENSE).
