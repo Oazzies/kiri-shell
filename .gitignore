@@ -12,3 +12,6 @@ MASTER_PROMPT.md
 # Local runs: logs, screenshots and measurements
 /.dev/
 *.log
+
+# Python bytecode from the theme generator and its tests
+__pycache__/
