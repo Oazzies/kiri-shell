@@ -9,15 +9,20 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 
 usage() {
 	cat <<EOF
-Usage: scripts/measure [--runs N] [--idle SECONDS] [--outputs N]
+Usage: scripts/measure [--runs N] [--idle SECONDS] [--outputs N] [--src DIR]
 
   --runs N        Start-up runs; the median is reported. Default: 10.
   --idle SECONDS  Length of the idle CPU window. Default: 60.
   --outputs N     Virtual outputs. Default: 2 (the owner's monitor count).
+  --src DIR       Measure the shell in DIR instead of src/, such as an older commit's src/
+                  in a git worktree, so every commit is measured with the same method.
 
 Method (keep it identical between phases):
   start-up  time from just before 'qs' is executed to its "kiri.shell: started" log line
             (qs --log-times, millisecond resolution); median of N fresh runs
+  start-up CPU  utime+stime of qs when the shell is ready (started, with a bar per output;
+            polled every 100 ms); median of the same runs. Wall time grows with the
+            machine's load; CPU time much less, so it compares across busy sessions
   idle CPU  utime+stime of the qs process from /proc/PID/stat over the idle window,
             starting 10 s after start-up; also context switches per second, all threads (wake-ups)
   memory    VmRSS (/proc/PID/status) and Pss (/proc/PID/smaps_rollup) at the end of the
@@ -39,6 +44,12 @@ while [[ $# -gt 0 ]]; do
 		--idle) idle="$2" ;;
 		--outputs) outputs="$2" ;;
 		esac
+		shift 2
+		;;
+	--src)
+		[[ $# -ge 2 && -f "$2/shell.qml" ]] || die "--src needs a folder with shell.qml"
+		SESSION_SRC="$(realpath "$2")"
+		export SESSION_SRC
 		shift 2
 		;;
 	-h | --help)
@@ -95,15 +106,22 @@ ctx_delta() {
 }
 
 generate_labwc
+# Prints the median of the numbers on stdin.
+median_of() {
+	sort -n | awk '{ v[NR] = $1 } END { print (NR % 2) ? v[(NR + 1) / 2] : int((v[NR / 2] + v[NR / 2 + 1]) / 2) }'
+}
+
 # Start-up: N fresh runs.
 startups=()
+startup_cpu=()
 for ((i = 1; i <= runs; i++)); do
 	run_dir="$out_dir/run"
 	start_headless_session "$outputs" "$run_dir"
 	wait_for_shell_ready "$run_dir" "$outputs" 20 || die "run $i: shell did not start; see ${run_dir#"$REPO_ROOT"/}"
 	startups+=("$(startup_ms "$run_dir")")
+	startup_cpu+=($(($(cpu_ticks "$(<"$run_dir/qs.pid")") * 1000 / $(getconf CLK_TCK))))
 	stop_headless_session "$run_dir" || die "run $i: labwc did not exit"
-	info "start-up run $i/$runs: ${startups[-1]} ms"
+	info "start-up run $i/$runs: ${startups[-1]} ms, ${startup_cpu[-1]} ms CPU"
 done
 mapfile -t sorted < <(printf '%s\n' "${startups[@]}" | sort -n)
 mid=$((runs / 2))
@@ -147,12 +165,14 @@ cpu_ms=$(((ticks_b - ticks_a) * 1000 / clk))
 summary="$(
 	cat <<EOF
 date: $(date -Iseconds)
-commit: $(git -C "$REPO_ROOT" rev-parse --short HEAD 2>/dev/null || echo none)$(git -C "$REPO_ROOT" diff --quiet 2>/dev/null || echo ' (dirty)')
+commit: $(git -C "${SESSION_SRC:-$REPO_ROOT}" rev-parse --short HEAD 2>/dev/null || echo none)$(git -C "${SESSION_SRC:-$REPO_ROOT}" diff --quiet 2>/dev/null || echo ' (dirty)')$([[ -z "${SESSION_SRC:-}" ]] || echo " (shell from $SESSION_SRC)")
+load average at the end: $(cut -d' ' -f1-3 /proc/loadavg)
 quickshell: $(qs --version 2>/dev/null | head -n1)
 labwc: $(labwc --version 2>/dev/null | head -n1)
 kernel: $(uname -r)
 setup: headless labwc, $outputs output(s), no user config, client GL: $gl
 start-up ms (median of $runs): $median   [min ${sorted[0]}, max ${sorted[-1]}]   runs: ${startups[*]}
+start-up CPU ms (median of $runs): $(printf '%s\n' "${startup_cpu[@]}" | median_of)   runs: ${startup_cpu[*]}
 idle CPU over ${idle} s: ${cpu_pct} %  (${cpu_ms} ms CPU time)
 wake-ups (context switches/s): $wakeups
 threads: $threads

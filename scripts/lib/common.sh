@@ -118,9 +118,10 @@ ensure_tooling_ini() {
 # clipboard history is $run_dir/cliphist.db; the share picker's pipes go in $run_dir/runtime,
 # never the real session's folder. Sets LABWC_RUN_PID to the background pid, which is also
 # the id of the session's own process group. Installs traps so that an early exit (die, Ctrl+C) still
-# tears the session down.
+# tears the session down. The shell comes from src/, or from SESSION_SRC if set (scripts/measure
+# --src, to measure an older tree with today's method).
 start_headless_session() {
-	local outputs="$1" run_dir="$2"
+	local outputs="$1" run_dir="$2" src="${SESSION_SRC:-$REPO_ROOT/src}"
 	[[ "$run_dir" == "$DEV_DIR"/?* ]] || die "run directory must be inside $DEV_DIR: '$run_dir'"
 	rm -rf "${run_dir:?}"
 	mkdir -p "$run_dir"
@@ -136,9 +137,9 @@ start_headless_session() {
 		KIRI_CHECKUPDATES="$REPO_ROOT/scripts/lib/fake-checkupdates" KIRI_FAKE_UPDATES="$run_dir/updates.txt" \
 		KIRI_CLIPHIST_DB="$run_dir/cliphist.db" KIRI_RUNTIME_DIR="$run_dir/runtime" \
 		XDG_DATA_HOME="$LABWC_GEN_DIR/data" \
-		QS_CONFIG_PATH="$REPO_ROOT/src" \
+		QS_CONFIG_PATH="$src" \
 		dbus-run-session -- labwc -C "$LABWC_GEN_DIR/config/labwc" \
-		-S "$(printf '%q %q %q' "$REPO_ROOT/scripts/lib/session.sh" "$run_dir" "$REPO_ROOT/src")" \
+		-S "$(printf '%q %q %q' "$REPO_ROOT/scripts/lib/session.sh" "$run_dir" "$src")" \
 		>"$run_dir/labwc.log" 2>&1 &
 	LABWC_RUN_PID=$!
 	trap kill_headless_session EXIT
