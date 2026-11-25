@@ -20,6 +20,9 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 [[ $# -eq 1 && -n "$1" ]] || die "usage: scripts/package-layout DESTDIR"
 dest="$(realpath -m "$1")"
 [[ "$dest" != / ]] || die "refusing to lay out the package over /"
+# A second layout over the first would nest folders and keep stale files; makepkg's pkgdir
+# starts empty.
+[[ ! -e "$dest" || -z "$(ls -A "$dest")" ]] || die "$dest isn't empty; lay the package out into a new folder"
 
 readonly THEME_NAME=Kiri
 share="$dest/usr/share"
