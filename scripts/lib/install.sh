@@ -23,9 +23,6 @@ resolve_install_paths() {
 	CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 	DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 	STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
-	# kiri-shell.service starts the shell from %h/.local/share/kiri-shell/shell.
-	[[ "$DATA_HOME" == "$HOME/.local/share" ]] ||
-		die "XDG_DATA_HOME='$DATA_HOME' isn't supported: kiri-shell.service expects the shell in ~/.local/share/kiri-shell/shell"
 	SHELL_DIR="$DATA_HOME/kiri-shell/shell"
 	SHARE_PICKER="$DATA_HOME/kiri-shell/share-picker"
 	THEME_NAME=Kiri

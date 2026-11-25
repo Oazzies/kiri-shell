@@ -6,6 +6,12 @@
 # shell only if a Kiri session is running (the installed shell doesn't watch its files, so
 # this is how it picks up the new ones; a locked screen locks again). Run it only when you
 # mean to install: the nested dev session doesn't need it.
+#
+# With --packaged it's the per-user half of the kiri-shell package (`kiri setup`): the
+# package already put the shell, units, themes, icons and login entry under /usr
+# (scripts/package-layout), so this writes only labwc's and the portals' config and the app
+# settings. Run over a per-user install, it removes that install's own copies of the rest,
+# so the package's take over.
 set -euo pipefail
 
 # shellcheck source=scripts/lib/common.sh
@@ -17,13 +23,15 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/settings.sh"
 
 usage() {
 	cat <<EOF
-Usage: scripts/install [--dry-run] [--no-reload] [--allow-dirty]
+Usage: scripts/install [--dry-run] [--no-reload] [--allow-dirty] [--packaged]
 
   --dry-run      Print what would change; change nothing.
   --no-reload    Don't reload the systemd user manager or restart a running shell
                  (used by the tests).
   --allow-dirty  Install even if what it installs (src/, labwc/, systemd/, portals/,
                  scripts/gen-labwc, scripts/gen-themes) has uncommitted changes.
+  --packaged     The kiri-shell package's setup (\`kiri setup\`): install only the files
+                 marked * below; the rest come from the package under /usr.
 
 Installs:
   ~/.local/share/kiri-shell/shell/          the shell (a copy of src/)
@@ -31,14 +39,15 @@ Installs:
   ~/.local/share/icons/Kiri/            the icon theme
   ~/.local/share/color-schemes/Kiri.colors   the KDE colour scheme
   ~/.config/ghostty/themes/Kiri         the terminal colours
-  ~/.config/labwc/                      rc.xml, autostart, shutdown, environment
-  ~/.config/xdg-desktop-portal/labwc-portals.conf
-  ~/.config/xdg-desktop-portal-wlr/labwc
+* ~/.config/labwc/                      rc.xml, autostart, shutdown, environment
+* ~/.config/xdg-desktop-portal/labwc-portals.conf
+* ~/.config/xdg-desktop-portal-wlr/labwc
   ~/.config/systemd/user/               kiri-session.target, kiri-shell.service
-  ~/.config/kiri-shell/                     created empty if missing, for the user's config.json
+* ~/.config/kiri-shell/                     created empty if missing, for the user's config.json
 The manifest goes to ~/.local/state/kiri-shell/install-manifest.
 
-Sets, in every session (Plasma too), remembering the old values for scripts/uninstall:
+Sets, in every session (Plasma too), remembering the old values for scripts/uninstall
+(both modes):
   the KDE colour scheme and icon theme (kdeglobals), the GTK theme, icon theme and dark
   preference (gtk-3.0 and gtk-4.0 settings.ini, and GSettings), libadwaita's colour scheme
   and accent, and Ghostty's theme line.
@@ -48,11 +57,13 @@ EOF
 dry_run=false
 reload=true
 allow_dirty=false
+packaged=false
 while [[ $# -gt 0 ]]; do
 	case "$1" in
 	--dry-run) dry_run=true ;;
 	--no-reload) reload=false ;;
 	--allow-dirty) allow_dirty=true ;;
+	--packaged) packaged=true ;;
 	-h | --help)
 		usage
 		exit 0
@@ -67,9 +78,21 @@ done
 
 resolve_install_paths
 read_manifest
-sources=(src labwc systemd portals scripts/gen-labwc scripts/gen-themes)
-if ! $allow_dirty && [[ -n "$(git -C "$REPO_ROOT" status --porcelain -- "${sources[@]}")" ]]; then
-	die "${sources[*]} have uncommitted changes; commit them or pass --allow-dirty"
+undo="scripts/uninstall"
+if $packaged; then
+	# The package's own copies, under REPO_ROOT (/usr/share/kiri-shell).
+	SHELL_DIR="$REPO_ROOT/src"
+	SHARE_PICKER="$REPO_ROOT/portals/kiri-share-picker"
+	undo="kiri reset"
+	[[ -f "$SHELL_DIR/shell.qml" ]] || die "no shell at $SHELL_DIR; is the kiri-shell package installed?"
+else
+	# kiri-shell.service starts the shell from %h/.local/share/kiri-shell/shell.
+	[[ "$DATA_HOME" == "$HOME/.local/share" ]] ||
+		die "XDG_DATA_HOME='$DATA_HOME' isn't supported: kiri-shell.service expects the shell in ~/.local/share/kiri-shell/shell"
+	sources=(src labwc systemd portals scripts/gen-labwc scripts/gen-themes)
+	if ! $allow_dirty && [[ -n "$(git -C "$REPO_ROOT" status --porcelain -- "${sources[@]}")" ]]; then
+		die "${sources[*]} have uncommitted changes; commit them or pass --allow-dirty"
+	fi
 fi
 
 work="$(mktemp -d)"
@@ -104,24 +127,29 @@ files=(
 	"$work/environment|$CONFIG_HOME/labwc/environment|0644"
 	"$REPO_ROOT/portals/labwc-portals.conf|$CONFIG_HOME/xdg-desktop-portal/labwc-portals.conf|0644"
 	"$work/xdpw-labwc.conf|$CONFIG_HOME/xdg-desktop-portal-wlr/labwc|0644"
-	"$REPO_ROOT/portals/kiri-share-picker|$SHARE_PICKER|0755"
-	"$REPO_ROOT/systemd/kiri-session.target|$CONFIG_HOME/systemd/user/kiri-session.target|0644"
-	"$REPO_ROOT/systemd/kiri-shell.service|$CONFIG_HOME/systemd/user/kiri-shell.service|0644"
-	"$work/themes/data/color-schemes/$THEME_NAME.colors|$DATA_HOME/color-schemes/$THEME_NAME.colors|0644"
-	"$work/themes/config/ghostty/themes/$THEME_NAME|$CONFIG_HOME/ghostty/themes/$THEME_NAME|0644"
 )
-# The shell: the tracked files of src/, so editor files and local junk stay out.
-mkdir -p "$work/shell"
-while IFS= read -r -d '' f; do
-	mkdir -p "$work/shell/$(dirname "${f#src/}")"
-	cp -p "$REPO_ROOT/$f" "$work/shell/${f#src/}"
-done < <(git -C "$REPO_ROOT" ls-files -z -- src)
 # Directories Kiri owns entirely: "source|target".
-dirs=(
-	"$work/shell|$SHELL_DIR"
-	"$work/theme|$THEME_DIR"
-	"$work/themes/data/icons/$THEME_NAME|$ICON_DIR"
-)
+dirs=()
+if ! $packaged; then
+	files+=(
+		"$REPO_ROOT/portals/kiri-share-picker|$SHARE_PICKER|0755"
+		"$REPO_ROOT/systemd/kiri-session.target|$CONFIG_HOME/systemd/user/kiri-session.target|0644"
+		"$REPO_ROOT/systemd/kiri-shell.service|$CONFIG_HOME/systemd/user/kiri-shell.service|0644"
+		"$work/themes/data/color-schemes/$THEME_NAME.colors|$DATA_HOME/color-schemes/$THEME_NAME.colors|0644"
+		"$work/themes/config/ghostty/themes/$THEME_NAME|$CONFIG_HOME/ghostty/themes/$THEME_NAME|0644"
+	)
+	# The shell: the tracked files of src/, so editor files and local junk stay out.
+	mkdir -p "$work/shell"
+	while IFS= read -r -d '' f; do
+		mkdir -p "$work/shell/$(dirname "${f#src/}")"
+		cp -p "$REPO_ROOT/$f" "$work/shell/${f#src/}"
+	done < <(git -C "$REPO_ROOT" ls-files -z -- src)
+	dirs+=(
+		"$work/shell|$SHELL_DIR"
+		"$work/theme|$THEME_DIR"
+		"$work/themes/data/icons/$THEME_NAME|$ICON_DIR"
+	)
+fi
 
 # Runs a command, or prints it in dry-run mode.
 act() {
@@ -160,7 +188,7 @@ for entry in "${files[@]}"; do
 		backups["$target"]="$copy"
 	fi
 done
-for entry in "${dirs[@]}"; do
+for entry in "${dirs[@]+"${dirs[@]}"}"; do
 	IFS='|' read -r source target <<<"$entry"
 	assert_managed_path dir "$target"
 	if present "$target" && [[ -z "${PREV_DIRS[$target]:-}" ]]; then
@@ -216,7 +244,7 @@ for entry in "${files[@]}"; do
 	fi
 	act install -D -m "$mode" "$source" "$target"
 done
-for entry in "${dirs[@]}"; do
+for entry in "${dirs[@]+"${dirs[@]}"}"; do
 	IFS='|' read -r source target <<<"$entry"
 	if present "$target"; then
 		act rm -rf "${target:?}"
@@ -259,5 +287,5 @@ fi
 if $dry_run; then
 	info "dry run: nothing was changed"
 else
-	info "installed; to try it, see docs/recovery.md (real-session test). Undo with scripts/uninstall"
+	info "installed; to try it, see docs/recovery.md (real-session test). Undo with $undo"
 fi
