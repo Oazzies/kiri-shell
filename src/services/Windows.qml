@@ -24,6 +24,21 @@ Singleton {
     /// The window that was focused when the desktop was shown; it's brought up last.
     property Toplevel focusedBeforeDesktop: null
 
+    // Windows coming and going, at debug level, to trace an app that runs without a window
+    // (a single-instance app whose window vanished swallows every later launch). The app ID
+    // only: titles can name private documents.
+    Connections {
+        function onObjectInsertedPost(object: QtObject, index: int) {
+            console.debug(Log.windows, "window opened: " + ((object as Toplevel)?.appId ?? ""));
+        }
+
+        function onObjectRemovedPost(object: QtObject, index: int) {
+            console.debug(Log.windows, "window closed: " + ((object as Toplevel)?.appId ?? ""));
+        }
+
+        target: ToplevelManager.toplevels
+    }
+
     /// Brings a window to the front and focuses it, un-minimising it if needed.
     function activate(toplevel: Toplevel) {
         if (!toplevel)
