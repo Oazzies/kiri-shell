@@ -89,6 +89,10 @@ else
 	# kiri-shell.service starts the shell from %h/.local/share/kiri-shell/shell.
 	[[ "$DATA_HOME" == "$HOME/.local/share" ]] ||
 		die "XDG_DATA_HOME='$DATA_HOME' isn't supported: kiri-shell.service expects the shell in ~/.local/share/kiri-shell/shell"
+	# The shell is copied from git's list of src/, so this mode needs the repo itself, not
+	# the package's copy of the scripts (that's --packaged, `kiri setup`).
+	git -C "$REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1 ||
+		die "$REPO_ROOT isn't a git checkout; with the kiri-shell package, run \`kiri setup\` instead"
 	sources=(src labwc systemd portals scripts/gen-labwc scripts/gen-themes)
 	if ! $allow_dirty && [[ -n "$(git -C "$REPO_ROOT" status --porcelain -- "${sources[@]}")" ]]; then
 		die "${sources[*]} have uncommitted changes; commit them or pass --allow-dirty"
@@ -144,6 +148,7 @@ if ! $packaged; then
 		mkdir -p "$work/shell/$(dirname "${f#src/}")"
 		cp -p "$REPO_ROOT/$f" "$work/shell/${f#src/}"
 	done < <(git -C "$REPO_ROOT" ls-files -z -- src)
+	[[ -f "$work/shell/shell.qml" ]] || die "copying the shell from src/ failed"
 	dirs+=(
 		"$work/shell|$SHELL_DIR"
 		"$work/theme|$THEME_DIR"
@@ -198,6 +203,14 @@ for entry in "${dirs[@]+"${dirs[@]}"}"; do
 done
 # shellcheck disable=SC2034
 for dir in "${INSTALL_PARENTS[@]}"; do
+	# Only folders this install writes into (or under) count as made by it.
+	in_use=false
+	for entry in "${files[@]}" "${dirs[@]+"${dirs[@]}"}"; do
+		IFS='|' read -r _ target _ <<<"$entry"
+		[[ "$target" == "$dir"/* ]] && in_use=true && break
+	done
+	[[ "$dir" == "$CONFIG_HOME/kiri-shell" || "$dir" == "$(dirname "$MANIFEST")" ]] && in_use=true
+	$in_use || continue
 	[[ -d "$dir" ]] || created["$dir"]=1
 done
 # Each setting's state before Kiri: what an earlier install recorded while the setting still
@@ -288,4 +301,10 @@ if $dry_run; then
 	info "dry run: nothing was changed"
 else
 	info "installed; to try it, see docs/recovery.md (real-session test). Undo with $undo"
+	# The running session's labwc, portals and systemd environment still name the per-user
+	# shell this replaced, so keybinds and screen sharing need a fresh login.
+	if $packaged && [[ -n "${PREV_DIRS[$DATA_HOME/kiri-shell/shell]:-}" ]] &&
+		[[ "$(systemctl --user is-active kiri-shell.service 2>/dev/null)" == active ]]; then
+		warn "this replaced a per-user install while Kiri runs: log out and back in now"
+	fi
 fi
