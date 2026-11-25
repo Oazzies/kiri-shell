@@ -1,0 +1,55 @@
+# PKGBUILD for Kiri, a Wayland desktop shell for labwc built with Quickshell.
+# Build: `makepkg` in this folder fetches the tag v$pkgver from GitHub. The package holds
+# everything that's the same for every user (scripts/package-layout); each user then runs
+# `kiri setup` for the per-user half (labwc's and the portals' config, the app settings).
+pkgname=kiri-shell
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='A calm, flat Wayland desktop shell for labwc, built with Quickshell'
+arch=('any')
+url='https://github.com/Oazzies/kiri-shell'
+license=('GPL-3.0-or-later')
+# Quickshell's QML API changes between releases, so the shell is pinned to one (ADR 0002).
+depends=(
+	'quickshell>=0.3.2' 'quickshell<0.3.3'
+	'labwc' 'uwsm' 'bash' 'python' 'systemd'
+	'pipewire' 'wireplumber'
+	'xdg-desktop-portal' 'xdg-desktop-portal-wlr' 'xdg-desktop-portal-gtk'
+	'wl-clipboard' 'cliphist'
+	'noto-fonts' 'ttf-montserrat' 'ttf-jetbrains-mono'
+	'breeze-icons' 'breeze-cursors'
+)
+optdepends=(
+	'networkmanager: the network tile and bar icon'
+	'bluez: the Bluetooth tile'
+	'power-profiles-daemon: the power profile switch'
+	'upower: the battery in quick settings'
+	'ddcutil: monitor brightness over DDC/CI'
+	'wlsunset: the night light'
+	'pacman-contrib: the update check (checkupdates)'
+	'cachy-update: the default "Update now" command (arch-update)'
+	'ghostty: the terminal on Super+Return and in the dock'
+	'dolphin: the file manager on Super+E and in the dock'
+	'kate: the dock'"'"'s Notes and Code apps'
+	'polkit-kde-agent: password prompts for system actions'
+	'kwallet-pam: unlocks the wallet at login'
+	'adw-gtk-theme: the GTK theme Kiri'"'"'s GTK colours build on'
+	'plasma-integration: Kiri'"'"'s colours and icons in Qt apps'
+	'plasma-workspace: kiri setup sets the KDE colour scheme and icons'
+	'kconfig: kiri setup writes kdeglobals and the GTK settings'
+	'glib2: kiri setup sets the GTK and libadwaita settings'
+)
+makedepends=('git' 'python')
+install=kiri-shell.install
+source=("$pkgname::git+$url.git#tag=v$pkgver")
+sha256sums=('SKIP')
+
+check() {
+	cd "$pkgname"
+	python -B -m unittest discover -s tests/themes
+}
+
+package() {
+	cd "$pkgname"
+	scripts/package-layout "$pkgdir"
+}

@@ -1,0 +1,24 @@
+# kiri-shell.install: pacman's messages for the kiri-shell package.
+
+post_install() {
+	cat <<'EOF'
+==> Kiri is installed. Each user who wants it runs, once:
+      kiri setup
+    then picks "Kiri" on the login screen. `kiri reset` undoes the setup.
+    Getting in and out safely: /usr/share/doc/kiri-shell/recovery.md
+EOF
+}
+
+post_upgrade() {
+	cat <<'EOF'
+==> Kiri was upgraded. Run `kiri setup` again as each user, then log out and back in
+    (or run `systemctl --user restart kiri-shell` in a Kiri session).
+EOF
+}
+
+pre_remove() {
+	cat <<'EOF'
+==> Before removing Kiri, run `kiri reset` as each user who ran `kiri setup`; it puts their
+    labwc config and app settings back. It can't run once the package is gone.
+EOF
+}
