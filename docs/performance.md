@@ -397,3 +397,47 @@ session; the absolute numbers aren't comparable with Phase 6's quieter run.
 **No change read into these:** the start-up ranges overlap (the +16 ms median sits inside
 Phase 7's 71 ms spread under load), idle CPU is identical, and Pss moves with load. Nothing
 in the shell's start-up path changed. Re-measure on a quiet machine next phase.
+
+## Phase 8 (2026-12-07): the performance pass
+
+Phase 8's runtime changes are small: a `Screens` service that leaves Qt's placeholder screen
+out, an empty config read without a warning, and a log rule in the unit (not used by
+measurements). `scripts/measure` gained a **start-up CPU** metric (`utime + stime` of `qs`
+when the shell is ready) and `--src DIR`, which measures an older tree's `src/` with
+today's method.
+
+**The machine was busy throughout** (load average 10 to 19 on 12 hardware threads: the
+owner's builds, a VM and a browser). Start-up is CPU-bound (its CPU time is about its wall
+time), so contention inflates it, CPU time included. All runs below were back to back in
+one session, so they compare with each other, not with earlier phases' quieter numbers.
+
+| Metric | Phase 0 (`0b4c170`, its own script) | Phase 7 (`357ec1c`) | Phase 8 (`b84f2f3`) |
+|---|---|---|---|
+| Start-up (median of 10) | 147 ms | 388 ms (load 16) | 300 ms (load 10 to 14) |
+| Start-up CPU (median of 10) | not measured (\*) | 405 ms | 320 ms |
+| Idle CPU over 60 s | 0.000 % | 0.433 % | 0.417 % |
+| Wake-ups | 0.00 /s | 59.58 /s | 57.17 /s |
+| Pss | 122 MiB | 220 MiB | 231 MiB |
+
+(\*) Phase 0's shell doesn't log the per-output bar lines today's readiness check waits for.
+
+**Phase 8 against Phase 7: no change read.** Idle CPU and wake-ups match; start-up moved
+with the load (the Phase 8 run had the quieter minute); Pss moved by 11 MiB between two runs
+of near-identical code, as it has moved under load before (Phase 7: 226 against 217).
+
+**Against the Phase 0 baseline, every change is explained** by an earlier phase, measured
+when it was added:
+
+| Change since Phase 0 | Where it comes from |
+|---|---|
+| Start-up +about 80 ms on a quiet machine (113 → 191 ms at Phase 6) | Each phase's surfaces and services: the dock (Phase 2), the desktop and its fonts (3), the status services (4). Nothing starts that isn't on screen; popups and the launcher load on demand. |
+| Idle CPU 0 → about 0.25 % on a quiet machine, 0.4 % under load | The live network figures redraw the bar once a second (Phase 4c, the design's), and the clock's digits roll once a minute (Phase 3). Both stop under a fullscreen window. Nothing else wakes. |
+| Pss +about 85 to 100 MiB | Mostly per-window render state: Qt's threaded render loop gives each bar, dock and desktop window its own render thread and GL context (B-014: about 27 MiB for 4 windows at Phase 2, plus about 25 MiB for the 2 desktop windows at Phase 3). The rest is the services' code and the fonts. |
+
+**What would change it:** Qt's basic render loop (`QSG_RENDER_LOOP=basic`) measured 27 MiB
+less at Phase 2 (B-014), and also avoids the lock screen crash on unplugging a monitor
+(B-039). It renders every window from the main thread, so its smoothness on the real
+monitors has to be checked first. That's the owner's decision.
+
+**Still to do:** re-measure all three on an idle machine (nothing else running for the
+ten minutes `scripts/measure` takes three times), with `--src` for each tree.
