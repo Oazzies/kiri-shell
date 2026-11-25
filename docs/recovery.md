@@ -67,6 +67,10 @@ scripts/install --dry-run   # read the list: only ~/.config and ~/.local paths
 scripts/install
 ```
 
+With the `kiri-shell` package instead (Phase 8, [packaging/README.md](../packaging/README.md)),
+`kiri setup` takes the place of `scripts/install` and `kiri reset` of `scripts/uninstall`;
+everything below applies the same way.
+
 The install starts nothing. It copies the files, then runs `systemctl --user daemon-reload`.
 The labwc and portal files are read only by a labwc session, and no unit is enabled.
 
