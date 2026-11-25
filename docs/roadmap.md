@@ -213,7 +213,23 @@ supporting service started by a systemd user session.
 - A PKGBUILD, install and uninstall scripts, README, CHANGELOG, a licence (the owner
   chooses), and semantic versioning.
 
+## Phase 9: The owner's requests after the first release
+
+**Goal:** the dock, icons, colours and monitors the way the owner uses them daily.
+
+**Acceptance criteria**
+
+- The dock has no built-in pinned apps. It shows running apps, and a right click pins or
+  unpins one.
+- Every app icon the shell draws gets Kiri's duotone skin live, without generated icon files
+  (ADR 0009).
+- Dark mode: the design's Dusk theme, switched in quick settings, for the shell and the apps
+  Phase 7 themes.
+- Only the main monitor shows the bar, dock, clock, sun, popups and the lock screen's form;
+  every other monitor shows only the wallpaper.
+- The monitors can be arranged under labwc, and the layout persists across logins.
+
 ## Later, optional
 
 - A greetd greeter as the login screen. The owner decides whether to do it.
-- The design's Dusk and Auto themes. These are not designed yet.
+- The design's Auto theme (Dusk arrives in Phase 9).
