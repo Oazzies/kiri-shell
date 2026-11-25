@@ -122,7 +122,9 @@ Singleton {
 
     Connections {
         // An offered screen unplugged: its card goes; with none left, the request is declined.
-        function onScreensChanged() {
+        // On Screens, not Quickshell: Screens.list is itself recomputed from Quickshell's
+        // screensChanged, and this handler must see the new list.
+        function onListChanged() {
             if (!root.pending)
                 return;
             const names = ShareModel.present(root.offered, Screens.list.map(s => s.name));
@@ -136,7 +138,7 @@ Singleton {
                 root.keyScreen = names[0];
         }
 
-        target: Quickshell
+        target: Screens
     }
 
     Process {
