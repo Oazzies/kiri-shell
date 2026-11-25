@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# kiri: the command the kiri-shell package installs as /usr/bin/kiri. The package puts the
+# shell, units, themes and login entry under /usr; this does the per-user half, which a
+# package can't: labwc's and the portals' config in ~/.config, and the app appearance
+# settings (scripts/install --packaged). `kiri reset` undoes it with scripts/uninstall. Both
+# keep the same manifest as a per-user install, so either undoes the other.
+set -euo pipefail
+
+# Where the package keeps its copy of the repo's runtime files (scripts/package-layout).
+root="${KIRI_ROOT:-/usr/share/kiri-shell}"
+
+usage() {
+	cat <<EOF
+Usage: kiri COMMAND [OPTIONS]
+
+  setup [--dry-run]   Set Kiri up for this user: labwc's and the portals' config, and Kiri's
+                      look in KDE, GTK and Ghostty apps (old values are remembered).
+  reset [--dry-run]   Undo setup: remove those files and put the old settings back.
+  version             Print Kiri's version.
+
+--dry-run prints what would change and changes nothing. See
+/usr/share/doc/kiri-shell/recovery.md for logging in to Kiri and getting back out.
+EOF
+}
+
+[[ $# -ge 1 ]] || {
+	usage >&2
+	exit 2
+}
+command="$1"
+shift
+case "$command" in
+setup) exec "$root/scripts/install" --packaged "$@" ;;
+reset) exec "$root/scripts/uninstall" "$@" ;;
+version | --version) cat "$root/VERSION" ;;
+-h | --help | help) usage ;;
+*)
+	usage >&2
+	echo "kiri: unknown command '$command'" >&2
+	exit 2
+	;;
+esac

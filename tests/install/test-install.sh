@@ -346,6 +346,76 @@ else
 	echo "test-install: SKIPPED: app settings, plasma-apply-colorscheme or ghostty is not installed" >&2
 fi
 
+# 12. The package (scripts/package-layout) and its per-user half, `kiri setup` (install
+# --packaged): only labwc's and the portals' config go in the home, pointing at the
+# package's shell; setup over a per-user install takes that install's own copies away and
+# keeps its settings record; `kiri reset` leaves the home as it was.
+pkg="$tmp/pkg"
+"$repo/scripts/package-layout" "$pkg" >"$tmp/out.log" 2>&1 || fail "package-layout failed: $(tail -n1 "$tmp/out.log")"
+pkg_root="$pkg/usr/share/kiri-shell"
+for f in usr/bin/kiri usr/share/kiri-shell/src/shell.qml usr/share/kiri-shell/scripts/install \
+	usr/lib/systemd/user/kiri-shell.service usr/lib/systemd/user/kiri-session.target \
+	usr/share/wayland-sessions/kiri.desktop usr/share/themes/Kiri/labwc/themerc usr/share/themes/Kiri/gtk-4.0/gtk.css \
+	usr/share/icons/Kiri/index.theme usr/share/color-schemes/Kiri.colors usr/share/ghostty/themes/Kiri \
+	usr/share/licenses/kiri-shell/LICENSE; do
+	[[ -f "$pkg/$f" ]] || fail "the package lacks /$f"
+done
+grep -q -- '-p /usr/share/kiri-shell/src$' "$pkg/usr/lib/systemd/user/kiri-shell.service" ||
+	fail "the package's unit doesn't start the shell from /usr/share/kiri-shell/src"
+[[ -z "$(find "$pkg" -path '*/.dev*' -o -name '*.kiri-backup' -o -name '__pycache__')" ]] || fail "the package holds local files"
+# Runs the package's kiri command with HOME=$1 and the remaining arguments, its data dirs
+# first so KDE's tools find the package's colour scheme.
+kiri_in() {
+	local home="$1"
+	shift
+	isolated "$home" env KIRI_ROOT="$pkg_root" XDG_DATA_DIRS="$pkg/usr/share:/usr/share" \
+		"$pkg/usr/bin/kiri" "$@" >"$tmp/out.log" 2>&1
+}
+kiri_in "$fake_home" version && [[ "$(cat "$tmp/out.log")" == "$(cat "$repo/VERSION")" ]] || fail "kiri version doesn't print VERSION"
+pkg_home="$(new_home packaged)"
+mkdir -p "$pkg_home/.config/glib-2.0/settings"
+before="$(snapshot "$pkg_home")"
+kiri_in "$pkg_home" setup --dry-run --no-reload || fail "kiri setup --dry-run exited non-zero: $(tail -n1 "$tmp/out.log")"
+[[ "$(snapshot "$pkg_home")" == "$before" ]] || fail "kiri setup --dry-run changed files"
+kiri_in "$pkg_home" setup --no-reload || fail "kiri setup exited non-zero: $(tail -n1 "$tmp/out.log")"
+packaged_files="$(cd "$pkg_home" && find . -type f | grep -vE '^\./\.config/(kdeglobals|gtk-[34]\.0/settings\.ini|glib-2\.0/.*|ghostty/config\.ghostty)$' | LC_ALL=C sort)"
+[[ "$packaged_files" == "./.config/labwc/autostart
+./.config/labwc/environment
+./.config/labwc/rc.xml
+./.config/labwc/shutdown
+./.config/xdg-desktop-portal-wlr/labwc
+./.config/xdg-desktop-portal/labwc-portals.conf
+./.local/state/kiri-shell/install-manifest" ]] || fail "kiri setup wrote other files than the per-user config:
+$packaged_files"
+[[ -d "$pkg_home/.config/kiri-shell" ]] || fail "kiri setup didn't make the config folder"
+grep -qx "QS_CONFIG_PATH=$pkg_root/src" "$pkg_home/.config/labwc/environment" ||
+	fail "kiri setup's environment doesn't point QS_CONFIG_PATH at the package's shell"
+grep -qx "chooser_cmd=$pkg_root/portals/kiri-share-picker" "$pkg_home/.config/xdg-desktop-portal-wlr/labwc" ||
+	fail "kiri setup's portal config doesn't use the package's share picker"
+if command -v plasma-apply-colorscheme >/dev/null; then
+	[[ "$(kreadconfig6 --file "$pkg_home/.config/kdeglobals" --group General --key ColorScheme)" == Kiri ]] ||
+		fail "kiri setup didn't apply the package's colour scheme"
+fi
+kiri_in "$pkg_home" reset --no-reload || fail "kiri reset exited non-zero: $(tail -n1 "$tmp/out.log")"
+# The standard folders ~/.local and ~/.local/state stay, as after a per-user uninstall.
+left="$(snapshot "$pkg_home" | grep -vE "$settings_left" | grep -vE "$settings_dirs" | grep -vxE '\./\.local/(state/)?')"
+[[ "$left" == "$(grep -vE "$settings_left" <<<"$before" | grep -vE "$settings_dirs")" ]] ||
+	fail "kiri reset left something behind:
+$left"
+# Over a per-user install.
+move_home="$(new_home packaged-over-user)"
+run_in "$move_home" install --allow-dirty || fail "install into move_home exited non-zero"
+record="$(grep '^setting' "$move_home/.local/state/kiri-shell/install-manifest" | sort)"
+kiri_in "$move_home" setup --no-reload || fail "kiri setup over a per-user install exited non-zero: $(tail -n1 "$tmp/out.log")"
+for gone in .local/share/kiri-shell/shell .local/share/kiri-shell/share-picker .config/systemd/user/kiri-shell.service \
+	.local/share/themes/Kiri .local/share/icons/Kiri .local/share/color-schemes/Kiri.colors .config/ghostty/themes/Kiri; do
+	[[ ! -e "$move_home/$gone" ]] || fail "kiri setup left the per-user install's $gone"
+done
+[[ "$(grep '^setting' "$move_home/.local/state/kiri-shell/install-manifest" | sort)" == "$record" ]] ||
+	fail "kiri setup over a per-user install lost the settings record"
+kiri_in "$move_home" reset --no-reload || fail "kiri reset after a move exited non-zero: $(tail -n1 "$tmp/out.log")"
+[[ ! -e "$move_home/.local/state/kiri-shell/install-manifest" ]] || fail "kiri reset after a move didn't finish"
+
 # Nothing above touched the real settings.
 [[ "$(real_state)" == "$real_before" ]] || fail "the real settings files changed during the test"
 

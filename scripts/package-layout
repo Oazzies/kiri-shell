@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# package-layout: lays out the kiri-shell package's files under DESTDIR, for the PKGBUILD's
+# package() (packaging/PKGBUILD). Everything that's the same for every user goes under /usr:
+# - /usr/share/kiri-shell/        the repo's runtime parts: the shell (src/), the labwc and
+#                                 portal templates, the units' sources, the install scripts
+#                                 and generators `kiri setup` runs, and VERSION
+# - /usr/share/themes/Kiri/       the window theme (labwc) and the GTK themes
+# - /usr/share/icons/Kiri/        the icon theme
+# - /usr/share/color-schemes/Kiri.colors, /usr/share/ghostty/themes/Kiri
+# - /usr/lib/systemd/user/        kiri-session.target, kiri-shell.service (shell from /usr)
+# - /usr/share/wayland-sessions/kiri.desktop   the login screen entry
+# - /usr/bin/kiri                 `kiri setup`, `kiri reset`, `kiri version`
+# - the licence and the user docs
+# The per-user half (labwc's and the portals' config, the app settings) is `kiri setup`.
+set -euo pipefail
+
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
+
+[[ $# -eq 1 && -n "$1" ]] || die "usage: scripts/package-layout DESTDIR"
+dest="$(realpath -m "$1")"
+[[ "$dest" != / ]] || die "refusing to lay out the package over /"
+
+readonly THEME_NAME=Kiri
+share="$dest/usr/share"
+root="$share/kiri-shell"
+
+work="$(mktemp -d)"
+trap 'rm -rf "${work:?}"' EXIT
+
+# The repo's runtime parts. In a git checkout only tracked files go in, so editor files and
+# local runs stay out.
+runtime=(src labwc portals systemd session scripts/install scripts/uninstall scripts/gen-labwc
+	scripts/gen-themes scripts/lib/common.sh scripts/lib/install.sh scripts/lib/settings.sh VERSION)
+if git -C "$REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1; then
+	mapfile -d '' -t paths < <(git -C "$REPO_ROOT" ls-files -z -- "${runtime[@]}")
+else
+	mapfile -d '' -t paths < <(cd "$REPO_ROOT" && find "${runtime[@]}" -type f ! -name .qmlls.ini -print0)
+fi
+[[ ${#paths[@]} -gt 0 ]] || die "found none of the runtime files in $REPO_ROOT"
+for path in "${paths[@]}"; do
+	mode=0644
+	[[ -x "$REPO_ROOT/$path" ]] && mode=0755
+	install -D -m "$mode" "$REPO_ROOT/$path" "$root/$path"
+done
+[[ -f "$root/src/shell.qml" && -f "$root/VERSION" ]] || die "the shell or VERSION is missing from the layout"
+
+# The themes, generated from the tokens as scripts/install does.
+"$REPO_ROOT/scripts/gen-labwc" --uwsm "$work/gen" >/dev/null 2>&1 || die "generating the labwc theme failed; run scripts/gen-labwc to see why"
+"$REPO_ROOT/scripts/gen-themes" "$work/themes" || die "generating the app themes failed"
+mkdir -p "$share/themes/$THEME_NAME"
+cp -R "$work/gen/data/themes/$THEME_NAME/." "$work/themes/data/themes/$THEME_NAME/." "$share/themes/$THEME_NAME/"
+mkdir -p "$share/icons"
+cp -R "$work/themes/data/icons/$THEME_NAME" "$share/icons/$THEME_NAME"
+install -D -m 0644 "$work/themes/data/color-schemes/$THEME_NAME.colors" "$share/color-schemes/$THEME_NAME.colors"
+install -D -m 0644 "$work/themes/config/ghostty/themes/$THEME_NAME" "$share/ghostty/themes/$THEME_NAME"
+# Directories 0755, files 0644, whatever the build's umask.
+find "$share/themes/$THEME_NAME" "$share/icons/$THEME_NAME" -type d -exec chmod 0755 {} +
+find "$share/themes/$THEME_NAME" "$share/icons/$THEME_NAME" -type f -exec chmod 0644 {} +
+
+# The units. The shell runs from the package's copy instead of a per-user install's.
+install -D -m 0644 "$REPO_ROOT/systemd/kiri-session.target" "$dest/usr/lib/systemd/user/kiri-session.target"
+user_shell="%h/.local/share/kiri-shell/shell"
+grep -qF -- "-p $user_shell" "$REPO_ROOT/systemd/kiri-shell.service" || die "kiri-shell.service no longer starts the shell from $user_shell; update this script"
+sed "s|-p $user_shell|-p /usr/share/kiri-shell/src|" "$REPO_ROOT/systemd/kiri-shell.service" >"$work/kiri-shell.service"
+install -D -m 0644 "$work/kiri-shell.service" "$dest/usr/lib/systemd/user/kiri-shell.service"
+
+install -D -m 0644 "$REPO_ROOT/session/kiri.desktop" "$share/wayland-sessions/kiri.desktop"
+install -D -m 0755 "$REPO_ROOT/scripts/kiri" "$dest/usr/bin/kiri"
+install -D -m 0644 "$REPO_ROOT/LICENSE" "$share/licenses/kiri-shell/LICENSE"
+for doc in README.md CHANGELOG.md docs/recovery.md docs/config.md; do
+	install -D -m 0644 "$REPO_ROOT/$doc" "$share/doc/kiri-shell/${doc##*/}"
+done
+info "laid out kiri-shell $(<"$root/VERSION") in $dest"
