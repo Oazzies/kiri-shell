@@ -1,3 +1,5 @@
+# shellcheck shell=bash disable=SC2034,SC2154
+# (makepkg reads the variables and sets pkgdir, which shellcheck can't see.)
 # PKGBUILD for Kiri, a Wayland desktop shell for labwc built with Quickshell.
 # Build: `makepkg` in this folder fetches the tag v$pkgver from GitHub. The package holds
 # everything that's the same for every user (scripts/package-layout); each user then runs
@@ -45,11 +47,11 @@ source=("$pkgname::git+$url.git#tag=v$pkgver")
 sha256sums=('SKIP')
 
 check() {
-	cd "$pkgname"
+	cd "$pkgname" || return 1
 	python -B -m unittest discover -s tests/themes
 }
 
 package() {
-	cd "$pkgname"
+	cd "$pkgname" || return 1
 	scripts/package-layout "$pkgdir"
 }

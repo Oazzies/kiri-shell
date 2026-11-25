@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # kiri-shell.install: pacman's messages for the kiri-shell package.
 
 post_install() {

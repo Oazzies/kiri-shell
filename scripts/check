@@ -49,13 +49,15 @@ repo_files() {
 # Every QML/JS source in the repo.
 mapfile -t qml_files < <(repo_files 'src/*.qml' 'src/*.js' 'src/*.mjs' 'tests/*.qml' 'tests/*.js')
 # Every shell script: files under scripts/, .githooks/, labwc/session/, portals/ and tests/install/
-# with a shell shebang, plus *.sh.
+# with a shell shebang, plus *.sh, plus the PKGBUILD and its install script (bash without a
+# shebang; each names its shell for shellcheck).
 mapfile -t shell_files < <(
 	repo_files scripts .githooks labwc/session portals tests/install | while read -r f; do
 		if [[ "$f" == *.sh ]] || grep -qE '^#!.*\b(ba)?sh\b' <<<"$(head -n1 "$f")"; then
 			printf '%s\n' "$f"
 		fi
 	done
+	repo_files packaging/PKGBUILD packaging/kiri-shell.install
 )
 
 # 1. qmlformat: the formatted output must equal the file.
