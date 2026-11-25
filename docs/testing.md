@@ -112,7 +112,8 @@ layers:
      outputs back recreates the bar, dock and desktop;
    - an output unplugged and plugged in again while locked: the lock stays, the new output
      shows it, and the test password unlocks. With Qt's threaded render loop the unplug
-     sometimes ends the shell (backlog B-039), and the test says so;
+     sometimes ends the shell (backlog B-039); the test then reports a known failure, which
+     doesn't fail the run, and the lock checks after it don't run;
    - the log has no warnings beyond the ones the test provokes.
 4. **Manual checks** in the nested session (`scripts/dev`), using the checklists below. For
    visual changes, add a `grim` screenshot next to the design frame.
