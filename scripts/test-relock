@@ -37,9 +37,6 @@ check_quickshell_version
 run_dir="$DEV_DIR/test-relock"
 pam_dir="$DEV_DIR/test-relock-pam"
 png() { python3 -I "$REPO_ROOT/scripts/lib/png.py" "$@"; }
-token() {
-	sed -nE "s/^[[:space:]]*readonly property [a-z]+ $1: \"?([^\"]*)\"?$/\1/p" "$REPO_ROOT/src/theme/Tokens.qml"
-}
 WALLPAPER="$(token wallpaper)"
 DOCK_WIDTH="$(token dockWidth)"
 

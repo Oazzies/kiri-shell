@@ -107,10 +107,6 @@ fail() {
 }
 pass() { info "ok: $*"; }
 
-# Reads a token's value from src/theme/Tokens.qml, as gen-labwc does.
-token() {
-	sed -nE "s/^[[:space:]]*readonly property [a-z]+ $1: \"?([^\"]*)\"?$/\1/p" "$REPO_ROOT/src/theme/Tokens.qml"
-}
 BAR_HEIGHT="$(token barHeight)"
 DOCK_WIDTH="$(token dockWidth)"
 PANEL="$(token panel)"

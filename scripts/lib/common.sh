@@ -147,6 +147,17 @@ start_headless_session() {
 	trap 'exit 143' TERM
 }
 
+# Prints token $1 of src/theme/Tokens.qml as written there (a colour as "#RRGGBB"). A colour
+# with a value per theme (inkKiri, inkDusk) gives theme $2's: Kiri, the default, or Dusk.
+token() {
+	local theme="${2:-Kiri}" name value
+	for name in "$1$theme" "$1"; do
+		value="$(sed -nE "s/^[[:space:]]*readonly property [a-z]+ $name: \"?([^\"]*)\"?$/\1/p" "$REPO_ROOT/src/theme/Tokens.qml")"
+		[[ -n "$value" ]] && break
+	done
+	printf '%s\n' "$value"
+}
+
 # Kills whatever is left of the headless session's process group. Used on early exits and
 # when a clean stop times out.
 kill_headless_session() {

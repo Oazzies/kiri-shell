@@ -48,9 +48,6 @@ fail() {
 }
 pass() { info "ok: $*"; }
 
-token() {
-	sed -nE "s/^[[:space:]]*readonly property [a-z]+ $1: \"?([^\"]*)\"?$/\1/p" "$REPO_ROOT/src/theme/Tokens.qml"
-}
 DOCK_WIDTH="$(token dockWidth)"
 WALLPAPER="$(token wallpaper)"
 readonly DOCK_WIDTH WALLPAPER
