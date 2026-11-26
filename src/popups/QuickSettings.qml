@@ -144,6 +144,16 @@ PopupSurface {
                 onActivated: index => Power.setProfile(index)
             }
 
+            // The design's theme switch (Controls.dc.html) without Auto, which isn't designed.
+            SegmentedControl {
+                width: column.width
+                optionHeight: Tokens.quickSettingsSegmentHeight
+                options: [qsTr("Kiri"), qsTr("Dusk")]
+                currentIndex: Appearance.dusk ? 1 : 0
+                Accessible.name: qsTr("Theme")
+                onActivated: index => Appearance.setDusk(index === 1)
+            }
+
             Item {
                 width: column.width
                 height: Tokens.borderWidth + Tokens.quickSettingsFooterPaddingTop + Tokens.quickSettingsFooterButtonSize
