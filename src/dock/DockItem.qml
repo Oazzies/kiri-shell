@@ -8,7 +8,7 @@ import qs.services
 // its key, so it always shows the app's current windows. A click works like Windows'
 // taskbar (Apps.clickDockItem): start the app, bring its window up, minimise it, or step
 // through its windows. A right click opens a menu with "open a new window", the app's own
-// actions from its desktop file and closing its windows. It also tells the compositor where
+// actions from its desktop file, pinning or unpinning it, and closing its windows. It also tells the compositor where
 // it is for each of the app's windows (setRectangle), for minimise animations that support it.
 DockButton {
     id: root
@@ -20,7 +20,7 @@ DockButton {
     /// Where the dock's list sits in its window; the item's place on screen follows it.
     property real listY: 0
 
-    /// The item's live data: { key, app, icon, pinned, windows } (see DockModel.build).
+    /// The item's live data: { key, app, pinned, windows } (see DockModel.build).
     readonly property var info: Apps.dockByKey[root.modelData] ?? null
     /// The app's desktop entry, or null for a window without one.
     readonly property DesktopEntry entry: Apps.entry(root.info?.app ?? "")
@@ -45,6 +45,18 @@ DockButton {
                     "text": action.name,
                     "run": () => Apps.launchAction(root.info.app, action)
                 });
+            // Only an app with a desktop entry can be pinned: a pin has to be able to start it.
+            const app = root.info.app;
+            entries.push({
+                "separator": true
+            });
+            entries.push(root.info.pinned ? {
+                "text": qsTr("Unpin from dock"),
+                "run": () => Apps.unpin(app)
+            } : {
+                "text": qsTr("Pin to dock"),
+                "run": () => Apps.pin(app)
+            });
         }
         if (root.windows.length > 0) {
             if (entries.length > 0)
