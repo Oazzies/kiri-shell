@@ -1,12 +1,12 @@
 import QtQuick
-import Quickshell
 import qs.components
 import qs.services
 import qs.theme
 
 // AppTile: one app in the launcher's grid (design/Launcher.dc.html): its icon at 48 px over
 // its name. A click starts it. The icon is chosen as the dock chooses it (dock/DockButton.qml):
-// Kiri's own icon for a pinned app, else the app's theme icon, else Kiri's generic app icon.
+// Kiri's own icon for a pinned app, else the app's icon in Kiri's skin (AppIcon), else Kiri's
+// generic app icon.
 // The highlighted tile (the best match, or the one the arrow keys reached) shows the hover
 // fill, and the focus ring too while the grid has the keyboard.
 Rectangle {
@@ -22,15 +22,6 @@ Rectangle {
     property bool ringed: false
     /// True while the pointer is over the tile.
     readonly property bool hovered: mouse.containsMouse
-    /// The app's theme icon as an image path, or "" to draw one of Kiri's icons instead.
-    readonly property string themeIconSource: {
-        const icon = root.modelData.icon ?? "";
-        if (root.modelData.kiriIcon !== "" || icon === "")
-            return "";
-        if (icon.startsWith("/"))
-            return "file://" + icon;
-        return Quickshell.hasThemeIcon(icon) ? Quickshell.iconPath(icon) : "";
-    }
 
     radius: Tokens.radiusTile
     color: root.hovered || root.highlighted ? Tokens.hoverOnPopup : Tokens.popup
@@ -50,19 +41,18 @@ Rectangle {
 
             Icon {
                 anchors.fill: parent
-                visible: root.themeIconSource === ""
+                visible: root.modelData.kiriIcon !== "" || appIcon.missing
                 name: root.modelData.kiriIcon !== "" ? root.modelData.kiriIcon : "app"
                 color: Tokens.ink
                 surface: root.color
             }
 
-            Image {
+            AppIcon {
+                id: appIcon
+
                 anchors.fill: parent
-                visible: root.themeIconSource !== ""
-                source: root.themeIconSource
-                sourceSize: Qt.size(width, height)
-                fillMode: Image.PreserveAspectFit
-                asynchronous: true
+                visible: root.modelData.kiriIcon === ""
+                source: root.modelData.kiriIcon === "" ? (root.modelData.icon ?? "") : ""
             }
         }
 
