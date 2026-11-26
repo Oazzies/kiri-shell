@@ -75,6 +75,31 @@ class ParseTokens(unittest.TestCase):
         self.assertNotEqual(light["panel"], dark["panel"])
         self.assertEqual(light["sunRed"], dark["sunRed"], "the sun stays red in both")
 
+    def test_dusk_variant(self):
+        text = (REPO_ROOT / "src/theme/Tokens.qml").read_text(encoding="utf-8")
+        dusk = gen.parse_tokens(text, "Dusk")
+        parser = configparser.ConfigParser(interpolation=None, strict=True)
+        parser.optionxform = str
+        parser.read_string(gen.kde_scheme(dusk, gen.DUSK))
+        self.assertEqual(parser["General"]["Name"], "KiriDusk")
+        self.assertEqual(parser["Colors:View"]["BackgroundNormal"], gen.rgb(dusk["popup"]))
+        self.assertIn("adw-gtk3-dark/gtk-3.0/gtk.css", gen.gtk_css(dusk, "3", gen.DUSK))
+        self.assertIn("Inherits=breeze-dark,hicolor", gen.icon_index(["places"], gen.DUSK).splitlines())
+        self.assertIn(f"background = {dusk['terminalBackground']}", gen.ghostty_theme(dusk, gen.DUSK).splitlines())
+
+    def test_render_writes_both_variants(self):
+        text = (REPO_ROOT / "src/theme/Tokens.qml").read_text(encoding="utf-8")
+        icons = gen.parse_icons((REPO_ROOT / "src/theme/IconData.js").read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d)
+            gen.render(out, text, icons)
+            for name in ("Kiri", "KiriDusk"):
+                for f in (f"data/color-schemes/{name}.colors", f"data/icons/{name}/index.theme",
+                          f"data/themes/{name}/gtk-3.0/gtk.css", f"data/themes/{name}/gtk-4.0/gtk.css",
+                          f"config/ghostty/themes/{name}"):
+                    self.assertTrue((out / f).is_file(), f)
+            self.assertTrue((out / "session/environment").is_file())
+
     def test_nothing_found_fails(self):
         with self.assertRaises(gen.GenError):
             gen.parse_tokens("Item {}")

@@ -5,6 +5,9 @@ Apps can't read QML, and every design value must live only in Tokens (CLAUDE.loc
 these files are generated instead of committed. Each part maps the design's roles onto the
 format's own (design/Window.dc.html, the Files window, is the reference):
 
+Each is written twice: as Kiri (the design's light colours) and as KiriDusk (the Dusk
+colours, on the dark variants of the themes they build on); kiri-appearance switches.
+
   OUT/data/color-schemes/Kiri.colors     KDE colour scheme, for Qt and KDE apps
   OUT/data/icons/Kiri/                   icon theme: Kiri's app, place and file icons under
                                          freedesktop names, Breeze for the rest
@@ -32,13 +35,22 @@ ICONS_FILE = REPO_ROOT / "src/theme/IconData.js"
 MARKER = ".kiri-generated"
 THEME_NAME = "Kiri"
 
-# The GTK theme Kiri's builds on (package adw-gtk-theme): a GTK 3 port of libadwaita's look,
-# flat and complete, recoloured through libadwaita's named colours.
-ADW_GTK3_DIR = "/usr/share/themes/adw-gtk3"
 
-# The icon theme that fills in every icon Kiri doesn't draw (chosen with the owner): Breeze's
-# light variant, which suits Kiri's light palette. hicolor is the spec's last resort.
-ICON_INHERITS = "breeze,hicolor"
+class Variant:
+    """One of the themes written: its colour theme in Tokens.qml, the name apps know it by,
+    the GTK theme it builds on and the icon theme that fills in what Kiri doesn't draw."""
+
+    def __init__(self, colours, name, gtk_base, icon_inherits):
+        self.colours, self.name, self.gtk_base, self.icon_inherits = colours, name, gtk_base, icon_inherits
+
+
+# The GTK theme Kiri's builds on (package adw-gtk-theme): a GTK 3 port of libadwaita's look,
+# flat and complete, recoloured through libadwaita's named colours; its dark variant for
+# Dusk. Icons Kiri doesn't draw come from Breeze (chosen with the owner), light or dark to
+# suit; hicolor is the spec's last resort.
+KIRI = Variant("Kiri", THEME_NAME, "/usr/share/themes/adw-gtk3", "breeze,hicolor")
+DUSK = Variant("Dusk", "KiriDusk", "/usr/share/themes/adw-gtk3-dark", "breeze-dark,hicolor")
+VARIANTS = (KIRI, DUSK)
 
 # Where each Kiri icon goes in the icon theme, and the names it's saved under: the
 # freedesktop name first (Icon Naming Specification), then the names the default dock pins
@@ -205,13 +217,13 @@ def icon_svg(body, w, h, ink):
     )
 
 
-def icon_index(dirs):
+def icon_index(dirs, variant=KIRI):
     """Returns the icon theme's index.theme for the given context directories."""
     lines = [
         "[Icon Theme]",
-        f"Name={THEME_NAME}",
+        f"Name={variant.name}",
         "Comment=Kiri's icons, generated from the design by scripts/gen-themes",
-        f"Inherits={ICON_INHERITS}",
+        f"Inherits={variant.icon_inherits}",
         "Directories=" + ",".join(f"scalable/{d}" for d in dirs),
         "",
     ]
@@ -229,7 +241,7 @@ def icon_index(dirs):
     return "\n".join(lines)
 
 
-def kde_scheme(tokens):
+def kde_scheme(tokens, variant=KIRI):
     """Returns Kiri.colors: the design's roles in KDE's colour sets. Window is the app's
     chrome (the Files sidebar: panel), View its content (popup), Header its toolbar (popup),
     Selection the ink fill with popup text (the selected place), Tooltip and Complementary
@@ -261,15 +273,15 @@ def kde_scheme(tokens):
         "View": dict(common, BackgroundNormal=t("popup"), BackgroundAlternate=t("appSelection")),
         "Window": dict(common, BackgroundNormal=t("panel"), BackgroundAlternate=t("hoverOnPopup")),
     }
-    out = ["# Kiri: KDE colour scheme, generated from src/theme/Tokens.qml by scripts/gen-themes.", "", KDE_EFFECTS]
+    out = [f"# {variant.name}: KDE colour scheme, generated from src/theme/Tokens.qml by scripts/gen-themes.", "", KDE_EFFECTS]
     for name in sorted(sets):
         out.append(f"[Colors:{name}]")
         out += [f"{k}={v}" for k, v in sorted(sets[name].items())]
         out.append("")
     out += [
         "[General]",
-        f"ColorScheme={THEME_NAME}",
-        f"Name={THEME_NAME}",
+        f"ColorScheme={variant.name}",
+        f"Name={variant.name}",
         "shadeSortColumn=true",
         "",
         "[KDE]",
@@ -334,14 +346,14 @@ def gtk_colours(tokens):
     ]
 
 
-def gtk_css(tokens, version):
+def gtk_css(tokens, version, variant=KIRI):
     """Returns the GTK `version` ("3" or "4") theme: adw-gtk3's matching theme, recoloured.
     Later @define-color names win, so Kiri's override adw-gtk3's own. In GTK 4, adw-gtk3
     (6.5) reads them through CSS variables, except the accent, which its tweaks pin to
     var(--accent-blue); that one variable is pointed back at Kiri's colour."""
     lines = [
-        f"/* Kiri: GTK {version} theme, generated from src/theme/Tokens.qml by scripts/gen-themes. */",
-        f'@import url("file://{ADW_GTK3_DIR}/gtk-{version}.0/gtk.css");',
+        f"/* {variant.name}: GTK {version} theme, generated from src/theme/Tokens.qml by scripts/gen-themes. */",
+        f'@import url("file://{variant.gtk_base}/gtk-{version}.0/gtk.css");',
         "",
     ]
     lines += [f"@define-color {name} {value};" for name, value in gtk_colours(tokens)]
@@ -350,7 +362,7 @@ def gtk_css(tokens, version):
     return "\n".join(lines) + "\n"
 
 
-def ghostty_theme(tokens):
+def ghostty_theme(tokens, variant=KIRI):
     """Returns the Ghostty theme: design/Terminal.dc.html's colours. The design's terminal
     font, JetBrains Mono, is already Ghostty's own default, and a font set here would come
     before the user's own choice, so the theme leaves fonts alone."""
@@ -358,7 +370,7 @@ def ghostty_theme(tokens):
     normal, bright = t("terminalNormal"), t("terminalBright")
     if len(normal) != len(ANSI) or len(bright) != len(ANSI):
         raise GenError("terminalNormal and terminalBright must have 8 colours each")
-    lines = ["# Kiri: Ghostty theme, generated from src/theme/Tokens.qml by scripts/gen-themes."]
+    lines = [f"# {variant.name}: Ghostty theme, generated from src/theme/Tokens.qml by scripts/gen-themes."]
     lines += [f"palette = {i}={c}" for i, c in enumerate(normal + bright)]
     lines += [
         f"background = {t('terminalBackground')}",
@@ -385,12 +397,20 @@ def session_environment(tokens):
     ]) + "\n"
 
 
-def render(out, tokens, icons):
-    """Writes every theme file under `out`, which must already exist and be empty."""
-    data = out / "data"
-    write(data / "color-schemes" / f"{THEME_NAME}.colors", kde_scheme(tokens))
+def render(out, text, icons):
+    """Writes every theme file under `out`, which must already exist and be empty, for each
+    variant, from Tokens.qml's `text`."""
+    for variant in VARIANTS:
+        render_variant(out, parse_tokens(text, variant.colours), icons, variant)
+    write(out / "session" / "environment", session_environment(parse_tokens(text)))
 
-    icon_root = data / "icons" / THEME_NAME
+
+def render_variant(out, tokens, icons, variant):
+    """Writes one variant's theme files under `out`."""
+    data = out / "data"
+    write(data / "color-schemes" / f"{variant.name}.colors", kde_scheme(tokens, variant))
+
+    icon_root = data / "icons" / variant.name
     dirs = []
     ink = token(tokens, "ink")
     for icon, (context, names) in ICON_FILES.items():
@@ -401,12 +421,11 @@ def render(out, tokens, icons):
             dirs.append(context)
         for name in names:
             write(icon_root / "scalable" / context / f"{name}.svg", icon_svg(body, w, h, ink))
-    write(icon_root / "index.theme", icon_index(dirs))
+    write(icon_root / "index.theme", icon_index(dirs, variant))
 
     for version in ("3", "4"):
-        write(data / "themes" / THEME_NAME / f"gtk-{version}.0" / "gtk.css", gtk_css(tokens, version))
-    write(out / "config" / "ghostty" / "themes" / THEME_NAME, ghostty_theme(tokens))
-    write(out / "session" / "environment", session_environment(tokens))
+        write(data / "themes" / variant.name / f"gtk-{version}.0" / "gtk.css", gtk_css(tokens, version, variant))
+    write(out / "config" / "ghostty" / "themes" / variant.name, ghostty_theme(tokens, variant))
 
 
 def write(path, text):
@@ -428,11 +447,11 @@ def main(argv):
             return 1
         shutil.rmtree(out)
     try:
-        tokens = parse_tokens(TOKENS_FILE.read_text(encoding="utf-8"))
+        text = TOKENS_FILE.read_text(encoding="utf-8")
         icons = parse_icons(ICONS_FILE.read_text(encoding="utf-8"))
         out.mkdir(parents=True)
         (out / MARKER).touch()
-        render(out, tokens, icons)
+        render(out, text, icons)
     except (GenError, OSError) as e:
         print(f"gen-themes: {e}", file=sys.stderr)
         return 1

@@ -8,6 +8,8 @@
 #   OUT/config/labwc/rc.xml                  pass to labwc -C OUT/config/labwc
 #   OUT/data/themes/Kiri/labwc/themerc     found by labwc with XDG_DATA_HOME=OUT/data
 #   OUT/data/themes/Kiri/labwc/*.svg       title bar buttons
+#   OUT/data/themes/KiriDusk/labwc/        the same in the Dusk theme's colours; rc.xml names
+#                                          Kiri, and kiri-appearance switches the name
 set -euo pipefail
 
 # shellcheck source=scripts/lib/common.sh
@@ -40,6 +42,9 @@ readonly MARKER=".kiri-generated"
 readonly TEMPLATES="$REPO_ROOT/labwc"
 readonly TOKENS_FILE="$REPO_ROOT/src/theme/Tokens.qml"
 readonly THEME_NAME="Kiri"
+# The labwc theme built from the Dusk colours. The buttons are images with their colours
+# drawn in, so Dusk needs a theme of its own rather than a themerc-override.
+readonly DUSK_THEME_NAME="KiriDusk"
 # labwc hands font sizes to Pango as points (src/common/font.c in 0.20.3 calls
 # pango_font_description_set_size), although labwc-config(5) says pixels. The tokens are CSS
 # pixels; Pango renders at 96 dpi, and a point is 1/72 inch.
@@ -170,8 +175,17 @@ mkdir -p "$out"
 
 render "$TEMPLATES/rc.xml.in" "$out/config/labwc/rc.xml" "appLaunch=$app_launch"
 if [[ -f "$TEMPLATES/theme/themerc.in" ]]; then
-	theme_dir="$out/data/themes/$THEME_NAME/labwc"
-	render "$TEMPLATES/theme/themerc.in" "$theme_dir/themerc"
-	render_buttons "$theme_dir"
+	for COLOUR_THEME in Kiri Dusk; do
+		name="$THEME_NAME"
+		if [[ "$COLOUR_THEME" == Dusk ]]; then
+			name="$DUSK_THEME_NAME"
+			VALUES=()
+			load_tokens
+			derive_values
+		fi
+		theme_dir="$out/data/themes/$name/labwc"
+		render "$TEMPLATES/theme/themerc.in" "$theme_dir/themerc"
+		render_buttons "$theme_dir"
+	done
 fi
 info "labwc config and theme written to $out"
