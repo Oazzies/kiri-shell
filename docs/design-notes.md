@@ -63,8 +63,9 @@ in the Phase 2 plan.
 
 - **The dock is an app bar in one list.** Pinned apps come first, in the design's order,
   then running apps that aren't pinned, in the order they opened. There's no divider.
-- **The pinned apps** map the design's slots to the owner's apps (`config.md`,
-  `dock.pinned`). Notes is KWrite and Code is Kate.
+- **The pinned apps** mapped the design's slots to the owner's apps until Phase 9. Since
+  then nothing is pinned to begin with, and the owner pins apps from the dock's menu (see
+  "Phase 9" below).
 - **Clicks work like Windows:**
   - an app that isn't running starts;
   - an unfocused window comes to the front;

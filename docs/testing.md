@@ -238,16 +238,19 @@ Run `scripts/dev --outputs 2`, then check against `design/Main.dc.html`:
       while running, 20 px while focused, 6 px left of the tile.
 - [ ] Clicking the focused app minimises it. Clicking again brings it back.
 - [ ] With two windows of one app, each click brings up the next.
-- [ ] An app that isn't pinned (for example Kate, if unpinned in the config) appears after
-      the pinned ones with its own theme icon, and disappears when its last window closes.
+- [ ] An app that isn't pinned appears after the pinned ones with its own icon in Kiri's
+      skin, and disappears when its last window closes. With nothing pinned (the default)
+      the dock shows only running apps.
 - [ ] Right-clicking an app opens its menu at the pointer: the app's own actions, then
       "Close window" (or "Close all windows"). Choosing an item works. A click outside
       closes the menu. Up/Down, Enter and Escape work in the menu, and once it closes the
       keyboard is back with the window that had it.
 - [ ] Clicking a dock item leaves the keyboard with the window that had it, apart from the
       one the click brings up.
-- [ ] Removing an app from `dock.pinned` in the config takes it off the dock without a
-      restart. A pinned app that isn't installed is skipped with one warning.
+- [ ] "Pin to dock" in a running app's menu keeps it in the dock after its last window
+      closes, across a shell restart; "Unpin from dock" takes it off (at once without
+      windows, when they close with them). A pinned app that isn't installed is skipped
+      with one warning.
 - [ ] A fullscreen window covers the dock and the bar on its output only. Run
       `scripts/test-ui` for the automated version of this and of the click flow.
 - [ ] Unplugging a monitor (nested: close an output, or `wlr-randr --output X --off`) removes

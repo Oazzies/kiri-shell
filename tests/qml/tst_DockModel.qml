@@ -15,31 +15,15 @@ TestCase {
     }
 
     function test_pinnedOnly() {
-        const items = DockModel.build([
-            {
-                "app": "a",
-                "icon": "files"
-            },
-            {
-                "app": "b"
-            }
-        ], []);
+        const items = DockModel.build(["a", "b"], []);
         compare(keys(items), ["a", "b"]);
-        compare(items[0].icon, "files");
-        compare(items[1].icon, null);
+        compare(items[1].app, "b");
         verify(items[0].pinned);
         compare(items[0].windows.length, 0);
     }
 
     function test_runningPinnedStaysInItsSlot() {
-        const items = DockModel.build([
-            {
-                "app": "a"
-            },
-            {
-                "app": "b"
-            }
-        ], [
+        const items = DockModel.build(["a", "b"], [
             {
                 "key": "b",
                 "ref": "w1"
@@ -50,11 +34,7 @@ TestCase {
     }
 
     function test_unpinnedFollowInOpenOrder() {
-        const items = DockModel.build([
-            {
-                "app": "a"
-            }
-        ], [
+        const items = DockModel.build(["a"], [
             {
                 "key": "x",
                 "ref": "w1"
@@ -81,14 +61,7 @@ TestCase {
     }
 
     function test_duplicatePinsAreMerged() {
-        compare(keys(DockModel.build([
-            {
-                "app": "a"
-            },
-            {
-                "app": "a"
-            }
-        ], [])), ["a"]);
+        compare(keys(DockModel.build(["a", "a"], [])), ["a"]);
     }
 
     function test_clickAction_data() {

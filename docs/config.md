@@ -18,11 +18,11 @@ User settings live in `$XDG_CONFIG_HOME/kiri-shell/config.json`, which by defaul
   used, and the rest are logged and ignored.
 - **`KIRI_CONFIG_FILE`** overrides the path. Development uses it.
 
-## Schema, version 1
+## Schema, version 2
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "desktop": {
     "sun": {
       "visible": true,
@@ -48,28 +48,13 @@ User settings live in `$XDG_CONFIG_HOME/kiri-shell/config.json`, which by defaul
   },
   "motion": {
     "reduced": false
-  },
-  "dock": {
-    "pinned": [
-      { "app": "systemsettings", "icon": "settings" },
-      { "app": "org.kde.plasma-systemmonitor", "icon": "monitor" },
-      { "app": "org.pulseaudio.pavucontrol", "icon": "mixer" },
-      { "app": "steam", "icon": "games" },
-      { "app": "org.kde.dolphin", "icon": "files" },
-      { "app": "com.mitchellh.ghostty", "icon": "terminal" },
-      { "app": "org.kde.kwrite", "icon": "notes" },
-      { "app": "firefox", "icon": "browser" },
-      { "app": "org.kde.kate", "icon": "code" },
-      { "app": "youtube-music-desktop-app", "icon": "music" },
-      { "app": "org.kde.spectacle", "icon": "screenshot" }
-    ]
   }
 }
 ```
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `version` | whole number ≥ 1 | `1` | The schema version of the file. A missing version is read as the current one, with a warning. |
+| `version` | whole number ≥ 1 | `2` | The schema version of the file. A missing version is read as the current one, with a warning. |
 | `desktop.sun.visible` | `true` / `false` | `true` | Draws the sun on the wallpaper. |
 | `desktop.sun.color` | `"#RRGGBB"`, `"#AARRGGBB"` or `null` | `null` | The sun's colour. `null` means the theme's sun red. The design offers `#E2473D`, `#C9783E`, `#3B3934` and `#7B8A6E`. |
 | `nightLight.from` | `"HH:MM"`, 24-hour | `"20:00"` | When the night light starts turning warm. It eases in over about an hour. |
@@ -82,24 +67,11 @@ User settings live in `$XDG_CONFIG_HOME/kiri-shell/config.json`, which by defaul
 | `idle.suspendAfter` | whole number of seconds, 0–86400 | `0` | How long without input before the computer suspends (it locks first). `0`, the default, never suspends on idle. |
 | `updates.interval` | whole number of hours, 1–24 | `2` | How often the shell checks for updates with `checkupdates`, after a first check shortly after start. |
 | `motion.reduced` | `true` / `false` | `false` | Reduced motion: every animation becomes a short fade (120 ms). Popups and notifications fade in place instead of sliding, the toggle knob jumps, and the clock's digits cross-fade instead of rolling. Hover and press colours still fade. Applies live. |
-| `dock.pinned` | list of `{ "app", "icon" }` | the 11 apps above | The apps pinned to the dock, top to bottom. Apps with open windows that aren't pinned follow them. |
 
-Each `dock.pinned` entry:
-
-- **`app`** is a desktop entry ID: the file name of the app's `.desktop` file without
-  `.desktop`, such as `firefox` or `org.kde.kate`. A trailing `.desktop` is accepted. The
-  files live in `/usr/share/applications` and `~/.local/share/applications`.
-- **`icon`** is optional: the name of one of Kiri's own icons. The app icons are
-  `settings`, `monitor`, `mixer`, `games`, `files`, `terminal`, `notes`, `browser`, `code`,
-  `music`, `screenshot`, `night` and `app`. Any other name in `src/theme/IconData.js` is
-  accepted too, but those are the bar's small glyphs. Left out, the dock shows the app's icon
-  from the installed icon theme.
-- An entry that isn't valid, or that repeats an app already pinned, is logged with its
-  position (such as `dock.pinned[2]`) and skipped; the rest of the list is kept. A value that
-  isn't a list at all is logged and replaced by the default list. `[]` pins nothing.
-- A pinned app that isn't installed is hidden from the dock and logged once.
-- The ID is matched the way the desktop entry lookup matches it, which ignores case, so
-  `alacritty` pins `Alacritty`. Two spellings of one app pin it once.
+The dock's pinned apps aren't set here. They're pinned and unpinned from the dock's
+right-click menu ("Pin to dock", "Unpin from dock"), and the shell keeps them in its state
+file (`pinnedApps`, at most 30), like the switches below. Nothing is pinned to begin with:
+the dock shows the apps that have windows open.
 
 The night light itself is switched on and off from quick settings or the dock, and the shell
 remembers that switch in its own state file, not here (see
@@ -107,6 +79,14 @@ remembers that switch in its own state file, not here (see
 Changes apply live: a running night light restarts with the new schedule.
 
 A key the schema doesn't know is logged and ignored, so typos show up in the log.
+
+## Versions
+
+- **2** (Phase 9): `dock.pinned` is gone. A version 1 file is read as version 2. If it has
+  `dock.pinned`, a warning says so (`dock.pinned: no longer read …`) each time the file
+  loads, and the rest of the file is read as before. Pin the apps again from the dock's
+  menu, then delete the key to quiet the log.
+- **1**: the first format.
 
 ## Where the logic lives
 

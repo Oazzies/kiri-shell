@@ -208,7 +208,7 @@ mark
 printf '%s' '{"version":1,"desktop":{"sun":{"visible":"yes"}},"idle":{"dimAfter":-5},"dock":{"pinned":7},"motion":[]}' >"$config"
 expect 1 "wrong types: one line names desktop.sun.visible" since_mark "desktop.sun.visible: expected true or false"
 expect 1 "one names idle.dimAfter" since_mark "idle.dimAfter: expected a whole number"
-expect 1 "one names dock.pinned" since_mark "dock.pinned: expected a list of apps"
+expect 1 "one names dock.pinned, which version 2 dropped" since_mark "dock.pinned: no longer read"
 expect 1 "one names motion" since_mark "motion: must be an object"
 mark
 rm -f "$config"

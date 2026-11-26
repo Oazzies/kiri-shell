@@ -7,8 +7,9 @@ import Quickshell.Io
 import "DockModel.js" as DockModel
 
 // Apps: installed apps (desktop entries), the dock's list of apps, and launching. It matches
-// each open window to its desktop entry and builds the dock list from the pinned apps in the
-// config plus every app with an open window (logic in DockModel.js).
+// each open window to its desktop entry and builds the dock list from the pinned apps (kept
+// in the state file, ShellState.pinnedApps) plus every app with an open window (logic in
+// DockModel.js). Nothing is pinned until the user pins it from the dock's menu.
 //
 // Launching: in the real session (KIRI_APP_LAUNCHER=uwsm, set by the installed labwc
 // environment file) apps start through `uwsm app -t service`, so each runs in its own
@@ -21,10 +22,9 @@ Singleton {
 
     /// True when apps are launched through uwsm (the real session).
     readonly property bool viaUwsm: Quickshell.env("KIRI_APP_LAUNCHER") === "uwsm"
-    /// The pinned apps that are installed, in order: a list of { app, icon }. A var because
-    /// it's a list of plain objects.
-    property var pinned: []
-    /// The dock's items: a list of { key, app, icon, pinned, windows } (see DockModel.build).
+    /// The pinned apps that are installed, in order, as their desktop entry IDs.
+    property list<string> pinned: []
+    /// The dock's items: a list of { key, app, pinned, windows } (see DockModel.build).
     readonly property var dockItems: DockModel.build(root.pinned, Windows.toplevels.map(t => ({
                 "key": root.keyFor(t.appId),
                 "ref": t
@@ -79,34 +79,54 @@ Singleton {
             Windows.activate(item.windows[decision.index]);
     }
 
-    /// Re-reads which pinned apps are installed. Runs on start-up, when the config changes and
-    /// when the installed apps change.
+    /// Re-reads which pinned apps are installed. Runs on start-up, when the pins change and
+    /// when the installed apps change. A pinned app that isn't installed stays in the state
+    /// file, hidden, so it comes back if the app is installed again.
     function refreshPinned() {
         // Quickshell scans desktop entries asynchronously after start-up; until the first scan
         // lands, every app looks missing, so nothing is reported yet.
         const scanned = DesktopEntries.applications.values.length > 0;
         const kept = [];
-        const seen = {};
-        for (const p of Config.dockPinned) {
-            const e = DesktopEntries.byId(p.app);
+        for (const app of ShellState.pinnedApps) {
+            const e = DesktopEntries.byId(app);
             if (e) {
                 // byId also matches another spelling (such as "alacritty" for
                 // "Alacritty"), but windows are matched to the entry's own ID, so the dock
                 // keys on that, once.
-                if (!seen[e.id]) {
-                    seen[e.id] = true;
-                    kept.push(Object.assign({}, p, {
-                        "app": e.id
-                    }));
-                }
+                if (kept.indexOf(e.id) < 0)
+                    kept.push(e.id);
                 continue;
             }
-            if (scanned && !root.reportedMissing[p.app]) {
-                root.reportedMissing[p.app] = true;
-                console.warn(Log.apps, "pinned app '" + p.app + "' is not installed; hidden from the dock");
+            if (scanned && !root.reportedMissing[app]) {
+                root.reportedMissing[app] = true;
+                console.warn(Log.apps, "pinned app '" + app + "' is not installed; hidden from the dock");
             }
         }
         root.pinned = kept;
+    }
+
+    /// Whether the app with desktop entry ID `app` is pinned to the dock.
+    function isPinned(app: string): bool {
+        return root.pinned.indexOf(app) >= 0;
+    }
+
+    /// Pins the app with desktop entry ID `app` to the end of the dock's pinned apps.
+    function pin(app: string): void {
+        if (!root.entry(app) || root.isPinned(app))
+            return;
+        console.info(Log.apps, "pinned " + app);
+        ShellState.setPinnedApps(Array.from(ShellState.pinnedApps).concat([app]));
+    }
+
+    /// Unpins the app with desktop entry ID `app`; with open windows it stays in the dock
+    /// until they close.
+    function unpin(app: string): void {
+        // The state may name the app in another spelling that byId matched (refreshPinned).
+        const kept = Array.from(ShellState.pinnedApps).filter(id => id !== app && DesktopEntries.byId(id)?.id !== app);
+        if (kept.length === ShellState.pinnedApps.length)
+            return;
+        console.info(Log.apps, "unpinned " + app);
+        ShellState.setPinnedApps(kept);
     }
 
     /// Starts the app with desktop entry ID `app`.
@@ -158,8 +178,7 @@ Singleton {
     /// Tells the user that `app` didn't start, with `reason`, in a toast.
     function reportFailure(app: string, reason: string): void {
         const name = root.entry(app)?.name || root.commandNames[app] || app;
-        const icon = root.pinned.find(p => p.app === app)?.icon ?? "app";
-        Notifications.post(qsTr("%1 didn't start").arg(name), reason, icon);
+        Notifications.post(qsTr("%1 didn't start").arg(name), reason, "app");
     }
 
     /// Runs `uwsm app -t service -a <app> -- <args>`; it exits once systemd has started the
@@ -175,11 +194,11 @@ Singleton {
     Component.onCompleted: root.refreshPinned()
 
     Connections {
-        function onDockPinnedChanged() {
+        function onPinnedAppsChanged() {
             root.refreshPinned();
         }
 
-        target: Config
+        target: ShellState
     }
 
     Connections {

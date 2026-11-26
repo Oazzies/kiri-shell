@@ -12,7 +12,8 @@ TestCase {
             "dusk": false,
             "locked": false,
             "lockedBoot": "",
-            "recentApps": []
+            "recentApps": [],
+            "pinnedApps": []
         });
     }
 
@@ -31,7 +32,8 @@ TestCase {
             "dusk": true,
             "locked": true,
             "lockedBoot": "0c2d9f8e-1b6a-4c4e-9a53-2f1e7d6c5b4a",
-            "recentApps": ["org.example.Two", "org.example.One"]
+            "recentApps": ["org.example.Two", "org.example.One"],
+            "pinnedApps": ["firefox", "org.kde.dolphin"]
         };
         const result = StateModel.parse(StateModel.serialize(state));
         compare(result.state, state);
@@ -77,6 +79,24 @@ TestCase {
         compare(StateModel.parse('{ "locked": "yes" }').warnings[0].key, "locked");
         compare(StateModel.parse('{ "lockedBoot": "../etc" }').warnings[0].key, "lockedBoot");
         compare(StateModel.parse('{ "lockedBoot": 7 }').state.lockedBoot, "");
+    }
+
+    function test_pinnedApps() {
+        let result = StateModel.parse('{ "pinnedApps": ["firefox", "", "steam", 3, "firefox", null] }');
+        compare(result.state.pinnedApps, ["firefox", "steam"], "blanks, non-strings and repeats are dropped, order kept");
+        compare(result.warnings.length, 0);
+        result = StateModel.parse('{ "pinnedApps": {} }');
+        compare(result.state.pinnedApps, []);
+        compare(result.warnings[0].key, "pinnedApps");
+        const many = [];
+        for (let i = 0; i < 40; i++)
+            many.push("app" + i);
+        result = StateModel.parse(JSON.stringify({
+            "pinnedApps": many
+        }));
+        compare(result.state.pinnedApps.length, StateModel.PINNED_LIMIT, "capped");
+        compare(result.state.pinnedApps[0], "app0", "the first pins are kept");
+        compare(JSON.parse(StateModel.serialize({})).pinnedApps, []);
     }
 
     function test_recentApps() {

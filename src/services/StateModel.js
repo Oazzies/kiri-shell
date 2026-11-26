@@ -4,13 +4,16 @@
 // StateModel: reads and writes the shell's state file (services/ShellState.qml), kept apart from
 // Quickshell so qmltestrunner can test it. The state is what the shell remembers by itself
 // between runs, as opposed to the user's settings in config.json: Do Not Disturb, the night
-// light switch, the Dusk theme switch, the launcher's recently used apps, and whether the screen is locked and in
-// which boot (so a shell that crashed while locked locks again when it restarts, but a
-// fresh boot doesn't). A bad file never stops the shell: each
-// problem is reported and its value falls back to the default.
+// light switch, the Dusk theme switch, the launcher's recently used apps, the apps pinned to
+// the dock, and whether the screen is locked and in which boot (so a shell that crashed while
+// locked locks again when it restarts, but a fresh boot doesn't). A bad file never stops the
+// shell: each problem is reported and its value falls back to the default.
 
 /** The state file's format version. */
 const VERSION = 1;
+
+/** The most apps the dock keeps pinned; the dock has no room for more on a 1080p screen. */
+const PINNED_LIMIT = 30;
 
 // A boot ID as /proc/sys/kernel/random/boot_id gives it (a UUID), or "" for none.
 const BOOT_ID = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/;
@@ -23,7 +26,8 @@ function defaults() {
         "dusk": false,
         "locked": false,
         "lockedBoot": "",
-        "recentApps": []
+        "recentApps": [],
+        "pinnedApps": []
     };
 }
 
@@ -40,6 +44,21 @@ function recentApps(value) {
             ids.push(v);
     }
     return ids.slice(0, LauncherModel.RECENT_LIMIT);
+}
+
+/**
+ * Returns `value` as the dock's pinned apps: desktop entry IDs in dock order, without
+ * repeats or blanks, at most PINNED_LIMIT. Returns null if it isn't a list.
+ */
+function pinnedApps(value) {
+    if (!Array.isArray(value))
+        return null;
+    const ids = [];
+    for (const v of value) {
+        if (typeof v === "string" && v.trim() !== "" && ids.indexOf(v) < 0)
+            ids.push(v);
+    }
+    return ids.slice(0, PINNED_LIMIT);
 }
 
 /**
@@ -107,6 +126,16 @@ function parse(text) {
         else
             state.recentApps = ids;
     }
+    if (raw.pinnedApps !== undefined) {
+        const ids = pinnedApps(raw.pinnedApps);
+        if (ids === null)
+            warnings.push({
+                "key": "pinnedApps",
+                "reason": "expected a list of app IDs, got " + (raw.pinnedApps === null ? "null" : typeof raw.pinnedApps) + ", using none"
+            });
+        else
+            state.pinnedApps = ids;
+    }
     return {
         "state": state,
         "warnings": warnings
@@ -122,6 +151,7 @@ function serialize(state) {
         "dusk": state.dusk === true,
         "locked": state.locked === true,
         "lockedBoot": typeof state.lockedBoot === "string" && BOOT_ID.test(state.lockedBoot) ? state.lockedBoot : "",
-        "recentApps": recentApps(state.recentApps) ?? []
+        "recentApps": recentApps(state.recentApps) ?? [],
+        "pinnedApps": pinnedApps(state.pinnedApps) ?? []
     }, null, 2) + "\n";
 }

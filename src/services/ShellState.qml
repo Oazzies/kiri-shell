@@ -7,7 +7,8 @@ import "StateModel.js" as StateModel
 
 // ShellState: what the shell remembers by itself between runs, as opposed to the user's settings
 // in config.json, which the shell never writes: Do Not Disturb, the night light switch, the
-// Dusk theme switch, the launcher's recently used apps and whether the screen is locked, and in which boot.
+// Dusk theme switch, the launcher's recently used apps, the apps pinned to the dock, and
+// whether the screen is locked, and in which boot.
 // It lives in $XDG_STATE_HOME/kiri-shell/state.json (KIRI_STATE_FILE overrides it, so test and
 // development sessions never touch the real one). Read once at start, asynchronously; written
 // atomically on each change. A missing file means defaults; a bad one is logged and replaced
@@ -32,6 +33,8 @@ Singleton {
     readonly property bool loaded: root.ready
     /// The launcher's recently used apps, as desktop entry IDs, latest first.
     readonly property list<string> recentApps: root.current.recentApps
+    /// The apps pinned to the dock, as desktop entry IDs, in dock order.
+    readonly property list<string> pinnedApps: root.current.pinnedApps
     /// Internal: the state as a plain object (see StateModel.js). A var for that reason.
     property var current: StateModel.defaults()
     /// Internal: true once the file has been read (or found missing). A change made before
@@ -78,7 +81,12 @@ Singleton {
         root.change("recentApps", StateModel.recentApps(Array.from(ids)) ?? []);
     }
 
-    // Sets `key` to `value` (a bool, or a list for recentApps) and writes the file, or marks
+    /// Remembers the apps pinned to the dock, in dock order.
+    function setPinnedApps(ids: list<string>): void {
+        root.change("pinnedApps", StateModel.pinnedApps(Array.from(ids)) ?? []);
+    }
+
+    // Sets `key` to `value` (a bool, or a list for recentApps and pinnedApps) and writes the file, or marks
     // the write for after the first read. A var: the value's type depends on the key.
     function change(key: string, value: var): void {
         // Before the first read, `current` holds defaults, not the file's values, so even a
@@ -115,6 +123,10 @@ Singleton {
         // replacing it.
         if (early.recentApps !== undefined)
             early.recentApps = StateModel.recentApps(early.recentApps.concat(read.recentApps)) ?? [];
+        // The same for an app pinned before the read: it joins the file's pins at the end.
+        // Nothing can be unpinned before then, since no pin shows yet.
+        if (early.pinnedApps !== undefined)
+            early.pinnedApps = StateModel.pinnedApps(read.pinnedApps.concat(early.pinnedApps)) ?? [];
         root.current = Object.assign({}, read, early);
         root.ready = true;
         if (Object.keys(early).length > 0)

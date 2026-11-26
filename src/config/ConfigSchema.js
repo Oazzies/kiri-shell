@@ -1,5 +1,4 @@
 .pragma library
-.import "../theme/IconData.js" as IconData
 
 // ConfigSchema: the pure logic behind Kiri's user config. It holds the defaults, parsing,
 // validation and version migration.
@@ -8,7 +7,7 @@
 // a list of warnings, and it never throws.
 
 /** Config format version this build writes defaults for and migrates up to. */
-const CURRENT_VERSION = 1;
+const CURRENT_VERSION = 2;
 
 // Every known leaf key, with its validator and default. Defaults are never colour literals:
 // null means "use the theme token" (see docs/config.md).
@@ -60,24 +59,28 @@ const SCHEMA = {
     "idle.suspendAfter": {
         "type": "idleSeconds",
         "fallback": 0
-    },
-    "dock.pinned": {
-        "type": "pinnedApps",
-        "fallback": [pin("systemsettings", "settings"), pin("org.kde.plasma-systemmonitor", "monitor"), pin("org.pulseaudio.pavucontrol", "mixer"), pin("steam", "games"), pin("org.kde.dolphin", "files"), pin("com.mitchellh.ghostty", "terminal"), pin("org.kde.kwrite", "notes"), pin("firefox", "browser"), pin("org.kde.kate", "code"), pin("youtube-music-desktop-app", "music"), pin("org.kde.spectacle", "screenshot")]
     }
 };
 
-/** Builds a pinned dock app: a desktop entry ID and the name of its icon in IconData. */
-function pin(app, icon) {
-    return {
-        "app": app,
-        "icon": icon
-    };
-}
-
-// Migrations from version N to N+1, keyed by N. Each takes and returns a plain object.
-// None exist yet; v1 is the first format.
-const MIGRATIONS = {};
+// Migrations from version N to N+1, keyed by N. Each takes a plain object and the warnings
+// list, and returns a new object; the input is left as it is.
+const MIGRATIONS = {
+    // Version 2 (Phase 9): the dock's pins moved from dock.pinned to the shell's state file,
+    // set from the dock's menu, so the key is dropped, with a warning telling the user why.
+    "1": (obj, warnings) => {
+        if (!isPlainObject(obj.dock) || !hasOwn(obj.dock, "pinned"))
+            return obj;
+        warnings.push(warning("dock.pinned", "no longer read: pin apps from the dock's right-click menu instead; ignored"));
+        const next = copyOwn(obj);
+        const dock = copyOwn(obj.dock);
+        delete dock.pinned;
+        if (Object.keys(dock).length > 0)
+            next.dock = dock;
+        else
+            delete next.dock;
+        return next;
+    }
+};
 
 const COLOR_PATTERN = /^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 const CLOCK_TIME_PATTERN = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
@@ -147,7 +150,7 @@ function fromObject(raw) {
             continue;
         const reason = check(SCHEMA[key].type, found.value);
         if (reason === "")
-            setPath(config, key, clean(SCHEMA[key].type, found.value, key, warnings));
+            setPath(config, key, copyValue(found.value));
         else
             warnings.push(warning(key, reason + ", using default"));
     }
@@ -184,7 +187,7 @@ function migrate(raw, warnings) {
             warnings.push(warning("version", "no migration from version " + version + ", reading known keys only"));
             break;
         }
-        obj = step(obj);
+        obj = step(obj, warnings);
         version += 1;
     }
     obj.version = CURRENT_VERSION;
@@ -202,8 +205,6 @@ function check(type, value) {
         if (typeof value === "string" && COLOR_PATTERN.test(value))
             return "";
         return "expected a colour like \"#RRGGBB\" or \"#AARRGGBB\", or null, got " + describe(value);
-    case "pinnedApps":
-        return Array.isArray(value) ? "" : "expected a list of apps, got " + describe(value);
     case "clockTime":
         return typeof value === "string" && CLOCK_TIME_PATTERN.test(value) ? "" : "expected a 24-hour time like \"20:00\", got " + describe(value);
     case "colorTemperature":
@@ -231,57 +232,9 @@ function check(type, value) {
     }
 }
 
-/**
- * Returns the value to store for a `value` that passed check(). For a list, an entry that
- * doesn't fit is logged (key "dock.pinned[2]" and so on) and dropped, so one typo doesn't
- * cost the whole list.
- */
-function clean(type, value, key, warnings) {
-    if (type !== "pinnedApps")
-        return value;
-    const kept = [];
-    const seen = {};
-    value.forEach((entry, i) => {
-        const entryKey = key + "[" + i + "]";
-        const reason = checkPin(entry);
-        if (reason !== "") {
-            warnings.push(warning(entryKey, reason + ", ignored"));
-            return;
-        }
-        const app = normalizeAppId(entry.app);
-        if (hasOwn(seen, app)) {
-            warnings.push(warning(entryKey, "\"" + app + "\" is already pinned, ignored"));
-            return;
-        }
-        seen[app] = true;
-        for (const name of Object.keys(entry))
-            if (name !== "app" && name !== "icon")
-                warnings.push(warning(entryKey + "." + name, "unknown key, ignored"));
-        kept.push(pin(app, entry.icon ?? null));
-    });
-    return kept;
-}
-
-/** Returns "" if `entry` is a valid pinned app, otherwise a reason it isn't. */
-function checkPin(entry) {
-    if (!isPlainObject(entry))
-        return "expected { \"app\": \"<desktop entry id>\" }, got " + describe(entry);
-    if (typeof entry.app !== "string" || normalizeAppId(entry.app) === "")
-        return "\"app\" must be a desktop entry ID such as \"firefox\", got " + describe(entry.app);
-    if (entry.icon !== undefined && entry.icon !== null && !(typeof entry.icon === "string" && IconData.has(entry.icon)))
-        return "\"icon\" must be one of " + IconData.names().join(", ") + ", or left out, got " + describe(entry.icon);
-    return "";
-}
-
-/** Returns a desktop entry ID without surrounding spaces or a ".desktop" ending. */
-function normalizeAppId(app) {
-    const trimmed = app.trim();
-    return trimmed.endsWith(".desktop") ? trimmed.slice(0, -".desktop".length) : trimmed;
-}
-
-/** Returns a copy of a schema default, so callers can't change the shared fallback. */
+/** Returns a copy of a list value, so callers can't change the shared fallback or the input. */
 function copyValue(value) {
-    return Array.isArray(value) ? value.map(item => isPlainObject(item) ? copyOwn(item) : item) : value;
+    return Array.isArray(value) ? value.slice() : value;
 }
 
 /**

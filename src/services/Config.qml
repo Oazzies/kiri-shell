@@ -38,9 +38,6 @@ Singleton {
     readonly property int idleLockAfter: root.current.idle.lockAfter
     /// Seconds without input before the computer suspends; 0 never suspends on idle.
     readonly property int idleSuspendAfter: root.current.idle.suspendAfter
-    /// The apps pinned to the dock, in order: a list of { app, icon }, where app is a desktop
-    /// entry ID and icon is an IconData name or null. A var because it's a list of plain objects.
-    readonly property var dockPinned: root.current.dock.pinned
     /// The validated config object (see docs/config.md). It's a var because it's a plain JS object from the schema.
     property var current: Schema.defaults()
 
