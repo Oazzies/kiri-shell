@@ -70,7 +70,6 @@ DockButton {
             t.setRectangle(root.dockWindow, rect);
     }
 
-    icon: root.info?.icon ?? ""
     themeIcon: root.entry?.icon ?? ""
     label: root.entry?.name ?? root.windows[0]?.title ?? root.modelData
     indicator: root.focusedIndex >= 0 ? DockButton.Focused : root.windows.length > 0 ? DockButton.Running : DockButton.Idle
