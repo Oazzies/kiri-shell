@@ -4,15 +4,14 @@ import qs.services
 import qs.theme
 
 // AppTile: one app in the launcher's grid (design/Launcher.dc.html): its icon at 48 px over
-// its name. A click starts it. The icon is chosen as the dock chooses it (dock/DockButton.qml):
-// Kiri's own icon for a pinned app, else the app's icon in Kiri's skin (AppIcon), else Kiri's
-// generic app icon.
+// its name. A click starts it. The icon is the app's own in Kiri's skin (AppIcon), as in the
+// dock, or Kiri's generic app icon when the app has none.
 // The highlighted tile (the best match, or the one the arrow keys reached) shows the hover
 // fill, and the focus ring too while the grid has the keyboard.
 Rectangle {
     id: root
 
-    /// The app: { id, name, icon, kiriIcon, … } from the launcher service.
+    /// The app: { id, name, icon, … } from the launcher service.
     required property var modelData
     /// The app's place in the results.
     required property int index
@@ -41,8 +40,8 @@ Rectangle {
 
             Icon {
                 anchors.fill: parent
-                visible: root.modelData.kiriIcon !== "" || appIcon.missing
-                name: root.modelData.kiriIcon !== "" ? root.modelData.kiriIcon : "app"
+                visible: appIcon.missing
+                name: "app"
                 color: Tokens.ink
                 surface: root.color
             }
@@ -51,8 +50,7 @@ Rectangle {
                 id: appIcon
 
                 anchors.fill: parent
-                visible: root.modelData.kiriIcon === ""
-                source: root.modelData.kiriIcon === "" ? (root.modelData.icon ?? "") : ""
+                source: root.modelData.icon ?? ""
             }
         }
 

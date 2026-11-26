@@ -23,7 +23,7 @@ Singleton {
     /// The chosen category, one of `categories`.
     readonly property string category: root.chosen
     /// The apps shown, best first: plain objects { id, name, genericName, keywords,
-    /// categories, icon, kiriIcon }. A var: a list of plain objects.
+    /// categories, icon }. A var: a list of plain objects.
     readonly property var results: LauncherModel.results(root.entries, root.typed, root.chosen, ShellState.recentApps)
     /// Index of the highlighted app in `results`, or -1. With a query, the best match.
     readonly property int highlighted: root.results.length === 0 ? -1 : Math.min(root.picked, root.results.length - 1)
@@ -114,8 +114,7 @@ Singleton {
                 "genericName": e.genericName,
                 "keywords": Array.from(e.keywords),
                 "categories": Array.from(e.categories),
-                "icon": e.icon,
-                "kiriIcon": Apps.pinned.find(p => p.app === e.id)?.icon ?? ""
+                "icon": e.icon
             });
         }
         root.entries = list;
