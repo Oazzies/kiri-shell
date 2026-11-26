@@ -72,9 +72,17 @@ Rectangle {
 
             Icon {
                 anchors.fill: parent
-                visible: root.icon.icon !== undefined
+                visible: root.icon.icon !== undefined || (root.icon.app !== undefined && appIcon.missing)
                 name: root.icon.icon ?? "app"
                 surface: Tokens.popup
+            }
+
+            AppIcon {
+                id: appIcon
+
+                anchors.fill: parent
+                visible: root.icon.app !== undefined
+                source: root.icon.app ?? ""
             }
 
             Image {

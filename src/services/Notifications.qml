@@ -149,9 +149,10 @@ Singleton {
         return NotificationModel.toastDuration(n.expireTimeout, n.urgency === NotificationUrgency.Critical, Tokens.notificationToastDuration);
     }
 
-    /// Returns how to draw `entry`'s icon: { image } with a URL for the sender's picture or
-    /// theme icon, or { icon } with the name of one of Kiri's icons. A pinned app gets its
-    /// Kiri icon, as in the dock.
+    /// Returns how to draw `entry`'s icon: { image } with a URL for the sender's own picture
+    /// (shown as it is), { app } with the app's icon name, path or URL (shown in Kiri's skin,
+    /// components/AppIcon.qml), or { icon } with the name of one of Kiri's icons. A pinned
+    /// app gets its Kiri icon, as in the dock.
     function iconFor(entry: var): var {
         const n = entry.notification;
         if (!n)
@@ -168,17 +169,9 @@ Singleton {
                 "icon": slot
             };
         const name = n.appIcon;
-        if (name.startsWith("/"))
+        if (name.startsWith("/") || name.includes("://") || (name !== "" && Quickshell.hasThemeIcon(name)))
             return {
-                "image": "file://" + name
-            };
-        if (name.includes("://"))
-            return {
-                "image": name
-            };
-        if (name !== "" && Quickshell.hasThemeIcon(name))
-            return {
-                "image": Quickshell.iconPath(name)
+                "app": name
             };
         return {
             "icon": "app"
