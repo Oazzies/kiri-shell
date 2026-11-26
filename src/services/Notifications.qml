@@ -151,8 +151,7 @@ Singleton {
 
     /// Returns how to draw `entry`'s icon: { image } with a URL for the sender's own picture
     /// (shown as it is), { app } with the app's icon name, path or URL (shown in Kiri's skin,
-    /// components/AppIcon.qml), or { icon } with the name of one of Kiri's icons. A pinned
-    /// app gets its Kiri icon, as in the dock.
+    /// components/AppIcon.qml), or { icon } with the name of one of Kiri's icons.
     function iconFor(entry: var): var {
         const n = entry.notification;
         if (!n)
@@ -162,11 +161,6 @@ Singleton {
         if (n.image !== "")
             return {
                 "image": n.image
-            };
-        const slot = NotificationModel.slotIcon(Apps.pinned, n.desktopEntry, n.appName);
-        if (slot !== "")
-            return {
-                "icon": slot
             };
         const name = n.appIcon;
         if (name.startsWith("/") || name.includes("://") || (name !== "" && Quickshell.hasThemeIcon(name)))

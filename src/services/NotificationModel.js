@@ -103,25 +103,6 @@ function group(entries, appNameOf) {
 }
 
 /**
- * Returns the name of Kiri's icon for a notification's sender when it's one of the pinned
- * apps, or "". `pinned` is the dock's list of { app, icon }. The sender is matched by its
- * desktop entry and its app name, ignoring case and a reverse-DNS prefix, so the app name
- * "KWrite" matches the pinned "org.kde.kwrite".
- */
-function slotIcon(pinned, desktopEntry, appName) {
-    const lower = v => String(v ?? "").toLowerCase();
-    const last = v => lower(v).split(".").pop();
-    const wanted = [desktopEntry, appName].map(lower).filter(v => v !== "");
-    for (const p of pinned) {
-        if (!p.icon)
-            continue;
-        if (wanted.some(w => w === lower(p.app) || last(w) === last(p.app)))
-            return p.icon;
-    }
-    return "";
-}
-
-/**
  * Returns true if a notification from `appName` with icon `appIcon` goes straight to the
  * history, without a toast: CachyOS's updater (cachy-update, its arch-update --check) saying
  * updates are available, which the shell's own updates card already says. It's matched on

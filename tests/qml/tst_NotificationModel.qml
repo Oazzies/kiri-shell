@@ -91,43 +91,12 @@ TestCase {
         compare(groups[2].entries.map(e => e.id), [2]);
     }
 
-    readonly property var pinned: [
-        {
-            "app": "org.kde.kwrite",
-            "icon": "notes"
-        },
-        {
-            "app": "firefox",
-            "icon": "browser"
-        },
-        {
-            "app": "steam",
-            "icon": null
-        }
-    ]
-
-    function test_slotIconByDesktopEntry() {
-        compare(NotificationModel.slotIcon(pinned, "org.kde.kwrite", ""), "notes");
-        compare(NotificationModel.slotIcon(pinned, "firefox", "Mozilla Firefox"), "browser");
-    }
-
-    function test_slotIconByAppName() {
-        compare(NotificationModel.slotIcon(pinned, "", "KWrite"), "notes");
-        compare(NotificationModel.slotIcon(pinned, undefined, "Firefox"), "browser");
-    }
-
     function test_fileQuietly() {
         verify(NotificationModel.fileQuietly("Cachy-Update", "cachy-update_updates-available"));
         verify(NotificationModel.fileQuietly("Cachy-Update", "cachy-update_updates-available-light-cb"));
         verify(!NotificationModel.fileQuietly("Cachy-Update", "cachy-update_reboot"), "its other notices still toast");
         verify(!NotificationModel.fileQuietly("Firefox", "cachy-update_updates-available"));
         verify(!NotificationModel.fileQuietly("Cachy-Update", ""));
-    }
-
-    function test_slotIconNone() {
-        compare(NotificationModel.slotIcon(pinned, "", "Discord"), "", "not pinned");
-        compare(NotificationModel.slotIcon(pinned, "steam", "Steam"), "", "pinned without a Kiri icon");
-        compare(NotificationModel.slotIcon(pinned, "", ""), "", "nothing to match");
     }
 
     name: "NotificationModel"
