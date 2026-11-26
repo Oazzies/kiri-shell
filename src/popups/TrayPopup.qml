@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell.Services.SystemTray
-import Quickshell.Widgets
 import qs.components
 import qs.services
 import qs.theme
@@ -185,11 +184,12 @@ PopupSurface {
                     Accessible.role: Accessible.Button
                     Accessible.name: Tray.tooltip(cell.modelData)
 
-                    IconImage {
+                    AppIcon {
                         id: image
 
                         anchors.centerIn: parent
-                        implicitSize: Tokens.barIconSize
+                        width: Tokens.barIconSize
+                        height: Tokens.barIconSize
                         source: cell.modelData.icon
                         // Loaded on the main thread: Quickshell 0.3.2's icon provider warns
                         // about objects made on another thread when loaded asynchronously
@@ -201,7 +201,7 @@ PopupSurface {
                     // An icon the theme doesn't have: the generic app icon.
                     Icon {
                         anchors.centerIn: parent
-                        visible: image.status !== Image.Ready
+                        visible: image.missing
                         width: Tokens.barIconSize
                         height: Tokens.barIconSize
                         name: "app"
