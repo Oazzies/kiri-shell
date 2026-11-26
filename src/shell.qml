@@ -43,6 +43,14 @@ ShellRoot {
         value: Config.motionReduced
     }
 
+    // The same for the Kiri or Dusk switch. Using the appearance service here also starts
+    // it, so the apps get the shell's theme at the start of each session.
+    Binding {
+        target: Tokens
+        property: "dusk"
+        value: Appearance.dusk
+    }
+
     LauncherIpc {}
 
     LockIpc {}

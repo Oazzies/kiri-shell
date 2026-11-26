@@ -9,16 +9,26 @@ TestCase {
         compare(StateModel.defaults(), {
             "doNotDisturb": false,
             "nightLight": false,
+            "dusk": false,
             "locked": false,
             "lockedBoot": "",
             "recentApps": []
         });
     }
 
+    function test_duskSwitch() {
+        compare(StateModel.parse('{ "version": 1, "dusk": true }').state.dusk, true);
+        const bad = StateModel.parse('{ "dusk": "dark" }');
+        compare(bad.state.dusk, false, "a bad value falls back to Kiri");
+        compare(bad.warnings.length, 1);
+        compare(bad.warnings[0].key, "dusk");
+    }
+
     function test_roundTrip() {
         const state = {
             "doNotDisturb": true,
             "nightLight": false,
+            "dusk": true,
             "locked": true,
             "lockedBoot": "0c2d9f8e-1b6a-4c4e-9a53-2f1e7d6c5b4a",
             "recentApps": ["org.example.Two", "org.example.One"]

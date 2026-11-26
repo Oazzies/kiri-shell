@@ -7,7 +7,7 @@ import "StateModel.js" as StateModel
 
 // ShellState: what the shell remembers by itself between runs, as opposed to the user's settings
 // in config.json, which the shell never writes: Do Not Disturb, the night light switch, the
-// launcher's recently used apps and whether the screen is locked, and in which boot.
+// Dusk theme switch, the launcher's recently used apps and whether the screen is locked, and in which boot.
 // It lives in $XDG_STATE_HOME/kiri-shell/state.json (KIRI_STATE_FILE overrides it, so test and
 // development sessions never touch the real one). Read once at start, asynchronously; written
 // atomically on each change. A missing file means defaults; a bad one is logged and replaced
@@ -21,6 +21,8 @@ Singleton {
     readonly property bool doNotDisturb: root.current.doNotDisturb
     /// The night light switch: on means the schedule runs.
     readonly property bool nightLight: root.current.nightLight
+    /// The theme switch: on shows Dusk, off the design's Kiri theme (services/Appearance.qml).
+    readonly property bool dusk: root.current.dusk
     /// Whether the screen was locked when last written: a shell that starts while this is true
     /// locks again (services/Lock.qml).
     readonly property bool locked: root.current.locked
@@ -58,6 +60,11 @@ Singleton {
     /// Turns the night light on or off and remembers it.
     function setNightLight(on: bool): void {
         root.change("nightLight", on);
+    }
+
+    /// Turns the Dusk theme on or off and remembers it.
+    function setDusk(on: bool): void {
+        root.change("dusk", on);
     }
 
     /// Remembers whether the screen is locked, and in which boot (`boot`, "" if unknown).

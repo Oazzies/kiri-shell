@@ -88,6 +88,12 @@ Singleton {
         defaultLogLevel: LoggingCategory.Info
     }
 
+    /// The colour theme: Kiri or Dusk, in the shell and the apps (kiri-appearance).
+    readonly property LoggingCategory appearance: LoggingCategory {
+        name: "kiri.services.appearance"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
     /// The night light (wlsunset).
     readonly property LoggingCategory nightLight: LoggingCategory {
         name: "kiri.services.nightlight"

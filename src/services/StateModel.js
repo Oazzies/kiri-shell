@@ -4,7 +4,7 @@
 // StateModel: reads and writes the shell's state file (services/ShellState.qml), kept apart from
 // Quickshell so qmltestrunner can test it. The state is what the shell remembers by itself
 // between runs, as opposed to the user's settings in config.json: Do Not Disturb, the night
-// light switch, the launcher's recently used apps, and whether the screen is locked and in
+// light switch, the Dusk theme switch, the launcher's recently used apps, and whether the screen is locked and in
 // which boot (so a shell that crashed while locked locks again when it restarts, but a
 // fresh boot doesn't). A bad file never stops the shell: each
 // problem is reported and its value falls back to the default.
@@ -20,6 +20,7 @@ function defaults() {
     return {
         "doNotDisturb": false,
         "nightLight": false,
+        "dusk": false,
         "locked": false,
         "lockedBoot": "",
         "recentApps": []
@@ -76,7 +77,7 @@ function parse(text) {
             "key": "version",
             "reason": "unknown version " + JSON.stringify(raw.version) + ", reading it as version " + VERSION
         });
-    for (const key of ["doNotDisturb", "nightLight", "locked"]) {
+    for (const key of ["doNotDisturb", "nightLight", "dusk", "locked"]) {
         if (raw[key] === undefined)
             continue;
         if (typeof raw[key] === "boolean")
@@ -118,6 +119,7 @@ function serialize(state) {
         "version": VERSION,
         "doNotDisturb": state.doNotDisturb === true,
         "nightLight": state.nightLight === true,
+        "dusk": state.dusk === true,
         "locked": state.locked === true,
         "lockedBoot": typeof state.lockedBoot === "string" && BOOT_ID.test(state.lockedBoot) ? state.lockedBoot : "",
         "recentApps": recentApps(state.recentApps) ?? []

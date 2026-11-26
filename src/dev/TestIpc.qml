@@ -159,6 +159,21 @@ Scope {
             Notifications.setDoNotDisturb(on);
         }
 
+        /// Turns Dusk on or off, as the theme switch in quick settings does.
+        function setDusk(on: bool): void {
+            Appearance.setDusk(on);
+        }
+
+        /// Returns the theme as JSON: { dusk, tokensDusk, panel, applied }.
+        function appearance(): string {
+            return JSON.stringify({
+                "dusk": Appearance.dusk,
+                "tokensDusk": Tokens.dusk,
+                "panel": String(Tokens.panel),
+                "applied": Appearance.applied
+            });
+        }
+
         /// Reloads the shell hard: every object, every service too, is made again from nothing
         /// and reads its files anew, in the same session.
         function reload(): void {
