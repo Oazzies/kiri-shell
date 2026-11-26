@@ -6,7 +6,7 @@ import qs.theme
 // DockButton: how one dock item looks (`.app` in design/Main.dc.html): a 48 px tile that
 // tints on hover, an icon that dips to 92 % while pressed, and the indicator bar left of it,
 // short for a running app and tall for the focused one. It shows either one of Kiri's own
-// icons or an app's theme icon. It only draws and reports clicks; DockItem decides what
+// icons or the app's own icon in Kiri's skin (AppIcon). It only draws and reports clicks; DockItem decides what
 // they do.
 Item {
     id: root
@@ -32,15 +32,6 @@ Item {
     readonly property bool hovered: mouse.containsMouse
     /// The tile, for placing menus and telling the compositor where the item is.
     readonly property Item tile: tileRect
-
-    /// Theme icons that can be found, as an image path, or "" to fall back to the app icon.
-    readonly property string themeIconSource: {
-        if (root.icon !== "" || root.themeIcon === "")
-            return "";
-        if (root.themeIcon.startsWith("/"))
-            return "file://" + root.themeIcon;
-        return Quickshell.hasThemeIcon(root.themeIcon) ? Quickshell.iconPath(root.themeIcon) : "";
-    }
 
     /// Emitted on a left click.
     signal clicked
@@ -81,7 +72,7 @@ Item {
 
             Icon {
                 anchors.fill: parent
-                visible: root.themeIconSource === ""
+                visible: root.icon !== "" || appIcon.missing
                 name: root.icon !== "" ? root.icon : "app"
                 // Greyed with a colour, as the bar greys its widgets (see Icon.qml on why not
                 // opacity).
@@ -91,14 +82,13 @@ Item {
                 surface: Qt.tint(Tokens.panel, tileRect.color)
             }
 
-            Image {
+            AppIcon {
+                id: appIcon
+
                 anchors.fill: parent
-                visible: root.themeIconSource !== ""
-                source: root.themeIconSource
-                opacity: root.available ? 1 : Tokens.disabledOpacity
-                sourceSize: Qt.size(width, height)
-                fillMode: Image.PreserveAspectFit
-                asynchronous: true
+                visible: root.icon === ""
+                source: root.icon === "" ? root.themeIcon : ""
+                available: root.available
             }
         }
     }
