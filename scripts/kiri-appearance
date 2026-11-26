@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# kiri-appearance: switches the apps Kiri themes between its two colour themes, Kiri (the
+# design's, light) and Dusk (dark). The shell runs it (src/services/Appearance.qml) when
+# Dusk is switched in quick settings, and once at the start of each session. Installed with
+# the shell, next to the libraries it uses (scripts/install), so it needs no repo.
+#
+# It changes only settings that still hold one of Kiri's values, so a theme the user chose
+# themselves stays; install recorded each setting's original, and uninstall puts it back.
+# It also points labwc's rc.xml at the matching window theme and asks labwc to reload it.
+# Exits 1 if any part failed, naming it on stderr; the rest is still switched.
+set -euo pipefail
+
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
+# shellcheck source=scripts/lib/install.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/install.sh"
+# shellcheck source=scripts/lib/settings.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/settings.sh"
+
+# settings.sh runs every change through act(); here they always run.
+act() { "$@"; }
+
+if [[ $# -ne 1 ]] || ! is_one_of "$1" "${COLOUR_THEMES[@]}"; then
+	die "usage: kiri-appearance Kiri|Dusk"
+fi
+colours="$1"
+resolve_install_paths
+
+failed=()
+for key in "${SETTING_KEYS[@]}"; do
+	setting_ready "$key" || continue
+	if ! now="$(setting_read "$key")"; then
+		failed+=("$key")
+		continue
+	fi
+	setting_is_kiris "$key" "$now" || continue
+	target="$(setting_target "$key" "$colours")"
+	[[ "$now" == "$target" ]] && continue
+	setting_write "$key" "$target" || failed+=("$key")
+done
+
+# The window theme. rc.xml is Kiri's own file (scripts/install); only its theme name, one of
+# Kiri's two, changes. labwc reloads on --reconfigure, which signals $LABWC_PID; without it
+# (not a labwc session) the new name applies at the next start.
+rc="$CONFIG_HOME/labwc/rc.xml"
+name="$(theme_name "$colours")"
+names="($THEME_NAME|$DUSK_THEME_NAME)"
+if [[ -f "$rc" ]] && grep -qE "<name>$names</name>" "$rc"; then
+	if ! grep -q "<name>$name</name>" "$rc"; then
+		sed -E "s#<name>$names</name>#<name>$name</name>#" "$rc" >"$rc.kiri-tmp"
+		cat "$rc.kiri-tmp" >"$rc"
+		rm -f "$rc.kiri-tmp"
+	fi
+	if [[ -n "${LABWC_PID:-}" ]]; then
+		labwc --reconfigure || failed+=(labwc)
+	fi
+fi
+
+if [[ ${#failed[@]} -gt 0 ]]; then
+	warn "couldn't switch to $colours: ${failed[*]}"
+	exit 1
+fi
+info "apps switched to $colours"

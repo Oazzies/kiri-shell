@@ -7,6 +7,7 @@
 # - /usr/share/themes/Kiri/       the window theme (labwc) and the GTK themes
 # - /usr/share/icons/Kiri/        the icon theme
 # - /usr/share/color-schemes/Kiri.colors, /usr/share/ghostty/themes/Kiri
+#   and each of these again as KiriDusk, in the Dusk colours
 # - /usr/lib/systemd/user/        kiri-session.target, kiri-shell.service (shell from /usr)
 # - /usr/share/wayland-sessions/kiri.desktop   the login screen entry
 # - /usr/bin/kiri                 `kiri setup`, `kiri reset`, `kiri version`
@@ -25,6 +26,7 @@ dest="$(realpath -m "$1")"
 [[ ! -e "$dest" || -z "$(ls -A "$dest")" ]] || die "$dest isn't empty; lay the package out into a new folder"
 
 readonly THEME_NAME=Kiri
+readonly DUSK_THEME_NAME=KiriDusk
 share="$dest/usr/share"
 root="$share/kiri-shell"
 
@@ -34,7 +36,8 @@ trap 'rm -rf "${work:?}"' EXIT
 # The repo's runtime parts. In a git checkout only tracked files go in, so editor files and
 # local runs stay out.
 runtime=(src labwc portals systemd session scripts/install scripts/uninstall scripts/gen-labwc
-	scripts/gen-themes scripts/lib/common.sh scripts/lib/install.sh scripts/lib/settings.sh VERSION)
+	scripts/gen-themes scripts/kiri-appearance scripts/lib/common.sh scripts/lib/install.sh
+	scripts/lib/settings.sh VERSION)
 if git -C "$REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1; then
 	mapfile -d '' -t paths < <(git -C "$REPO_ROOT" ls-files -z -- "${runtime[@]}")
 else
@@ -51,15 +54,17 @@ done
 # The themes, generated from the tokens as scripts/install does.
 "$REPO_ROOT/scripts/gen-labwc" --uwsm "$work/gen" >/dev/null 2>&1 || die "generating the labwc theme failed; run scripts/gen-labwc to see why"
 "$REPO_ROOT/scripts/gen-themes" "$work/themes" || die "generating the app themes failed"
-mkdir -p "$share/themes/$THEME_NAME"
-cp -R "$work/gen/data/themes/$THEME_NAME/." "$work/themes/data/themes/$THEME_NAME/." "$share/themes/$THEME_NAME/"
 mkdir -p "$share/icons"
-cp -R "$work/themes/data/icons/$THEME_NAME" "$share/icons/$THEME_NAME"
-install -D -m 0644 "$work/themes/data/color-schemes/$THEME_NAME.colors" "$share/color-schemes/$THEME_NAME.colors"
-install -D -m 0644 "$work/themes/config/ghostty/themes/$THEME_NAME" "$share/ghostty/themes/$THEME_NAME"
-# Directories 0755, files 0644, whatever the build's umask.
-find "$share/themes/$THEME_NAME" "$share/icons/$THEME_NAME" -type d -exec chmod 0755 {} +
-find "$share/themes/$THEME_NAME" "$share/icons/$THEME_NAME" -type f -exec chmod 0644 {} +
+for name in "$THEME_NAME" "$DUSK_THEME_NAME"; do
+	mkdir -p "$share/themes/$name"
+	cp -R "$work/gen/data/themes/$name/." "$work/themes/data/themes/$name/." "$share/themes/$name/"
+	cp -R "$work/themes/data/icons/$name" "$share/icons/$name"
+	install -D -m 0644 "$work/themes/data/color-schemes/$name.colors" "$share/color-schemes/$name.colors"
+	install -D -m 0644 "$work/themes/config/ghostty/themes/$name" "$share/ghostty/themes/$name"
+	# Directories 0755, files 0644, whatever the build's umask.
+	find "$share/themes/$name" "$share/icons/$name" -type d -exec chmod 0755 {} +
+	find "$share/themes/$name" "$share/icons/$name" -type f -exec chmod 0644 {} +
+done
 
 # The units. The shell runs from the package's copy instead of a per-user install's.
 install -D -m 0644 "$REPO_ROOT/systemd/kiri-session.target" "$dest/usr/lib/systemd/user/kiri-session.target"

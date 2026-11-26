@@ -101,6 +101,15 @@ expected=(
 	.local/share/icons/Kiri/scalable/apps/utilities-terminal.svg
 	.local/share/color-schemes/Kiri.colors
 	.config/ghostty/themes/Kiri
+	.local/share/themes/KiriDusk/labwc/themerc
+	.local/share/themes/KiriDusk/labwc/close-active.svg
+	.local/share/themes/KiriDusk/gtk-3.0/gtk.css
+	.local/share/themes/KiriDusk/gtk-4.0/gtk.css
+	.local/share/icons/KiriDusk/index.theme
+	.local/share/color-schemes/KiriDusk.colors
+	.config/ghostty/themes/KiriDusk
+	.local/share/kiri-shell/scripts/kiri-appearance
+	.local/share/kiri-shell/scripts/lib/settings.sh
 	.local/state/kiri-shell/install-manifest
 )
 
@@ -284,7 +293,7 @@ if command -v plasma-apply-colorscheme >/dev/null && command -v ghostty >/dev/nu
 	[[ "$(conf .config/gtk-4.0/settings.ini Settings gtk-icon-theme-name)" == Kiri ]] || fail "install didn't set the GTK 4 icons"
 	[[ "$(gs gtk-theme)" == "'$gtk_theme'" ]] || fail "GSettings' GTK theme after install isn't $gtk_theme: $(gs gtk-theme)"
 	[[ "$(gs color-scheme)" == "'prefer-light'" ]] || fail "install didn't set libadwaita's light scheme"
-	[[ "$(cat "$set_home/.config/ghostty/config")" == $'theme = Kiri\nfont-size = 12' ]] ||
+	[[ "$(cat "$set_home/.config/ghostty/config")" == $'theme = light:Kiri,dark:KiriDusk\nfont-size = 12' ]] ||
 		fail "install didn't set Ghostty's theme alone: $(cat "$set_home/.config/ghostty/config")"
 	grep -qx $'setting\tghostty.theme\t=Catppuccin Mocha' "$set_home/.local/state/kiri-shell/install-manifest" ||
 		fail "the manifest doesn't remember Ghostty's theme"
@@ -295,8 +304,44 @@ if command -v plasma-apply-colorscheme >/dev/null && command -v ghostty >/dev/nu
 	grep -qx $'setting\tgtk3.preferDark\t=true' "$set_home/.local/state/kiri-shell/install-manifest" ||
 		fail "a second install forgot GTK's dark preference from before the first"
 
+	# Dusk, as the shell switches it with the installed kiri-appearance: what Kiri set follows,
+	# labwc's window theme too; a reinstall keeps Dusk; back to Kiri and to Dusk again, so the
+	# uninstall below starts from Dusk.
+	appearance="$set_home/.local/share/kiri-shell/scripts/kiri-appearance"
+	dusk_rgb="$(python3 -B -c 'import sys; h=sys.argv[1].lstrip("#"); print(",".join(str(int(h[i:i+2],16)) for i in (0,2,4)))' \
+		"$(sed -nE 's/.*property color popupDusk: "(#[0-9A-Fa-f]{6})".*/\1/p' "$repo/src/theme/Tokens.qml")")"
+	dusk_gtk=Breeze
+	[[ "$gtk_theme" == Kiri ]] && dusk_gtk=KiriDusk
+	rc="$set_home/.config/labwc/rc.xml"
+	isolated "$set_home" "$appearance" Dusk >"$tmp/out.log" 2>&1 || fail "kiri-appearance Dusk exited non-zero: $(tail -n1 "$tmp/out.log")"
+	[[ "$(conf .config/kdeglobals General ColorScheme)" == KiriDusk ]] || fail "Dusk didn't set the KDE colour scheme"
+	[[ "$(conf .config/kdeglobals Colors:View BackgroundNormal)" == "$dusk_rgb" ]] || fail "Dusk didn't apply its colours"
+	[[ "$(conf .config/kdeglobals Icons Theme)" == KiriDusk ]] || fail "Dusk didn't set the KDE icon theme"
+	[[ "$(conf .config/gtk-3.0/settings.ini Settings gtk-theme-name)" == "$dusk_gtk" ]] || fail "the GTK 3 theme in Dusk isn't $dusk_gtk"
+	[[ "$(conf .config/gtk-3.0/settings.ini Settings gtk-application-prefer-dark-theme)" == true ]] ||
+		fail "Dusk didn't turn on GTK's dark preference"
+	[[ "$(gs color-scheme)" == "'prefer-dark'" ]] || fail "Dusk didn't set libadwaita's dark scheme"
+	grep -q '<name>KiriDusk</name>' "$rc" || fail "Dusk didn't switch labwc's window theme"
+	[[ "$(cat "$set_home/.config/ghostty/config")" == $'theme = light:Kiri,dark:KiriDusk\nfont-size = 12' ]] ||
+		fail "Dusk changed Ghostty's theme line, which follows the system by itself"
+	run_in "$set_home" install --allow-dirty || fail "install in Dusk exited non-zero: $(tail -n1 "$tmp/out.log")"
+	[[ "$(conf .config/kdeglobals General ColorScheme)" == KiriDusk ]] || fail "a reinstall switched Dusk back"
+	grep -qx $'setting\tgtk3.preferDark\t=true' "$set_home/.local/state/kiri-shell/install-manifest" ||
+		fail "a reinstall in Dusk lost GTK's dark preference from before the first install"
+	isolated "$set_home" "$appearance" Kiri >"$tmp/out.log" 2>&1 || fail "kiri-appearance Kiri exited non-zero: $(tail -n1 "$tmp/out.log")"
+	[[ "$(conf .config/kdeglobals General ColorScheme)" == Kiri &&
+		"$(conf .config/gtk-3.0/settings.ini Settings gtk-application-prefer-dark-theme)" == false ]] ||
+		fail "switching back to Kiri didn't restore Kiri's settings"
+	grep -q '<name>Kiri</name>' "$rc" || fail "switching back didn't restore labwc's window theme"
+	isolated "$set_home" "$appearance" Neon >"$tmp/out.log" 2>&1 && fail "kiri-appearance accepted an unknown theme"
+	# A setting the user changed themselves stays as it is.
+	isolated "$set_home" kwriteconfig6 --file "$set_home/.config/gtk-4.0/settings.ini" --group Settings --key gtk-icon-theme-name Papirus
+	isolated "$set_home" "$appearance" Dusk >"$tmp/out.log" 2>&1 || fail "the second Dusk switch exited non-zero"
+	[[ "$(conf .config/gtk-4.0/settings.ini Settings gtk-icon-theme-name)" == Papirus ]] ||
+		fail "Dusk changed an icon theme the user picked"
+
 	# The user picks another terminal theme after the install: uninstall leaves it.
-	sed -i 's/^theme = Kiri$/theme = Nord/' "$set_home/.config/ghostty/config"
+	sed -i 's/^theme = .*$/theme = Nord/' "$set_home/.config/ghostty/config"
 	run_in "$set_home" uninstall || fail "settings uninstall exited non-zero: $(tail -n1 "$tmp/out.log")"
 	[[ "$(conf .config/kdeglobals General ColorScheme)" == "<none>" ]] ||
 		fail "uninstall didn't hand the colour scheme back to Plasma's defaults"
@@ -314,6 +359,8 @@ if command -v plasma-apply-colorscheme >/dev/null && command -v ghostty >/dev/nu
 		fail "uninstall changed a theme the user picked after the install"
 	[[ ! -e "$set_home/.local/share/icons/Kiri" && ! -e "$set_home/.local/share/color-schemes/Kiri.colors" ]] ||
 		fail "uninstall left the icon theme or colour scheme"
+	[[ ! -e "$set_home/.local/share/icons/KiriDusk" && ! -e "$set_home/.local/share/themes/KiriDusk" ]] ||
+		fail "uninstall left the Dusk themes"
 
 	# A setting that can't be put back (its old scheme is gone) stays in the manifest, the
 	# rest of the uninstall still happens, and a later uninstall can finish it.
@@ -336,7 +383,7 @@ if command -v plasma-apply-colorscheme >/dev/null && command -v ghostty >/dev/nu
 	echo "theme = A" >"$ghost_home/.config/ghostty/config"
 	echo "theme = B" >"$ghost_home/.config/ghostty/config.ghostty"
 	run_in "$ghost_home" install --allow-dirty || fail "install into ghost_home exited non-zero"
-	[[ "$(cat "$ghost_home/.config/ghostty/config.ghostty")" == "theme = Kiri" &&
+	[[ "$(cat "$ghost_home/.config/ghostty/config.ghostty")" == "theme = light:Kiri,dark:KiriDusk" &&
 		"$(cat "$ghost_home/.config/ghostty/config")" == "theme = A" ]] ||
 		fail "install didn't set the theme in config.ghostty alone"
 	run_in "$ghost_home" uninstall || fail "uninstall from ghost_home exited non-zero"
@@ -357,7 +404,9 @@ for f in usr/bin/kiri usr/share/kiri-shell/src/shell.qml usr/share/kiri-shell/sc
 	usr/lib/systemd/user/kiri-shell.service usr/lib/systemd/user/kiri-session.target \
 	usr/share/wayland-sessions/kiri.desktop usr/share/themes/Kiri/labwc/themerc usr/share/themes/Kiri/gtk-4.0/gtk.css \
 	usr/share/icons/Kiri/index.theme usr/share/color-schemes/Kiri.colors usr/share/ghostty/themes/Kiri \
-	usr/share/licenses/kiri-shell/LICENSE; do
+	usr/share/licenses/kiri-shell/LICENSE usr/share/themes/KiriDusk/labwc/themerc usr/share/themes/KiriDusk/gtk-3.0/gtk.css \
+	usr/share/icons/KiriDusk/index.theme usr/share/color-schemes/KiriDusk.colors usr/share/ghostty/themes/KiriDusk \
+	usr/share/kiri-shell/scripts/kiri-appearance; do
 	[[ -f "$pkg/$f" ]] || fail "the package lacks /$f"
 done
 grep -q -- '-p /usr/share/kiri-shell/src$' "$pkg/usr/lib/systemd/user/kiri-shell.service" ||
@@ -390,6 +439,8 @@ $packaged_files"
 [[ -d "$pkg_home/.config/kiri-shell" ]] || fail "kiri setup didn't make the config folder"
 grep -qx "QS_CONFIG_PATH=$pkg_root/src" "$pkg_home/.config/labwc/environment" ||
 	fail "kiri setup's environment doesn't point QS_CONFIG_PATH at the package's shell"
+grep -qx "KIRI_APPEARANCE=$pkg_root/scripts/kiri-appearance" "$pkg_home/.config/labwc/environment" ||
+	fail "kiri setup's environment doesn't point KIRI_APPEARANCE at the package's script"
 grep -qx "chooser_cmd=$pkg_root/portals/kiri-share-picker" "$pkg_home/.config/xdg-desktop-portal-wlr/labwc" ||
 	fail "kiri setup's portal config doesn't use the package's share picker"
 if command -v plasma-apply-colorscheme >/dev/null; then
@@ -408,7 +459,8 @@ run_in "$move_home" install --allow-dirty || fail "install into move_home exited
 record="$(grep '^setting' "$move_home/.local/state/kiri-shell/install-manifest" | sort)"
 kiri_in "$move_home" setup --no-reload || fail "kiri setup over a per-user install exited non-zero: $(tail -n1 "$tmp/out.log")"
 for gone in .local/share/kiri-shell/shell .local/share/kiri-shell/share-picker .config/systemd/user/kiri-shell.service \
-	.local/share/themes/Kiri .local/share/icons/Kiri .local/share/color-schemes/Kiri.colors .config/ghostty/themes/Kiri; do
+	.local/share/themes/Kiri .local/share/icons/Kiri .local/share/color-schemes/Kiri.colors .config/ghostty/themes/Kiri \
+	.local/share/themes/KiriDusk .local/share/kiri-shell/scripts; do
 	[[ ! -e "$move_home/$gone" ]] || fail "kiri setup left the per-user install's $gone"
 done
 [[ "$(grep '^setting' "$move_home/.local/state/kiri-shell/install-manifest" | sort)" == "$record" ]] ||

@@ -23,6 +23,9 @@ readonly PLASMA_CHANGEICONS=/usr/lib/plasma-changeicons
 # theme whose import is missing leaves GTK apps unstyled (transparent windows), so the GTK
 # theme is only set while it's there.
 readonly ADW_GTK3_DIR=/usr/share/themes/adw-gtk3
+readonly ADW_GTK3_DARK_DIR=/usr/share/themes/adw-gtk3-dark
+# The colour themes (src/theme/Tokens.qml): Kiri, the design's, and Dusk, its dark twin.
+readonly COLOUR_THEMES=(Kiri Dusk)
 
 # Every setting, in the order install applies them (uninstall goes in reverse). Kiri's theme
 # name is THEME_NAME (install.sh).
@@ -34,19 +37,46 @@ SETTING_KEYS=(
 	ghostty.theme
 )
 
-# Prints the state Kiri sets for setting $1. GNOME values are GVariant text, as gsettings
-# prints them. libadwaita apps ignore GTK themes, so they get Kiri's light scheme and the
-# closest accent libadwaita offers to Kiri's ink (slate).
-setting_target() {
+# Prints the app theme name of colour theme $1: THEME_NAME for Kiri, DUSK_THEME_NAME for
+# Dusk (install.sh).
+theme_name() {
 	case "$1" in
-	kde.colorScheme | kde.iconTheme | gtk3.theme | gtk3.iconTheme | gtk4.theme | gtk4.iconTheme | ghostty.theme)
-		printf '=%s\n' "$THEME_NAME" ;;
-	gtk3.preferDark | gtk4.preferDark) printf '=false\n' ;;
-	gnome.gtkTheme | gnome.iconTheme) printf "='%s'\n" "$THEME_NAME" ;;
-	gnome.colorScheme) printf "='prefer-light'\n" ;;
+	Kiri) printf '%s\n' "$THEME_NAME" ;;
+	Dusk) printf '%s\n' "$DUSK_THEME_NAME" ;;
+	*) die "unknown colour theme '$1'" ;;
+	esac
+}
+
+# Prints the state Kiri sets for setting $1 in colour theme $2 (Kiri by default). GNOME
+# values are GVariant text, as gsettings prints them. libadwaita apps ignore GTK themes, so
+# they get the theme's light or dark scheme and the closest accent libadwaita offers to
+# Kiri's ink (slate). Ghostty switches by itself with the system's light or dark setting.
+setting_target() {
+	local colours="${2:-Kiri}" name dark=false scheme=prefer-light
+	name="$(theme_name "$colours")"
+	if [[ "$colours" == Dusk ]]; then
+		dark=true
+		scheme=prefer-dark
+	fi
+	case "$1" in
+	kde.colorScheme | kde.iconTheme | gtk3.theme | gtk3.iconTheme | gtk4.theme | gtk4.iconTheme)
+		printf '=%s\n' "$name" ;;
+	ghostty.theme) printf '=light:%s,dark:%s\n' "$THEME_NAME" "$DUSK_THEME_NAME" ;;
+	gtk3.preferDark | gtk4.preferDark) printf '=%s\n' "$dark" ;;
+	gnome.gtkTheme | gnome.iconTheme) printf "='%s'\n" "$name" ;;
+	gnome.colorScheme) printf "='%s'\n" "$scheme" ;;
 	gnome.accentColor) printf "='slate'\n" ;;
 	*) die "unknown setting '$1'" ;;
 	esac
+}
+
+# Returns 0 if state $2 of setting $1 is what Kiri sets in one of its colour themes.
+setting_is_kiris() {
+	local colours
+	for colours in "${COLOUR_THEMES[@]}"; do
+		[[ "$2" == "$(setting_target "$1" "$colours")" ]] && return 0
+	done
+	return 1
 }
 
 # Returns 0 if $1 is a setting Kiri manages.
@@ -104,7 +134,11 @@ ghostty_file() {
 setting_ready() {
 	case "$1" in
 	gtk3.theme | gtk4.theme | gnome.gtkTheme)
-		[[ -f "$ADW_GTK3_DIR/gtk-3.0/gtk.css" && -f "$ADW_GTK3_DIR/gtk-4.0/gtk.css" ]] || return 1 ;;
+		local dir
+		for dir in "$ADW_GTK3_DIR" "$ADW_GTK3_DARK_DIR"; do
+			[[ -f "$dir/gtk-3.0/gtk.css" && -f "$dir/gtk-4.0/gtk.css" ]] || return 1
+		done
+		;;
 	esac
 	setting_available "$1"
 }

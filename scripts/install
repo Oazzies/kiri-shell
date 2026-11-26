@@ -79,10 +79,12 @@ done
 resolve_install_paths
 read_manifest
 undo="scripts/uninstall"
+appearance="$APPEARANCE_DIR/kiri-appearance"
 if $packaged; then
 	# The package's own copies, under REPO_ROOT (/usr/share/kiri-shell).
 	SHELL_DIR="$REPO_ROOT/src"
 	SHARE_PICKER="$REPO_ROOT/portals/kiri-share-picker"
+	appearance="$REPO_ROOT/scripts/kiri-appearance"
 	undo="kiri reset"
 	[[ -f "$SHELL_DIR/shell.qml" ]] || die "no shell at $SHELL_DIR; is the kiri-shell package installed?"
 else
@@ -93,7 +95,7 @@ else
 	# the package's copy of the scripts (that's --packaged, `kiri setup`).
 	git -C "$REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1 ||
 		die "$REPO_ROOT isn't a git checkout; with the kiri-shell package, run \`kiri setup\` instead"
-	sources=(src labwc systemd portals scripts/gen-labwc scripts/gen-themes)
+	sources=(src labwc systemd portals scripts/gen-labwc scripts/gen-themes scripts/kiri-appearance scripts/lib)
 	if ! $allow_dirty && [[ -n "$(git -C "$REPO_ROOT" status --porcelain -- "${sources[@]}")" ]]; then
 		die "${sources[*]} have uncommitted changes; commit them or pass --allow-dirty"
 	fi
@@ -113,12 +115,16 @@ KIRI_APP_LAUNCHER=uwsm
 # Tells the shell it runs the real session, started by uwsm: Log out runs \`uwsm stop\` and
 # Power off is offered. Development sessions don't set it (src/services/Session.qml).
 KIRI_SESSION=uwsm
+# Switches the apps between the Kiri and Dusk themes when the shell does
+# (src/services/Appearance.qml).
+KIRI_APPEARANCE=$appearance
 EOF
 "$REPO_ROOT/scripts/gen-themes" "$work/themes" || die "generating the app themes failed; run scripts/gen-themes to see why"
 cat "$work/themes/session/environment" >>"$work/environment"
-# One theme folder for labwc and GTK.
-mkdir -p "$work/theme"
+# One theme folder for labwc and GTK, per colour theme.
+mkdir -p "$work/theme" "$work/theme-dusk"
 cp -R "$work/gen/data/themes/$THEME_NAME/." "$work/themes/data/themes/$THEME_NAME/." "$work/theme/"
+cp -R "$work/gen/data/themes/$DUSK_THEME_NAME/." "$work/themes/data/themes/$DUSK_THEME_NAME/." "$work/theme-dusk/"
 
 # xdpw's chooser is the installed share picker; its config needs the absolute path.
 sed "s|@sharePicker@|$SHARE_PICKER|" "$REPO_ROOT/portals/xdpw-labwc.conf" >"$work/xdpw-labwc.conf"
@@ -141,7 +147,13 @@ if ! $packaged; then
 		"$REPO_ROOT/systemd/kiri-shell.service|$CONFIG_HOME/systemd/user/kiri-shell.service|0644"
 		"$work/themes/data/color-schemes/$THEME_NAME.colors|$DATA_HOME/color-schemes/$THEME_NAME.colors|0644"
 		"$work/themes/config/ghostty/themes/$THEME_NAME|$CONFIG_HOME/ghostty/themes/$THEME_NAME|0644"
+		"$work/themes/data/color-schemes/$DUSK_THEME_NAME.colors|$DATA_HOME/color-schemes/$DUSK_THEME_NAME.colors|0644"
+		"$work/themes/config/ghostty/themes/$DUSK_THEME_NAME|$CONFIG_HOME/ghostty/themes/$DUSK_THEME_NAME|0644"
 	)
+	# kiri-appearance and the libraries it sources, laid out as in the repo.
+	mkdir -p "$work/appearance/lib"
+	cp -p "$REPO_ROOT/scripts/kiri-appearance" "$work/appearance/"
+	cp -p "$REPO_ROOT/scripts/lib/common.sh" "$REPO_ROOT/scripts/lib/install.sh" "$REPO_ROOT/scripts/lib/settings.sh" "$work/appearance/lib/"
 	# The shell: the tracked files of src/, so editor files and local junk stay out.
 	mkdir -p "$work/shell"
 	while IFS= read -r -d '' f; do
@@ -153,6 +165,9 @@ if ! $packaged; then
 		"$work/shell|$SHELL_DIR"
 		"$work/theme|$THEME_DIR"
 		"$work/themes/data/icons/$THEME_NAME|$ICON_DIR"
+		"$work/theme-dusk|$DUSK_THEME_DIR"
+		"$work/themes/data/icons/$DUSK_THEME_NAME|$DUSK_ICON_DIR"
+		"$work/appearance|$APPEARANCE_DIR"
 	)
 fi
 
@@ -226,13 +241,20 @@ for key in "${SETTING_KEYS[@]}"; do
 	fi
 	now="$(setting_read "$key")" || die "couldn't read setting $key"
 	target="$(setting_target "$key")"
-	if [[ "$now" == "$target" && -n "${PREV_SETTINGS[$key]:-}" ]]; then
+	# Kiri's already: its value, or after an earlier install, Dusk's (the shell switched it,
+	# and it stays switched). Without that record, a value that happens to equal Dusk's (a
+	# dark preference) is the user's own.
+	kiris=false
+	if [[ "$now" == "$target" ]] || { [[ -n "${PREV_SETTINGS[$key]:-}" ]] && setting_is_kiris "$key" "$now"; }; then
+		kiris=true
+	fi
+	if $kiris && [[ -n "${PREV_SETTINGS[$key]:-}" ]]; then
 		settings_before["$key"]="${PREV_SETTINGS[$key]}"
 	else
 		settings_before["$key"]="$now"
 	fi
 	assert_setting "$key" "${settings_before[$key]}"
-	[[ "$now" == "$target" ]] || settings_apply["$key"]="$target"
+	$kiris || settings_apply["$key"]="$target"
 done
 
 # 2. Record what's about to happen, together with what earlier installs left, so uninstall
