@@ -263,7 +263,7 @@ if command -v plasma-apply-colorscheme >/dev/null && command -v ghostty >/dev/nu
 		isolated "$set_home" gsettings get org.gnome.desktop.interface "$1"
 	}
 	popup_rgb="$(python3 -B -c 'import sys; h=sys.argv[1].lstrip("#"); print(",".join(str(int(h[i:i+2],16)) for i in (0,2,4)))' \
-		"$(sed -nE 's/.*property color popup: "(#[0-9A-Fa-f]{6})".*/\1/p' "$repo/src/theme/Tokens.qml")")"
+		"$(sed -nE 's/.*property color popupKiri: "(#[0-9A-Fa-f]{6})".*/\1/p' "$repo/src/theme/Tokens.qml")")"
 	dark_view="$(kreadconfig6 --file /usr/share/color-schemes/BreezeDark.colors --group Colors:View --key BackgroundNormal)"
 
 	# The GTK theme is set only with adw-gtk3 there to build on (an import GTK can't find

@@ -51,16 +51,25 @@ shopt -u patsub_replacement 2>/dev/null || true
 
 declare -A VALUES=()
 
-# Reads every `readonly property <type> <name>: <value>` line of Tokens.qml into VALUES.
+# The colour theme the labwc theme is built from: Kiri (the design's) or Dusk.
+COLOUR_THEME=Kiri
+
+# Reads every `readonly property <type> <name>: <value>` line of Tokens.qml into VALUES. A
+# colour with a value per theme (inkKiri, inkDusk) takes COLOUR_THEME's under its plain name.
 # List properties are skipped; no template uses them.
 load_tokens() {
-	local line pattern='^[[:space:]]*readonly property (color|int|real|string) ([A-Za-z][A-Za-z0-9]*): "?([^"]*)"?$'
+	local line name pattern='^[[:space:]]*readonly property (color|int|real|string) ([A-Za-z][A-Za-z0-9]*): "?([^"]*)"?$'
 	while IFS= read -r line; do
 		if [[ "$line" =~ $pattern ]]; then
 			VALUES["${BASH_REMATCH[2]}"]="${BASH_REMATCH[3]}"
 		fi
 	done <"$TOKENS_FILE"
 	[[ ${#VALUES[@]} -gt 0 ]] || die "no tokens found in ${TOKENS_FILE#"$REPO_ROOT"/}"
+	for name in "${!VALUES[@]}"; do
+		if [[ "$name" == ?*"$COLOUR_THEME" ]]; then
+			VALUES["${name%"$COLOUR_THEME"}"]="${VALUES[$name]}"
+		fi
+	done
 }
 
 # Prints labwc's name for a CSS font weight (labwc-config(5), <theme><font><weight>).

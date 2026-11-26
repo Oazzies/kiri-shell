@@ -3,6 +3,7 @@ write them, the design's roles land in the right KDE, GTK and Ghostty slots, ico
 their knockout, and a missing token fails with its name. Run by scripts/check."""
 
 import configparser
+import re
 import importlib.machinery
 import importlib.util
 import tempfile
@@ -48,6 +49,31 @@ class ParseTokens(unittest.TestCase):
         self.assertEqual(tokens["pair"], ["#000000", "#ffffff"])
         self.assertEqual(tokens["line"], "#3b3934")
         self.assertNotIn("clear", tokens)
+
+    def test_theme_values(self):
+        text = (
+            '    readonly property color inkKiri: "#3B3934"\n'
+            '    readonly property color inkDusk: "#D9D3C1"\n'
+            "    readonly property color ink: root.dusk ? root.inkDusk : root.inkKiri\n"
+            "    readonly property color line: root.ink\n"
+        )
+        self.assertEqual(gen.parse_tokens(text)["ink"], "#3b3934")
+        dusk = gen.parse_tokens(text, "Dusk")
+        self.assertEqual(dusk["ink"], "#d9d3c1")
+        self.assertEqual(dusk["line"], "#d9d3c1", "an alias follows the theme")
+        with self.assertRaises(gen.GenError):
+            gen.parse_tokens(text, "Neon")
+
+    def test_every_kiri_colour_has_a_dusk_twin_and_switches(self):
+        text = (REPO_ROOT / "src/theme/Tokens.qml").read_text(encoding="utf-8")
+        kiri = re.findall(r"readonly property (?:color|list<color>) (\w+)Kiri: ", text)
+        self.assertGreater(len(kiri), 10)
+        for name in kiri:
+            self.assertIn(f" {name}Dusk: ", text, f"{name} has no Dusk value")
+            self.assertIn(f" {name}: root.dusk ? root.{name}Dusk : root.{name}Kiri\n", text, f"{name} doesn't switch")
+        light, dark = real_tokens(), gen.parse_tokens(text, "Dusk")
+        self.assertNotEqual(light["panel"], dark["panel"])
+        self.assertEqual(light["sunRed"], dark["sunRed"], "the sun stays red in both")
 
     def test_nothing_found_fails(self):
         with self.assertRaises(gen.GenError):

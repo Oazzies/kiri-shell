@@ -114,10 +114,18 @@ class GenError(Exception):
     """A token or icon the generator needs is missing or unreadable."""
 
 
-def parse_tokens(text):
+# The colour themes Tokens.qml defines: a colour with a value per theme has one token per
+# theme, named after it (inkKiri, inkDusk), and the plain name (ink) switches between them.
+THEMES = ("Kiri", "Dusk")
+
+
+def parse_tokens(text, theme="Kiri"):
     """Returns {name: value} for Tokens.qml's literal properties: colours as "#rrggbb",
-    numbers as int or float, strings as str, colour lists as lists. Properties that alias
-    another token (root.x) take its value; computed ones are skipped."""
+    numbers as int or float, strings as str, colour lists as lists. A colour with a value
+    per theme takes `theme`'s under its plain name (ink = inkDusk for "Dusk"). Properties
+    that alias another token (root.x) take its value; computed ones are skipped."""
+    if theme not in THEMES:
+        raise GenError(f"unknown theme '{theme}'")
     values = {}
     aliases = {}
     pattern = re.compile(r'^\s*readonly property (color|int|real|string|list<color>) ([A-Za-z]\w*): (.+?)\s*$')
@@ -143,6 +151,8 @@ def parse_tokens(text):
             values[name] = int(raw)
         elif re.fullmatch(r"-?\d*\.\d+", raw):
             values[name] = float(raw)
+    for name in [n for n in values if n.endswith(theme) and len(n) > len(theme)]:
+        values[name[: -len(theme)]] = values[name]
     for name, target in aliases.items():
         if target in values:
             values[name] = values[target]

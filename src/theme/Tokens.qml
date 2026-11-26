@@ -10,47 +10,104 @@ import Quickshell
 Singleton {
     id: root
 
-    // Palette: the nine swatches in design/Tokens.dc.html.
+    /// True shows the Dusk theme (dark), false the Kiri theme (the design's light one). Set
+    /// only by services/Appearance.qml; every colour below that has a Dusk value follows it.
+    property bool dusk: false
+
+    // Palette: the nine swatches in design/Tokens.dc.html. Colours with a Kiri and a Dusk
+    // value switch with `dusk`; scripts/gen-themes builds each theme's app files from one set.
 
     /// Near-black for the big clock and Montserrat headlines.
-    readonly property color clockBlack: "#141414"
+    readonly property color clockBlack: root.dusk ? root.clockBlackDusk : root.clockBlackKiri
+    /// clockBlack in the Kiri theme.
+    readonly property color clockBlackKiri: "#141414"
+    /// clockBlack in the Dusk theme (not in the design; approved by the owner on 2026-12-07).
+    readonly property color clockBlackDusk: "#EDE8DB"
     /// Dark brown: icon containers, selected/on fills, primary buttons.
-    readonly property color ink: "#3B3934"
+    readonly property color ink: root.dusk ? root.inkDusk : root.inkKiri
+    /// ink in the Kiri theme.
+    readonly property color inkKiri: "#3B3934"
+    /// ink in the Dusk theme (not in the design; approved by the owner on 2026-12-07).
+    readonly property color inkDusk: "#D9D3C1"
     /// Secondary text, captions, muted calendar days.
-    readonly property color inkSoft: "#5C584E"
+    readonly property color inkSoft: root.dusk ? root.inkSoftDusk : root.inkSoftKiri
+    /// inkSoft in the Kiri theme.
+    readonly property color inkSoftKiri: "#5C584E"
+    /// inkSoft in the Dusk theme (not in the design; approved by the owner on 2026-12-07).
+    readonly property color inkSoftDusk: "#AEA794"
     /// 1 px borders on bar, dock, cards and buttons.
-    readonly property color border: "#B8B19C"
+    readonly property color border: root.dusk ? root.borderDusk : root.borderKiri
+    /// border in the Kiri theme.
+    readonly property color borderKiri: "#B8B19C"
+    /// border in the Dusk theme (not in the design; approved by the owner on 2026-12-07).
+    readonly property color borderDusk: "#47433B"
     /// Desktop background and track/unfilled colour.
-    readonly property color wallpaper: "#C5BEA9"
+    readonly property color wallpaper: root.dusk ? root.wallpaperDusk : root.wallpaperKiri
+    /// wallpaper in the Kiri theme.
+    readonly property color wallpaperKiri: "#C5BEA9"
+    /// wallpaper in the Dusk theme (not in the design; approved by the owner on 2026-12-07).
+    readonly property color wallpaperDusk: "#24221E"
     /// Hover fill on panel surfaces (bar and dock buttons).
-    readonly property color hover: "#CFC8B3"
+    readonly property color hover: root.dusk ? root.hoverDusk : root.hoverKiri
+    /// hover in the Kiri theme.
+    readonly property color hoverKiri: "#CFC8B3"
+    /// hover in the Dusk theme (not in the design; approved by the owner on 2026-12-07).
+    readonly property color hoverDusk: "#3A3731"
     /// The hover colour at zero opacity: what a hover tint fades from and to. Qt blends
     /// colour and alpha separately, so fading from "transparent" (black at zero opacity)
     /// would darken the tint halfway.
     readonly property color hoverClear: Qt.rgba(root.hover.r, root.hover.g, root.hover.b, 0)
     /// Top bar, dock and title bar fill.
-    readonly property color panel: "#DCD6C4"
+    readonly property color panel: root.dusk ? root.panelDusk : root.panelKiri
+    /// panel in the Kiri theme.
+    readonly property color panelKiri: "#DCD6C4"
+    /// panel in the Dusk theme (not in the design; approved by the owner on 2026-12-07).
+    readonly property color panelDusk: "#2E2B26"
     /// Popups, cards, menus and the launcher.
-    readonly property color popup: "#E3DED0"
+    readonly property color popup: root.dusk ? root.popupDusk : root.popupKiri
+    /// popup in the Kiri theme.
+    readonly property color popupKiri: "#E3DED0"
+    /// popup in the Dusk theme (not in the design; approved by the owner on 2026-12-07).
+    readonly property color popupDusk: "#35322C"
     /// The sun. Red appears only for the sun, today, warnings and destructive actions.
     readonly property color sunRed: "#E2473D"
 
     // Palette: colours the design uses beyond the swatches, named by the role they play there.
 
     /// Default text colour on every surface.
-    readonly property color text: "#2E2C28"
+    readonly property color text: root.dusk ? root.textDusk : root.textKiri
+    /// text in the Kiri theme.
+    readonly property color textKiri: "#2E2C28"
+    /// text in the Dusk theme (not in the design; approved by the owner on 2026-12-07).
+    readonly property color textDusk: "#E6E1D3"
     /// Stronger outline: windows, menus, unchecked boxes, toggles; also disabled text.
-    readonly property color borderStrong: "#8E8873"
+    readonly property color borderStrong: root.dusk ? root.borderStrongDusk : root.borderStrongKiri
+    /// borderStrong in the Kiri theme.
+    readonly property color borderStrongKiri: "#8E8873"
+    /// borderStrong in the Dusk theme (not in the design; approved by the owner on 2026-12-07).
+    readonly property color borderStrongDusk: "#757063"
     /// Hover fill on popup surfaces and the segmented-control track.
-    readonly property color hoverOnPopup: "#D3CCB8"
+    readonly property color hoverOnPopup: root.dusk ? root.hoverOnPopupDusk : root.hoverOnPopupKiri
+    /// hoverOnPopup in the Kiri theme.
+    readonly property color hoverOnPopupKiri: "#D3CCB8"
+    /// hoverOnPopup in the Dusk theme (not in the design; approved by the owner on 2026-12-07).
+    readonly property color hoverOnPopupDusk: "#403C35"
     /// Today in the calendar, destructive buttons, close-button hover.
     readonly property color dangerFill: "#C23A30"
     /// Error messages and destructive menu items.
-    readonly property color dangerText: "#A3302A"
+    readonly property color dangerText: root.dusk ? root.dangerTextDusk : root.dangerTextKiri
+    /// dangerText in the Kiri theme.
+    readonly property color dangerTextKiri: "#A3302A"
+    /// dangerText in the Dusk theme (not in the design; approved by the owner on 2026-12-07).
+    readonly property color dangerTextDusk: "#F2857A"
     /// Text on a dangerFill background.
     readonly property color onDanger: "#FFFFFF"
     /// Selected item background inside app windows (Files mock); for app theming.
-    readonly property color appSelection: "#D9D3C3"
+    readonly property color appSelection: root.dusk ? root.appSelectionDusk : root.appSelectionKiri
+    /// appSelection in the Kiri theme.
+    readonly property color appSelectionKiri: "#D9D3C3"
+    /// appSelection in the Dusk theme (not in the design; approved by the owner on 2026-12-07).
+    readonly property color appSelectionDusk: "#3F3B34"
     /// Sun colour choices offered by the design (Main.dc.html wallpaper props).
     readonly property list<color> sunColorOptions: ["#E2473D", "#C9783E", "#3B3934", "#7B8A6E"]
 
@@ -733,15 +790,39 @@ Singleton {
     // Terminal colour scheme (design/Terminal.dc.html), used to generate app themes in Phase 7.
 
     /// Terminal background.
-    readonly property color terminalBackground: "#E3DED0"
+    readonly property color terminalBackground: root.dusk ? root.terminalBackgroundDusk : root.terminalBackgroundKiri
+    /// terminalBackground in the Kiri theme.
+    readonly property color terminalBackgroundKiri: "#E3DED0"
+    /// terminalBackground in the Dusk theme (not in the design; approved by the owner on 2026-12-07).
+    readonly property color terminalBackgroundDusk: "#2A2823"
     /// Terminal foreground text.
-    readonly property color terminalForeground: "#2E2C28"
+    readonly property color terminalForeground: root.dusk ? root.terminalForegroundDusk : root.terminalForegroundKiri
+    /// terminalForeground in the Kiri theme.
+    readonly property color terminalForegroundKiri: "#2E2C28"
+    /// terminalForeground in the Dusk theme (not in the design; approved by the owner on 2026-12-07).
+    readonly property color terminalForegroundDusk: "#E6E1D3"
     /// Terminal cursor.
-    readonly property color terminalCursor: "#3B3934"
+    readonly property color terminalCursor: root.dusk ? root.terminalCursorDusk : root.terminalCursorKiri
+    /// terminalCursor in the Kiri theme.
+    readonly property color terminalCursorKiri: "#3B3934"
+    /// terminalCursor in the Dusk theme (not in the design; approved by the owner on 2026-12-07).
+    readonly property color terminalCursorDusk: "#D9D3C1"
     /// Terminal selection background.
-    readonly property color terminalSelection: "#CFC8B3"
+    readonly property color terminalSelection: root.dusk ? root.terminalSelectionDusk : root.terminalSelectionKiri
+    /// terminalSelection in the Kiri theme.
+    readonly property color terminalSelectionKiri: "#CFC8B3"
+    /// terminalSelection in the Dusk theme (not in the design; approved by the owner on 2026-12-07).
+    readonly property color terminalSelectionDusk: "#47433B"
     /// ANSI colours 0–7: black, red, green, yellow, blue, magenta, cyan, white.
-    readonly property list<color> terminalNormal: ["#2E2C28", "#A3302A", "#4F6A2E", "#765808", "#2F5A7A", "#7E3F6E", "#2C6B66", "#66625A"]
+    readonly property list<color> terminalNormal: root.dusk ? root.terminalNormalDusk : root.terminalNormalKiri
+    /// terminalNormal in the Kiri theme.
+    readonly property list<color> terminalNormalKiri: ["#2E2C28", "#A3302A", "#4F6A2E", "#765808", "#2F5A7A", "#7E3F6E", "#2C6B66", "#66625A"]
+    /// terminalNormal in the Dusk theme (not in the design; approved by the owner on 2026-12-07).
+    readonly property list<color> terminalNormalDusk: ["#4A463E", "#EF7A6F", "#A3B97F", "#D8B25A", "#86AECB", "#C997BC", "#84BDB5", "#CFC8B3"]
     /// ANSI colours 8–15, a step darker, meant for use with bold.
-    readonly property list<color> terminalBright: ["#141414", "#8E2A24", "#425A26", "#634A07", "#264B66", "#6A345C", "#245955", "#3B3934"]
+    readonly property list<color> terminalBright: root.dusk ? root.terminalBrightDusk : root.terminalBrightKiri
+    /// terminalBright in the Kiri theme.
+    readonly property list<color> terminalBrightKiri: ["#141414", "#8E2A24", "#425A26", "#634A07", "#264B66", "#6A345C", "#245955", "#3B3934"]
+    /// terminalBright in the Dusk theme (not in the design; approved by the owner on 2026-12-07).
+    readonly property list<color> terminalBrightDusk: ["#6F6A5D", "#F59A90", "#B9CC98", "#E6C677", "#A2C2DB", "#D9AFCF", "#A0CFC8", "#EDE8DB"]
 }
