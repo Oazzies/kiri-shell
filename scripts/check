@@ -191,7 +191,20 @@ if [[ ${#literal_files[@]} -gt 0 ]]; then
 	fi
 fi
 
-# 8. Unit tests (offscreen: no window, no compositor needed).
+# 8. Shaders: each compiled .qsb next to its source equals a fresh compile, so the shell
+# never runs a shader older than its source (ADR 0009).
+info "shaders"
+qsb="$(qt_tool qsb)"
+while IFS= read -r frag; do
+	if ! "$qsb" --qt6 -o "$lint_dir/shader.qsb" "$frag" >/dev/null; then
+		failed+=("shader $frag")
+	elif ! cmp -s "$lint_dir/shader.qsb" "$frag.qsb"; then
+		warn "$frag.qsb is stale or missing; run: $qsb --qt6 -o $frag.qsb $frag"
+		failed+=("shader $frag")
+	fi
+done < <(repo_files 'src/*.frag')
+
+# 9. Unit tests (offscreen: no window, no compositor needed).
 if compgen -G "$REPO_ROOT/tests/qml/tst_*.qml" >/dev/null; then
 	info "unit tests"
 	if ! QT_QPA_PLATFORM=offscreen "$qmltestrunner" -input "$REPO_ROOT/tests/qml" -o -,txt -silent; then

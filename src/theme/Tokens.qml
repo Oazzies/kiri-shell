@@ -108,6 +108,19 @@ Singleton {
     readonly property color appSelectionKiri: "#D9D3C3"
     /// appSelection in the Dusk theme (not in the design; approved by the owner on 2026-12-07).
     readonly property color appSelectionDusk: "#3F3B34"
+    // App icon skin (ADR 0009): each app icon's lightness mapped from the dark colour to the
+    // light one. Not in the design, which draws its own icons; chosen with the owner.
+
+    /// The skin's dark end: ink, and in Dusk the border colour, a step above the panel, so
+    /// an icon's dark parts still show on the dark dock.
+    readonly property color iconSkinDark: root.dusk ? root.border : root.ink
+    /// The skin's light end: in Kiri the hover colour, a step below the paper popups and
+    /// panels, so an icon's light parts still show on them; in Dusk the text colour.
+    readonly property color iconSkinLight: root.dusk ? root.text : root.hover
+    /// Lightness at and below which a pixel takes the dark end (0 to 1).
+    readonly property real iconSkinLow: 0.2
+    /// Lightness at and above which a pixel takes the light end (0 to 1).
+    readonly property real iconSkinHigh: 0.8
     /// Sun colour choices offered by the design (Main.dc.html wallpaper props).
     readonly property list<color> sunColorOptions: ["#E2473D", "#C9783E", "#3B3934", "#7B8A6E"]
 
