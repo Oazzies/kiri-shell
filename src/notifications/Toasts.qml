@@ -6,8 +6,8 @@ import Quickshell.Wayland
 import qs.services
 import qs.theme
 
-// Toasts: new notifications at the top right of the screen with the focused window, under the
-// bar, as design/Launcher.dc.html places one. They slide in from the right (design/Motion
+// Toasts: new notifications at the top right of the main screen (services/Screens.qml),
+// under the bar, as design/Launcher.dc.html places one. They slide in from the right (design/Motion
 // "Notification") and leave when their time is up, unless the pointer rests on them. The
 // window exists only while toasts show, never takes the keyboard, and sits on the layer
 // labwc hides under fullscreen windows; while one shows, the notification service holds new
@@ -15,8 +15,8 @@ import qs.theme
 Scope {
     id: root
 
-    /// The screen toasts show on: the one with the focused window, else the first.
-    readonly property ShellScreen screen: Screens.focused()
+    /// The screen toasts show on: the main one, with the bar (services/Screens.qml).
+    readonly property ShellScreen screen: Screens.main
     // Keeps the window up while the last toast plays its exit animation.
     property bool lingering: false
 
