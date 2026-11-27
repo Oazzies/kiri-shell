@@ -14,10 +14,10 @@ IpcHandler {
         Popups.close();
     }
 
-    /// Opens or closes the clipboard history on the screen with the focused window, at its
-    /// right end, under the bar's status icons.
+    /// Opens or closes the clipboard history on the main screen, at its right end, under the
+    /// bar's status icons.
     function clipboard(): void {
-        const screen = Screens.focused();
+        const screen = Screens.main;
         if (screen)
             Popups.toggle("clipboard", screen, screen.width);
     }
