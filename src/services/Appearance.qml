@@ -75,7 +75,7 @@ Singleton {
             } else {
                 const reason = code === 127 ? "kiri-appearance is missing" : (errors.text.trim().split("\n").pop() || "kiri-appearance exited (" + code + ")");
                 console.warn(Log.appearance, "apps not fully switched to " + runner.target + ": " + reason);
-                Notifications.post("Some apps didn't switch to " + runner.target, reason, "display");
+                Notifications.post(qsTr("Some apps didn't switch to %1").arg(runner.target), reason, "display");
             }
             root.sync();
         }
