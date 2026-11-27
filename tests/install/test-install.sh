@@ -91,6 +91,8 @@ expected=(
 	.config/xdg-desktop-portal-wlr/labwc
 	.config/systemd/user/kiri-session.target
 	.config/systemd/user/kiri-shell.service
+	.config/systemd/user/kiri-displays.service
+	.local/share/applications/kiri-display-layout.desktop
 	.local/share/kiri-shell/shell/shell.qml
 	.local/share/kiri-shell/share-picker
 	.local/share/themes/Kiri/labwc/themerc
@@ -109,6 +111,7 @@ expected=(
 	.local/share/color-schemes/KiriDusk.colors
 	.config/ghostty/themes/KiriDusk
 	.local/share/kiri-shell/scripts/kiri-appearance
+	.local/share/kiri-shell/scripts/kiri-displays
 	.local/share/kiri-shell/scripts/lib/settings.sh
 	.local/state/kiri-shell/install-manifest
 )
@@ -159,6 +162,10 @@ if grep -qE '@[A-Za-z][A-Za-z0-9]*@' "$fake_home/.config/labwc/rc.xml"; then
 	fail "installed rc.xml still has placeholders"
 fi
 
+# The launcher entry runs the installed kiri-displays.
+grep -qx "Exec=\"$fake_home/.local/share/kiri-shell/scripts/kiri-displays\" save" "$fake_home/.local/share/applications/kiri-display-layout.desktop" ||
+	fail "the display layout entry doesn't run the installed kiri-displays"
+
 # 3. Installing again is clean: same files, no backups of its own files.
 first="$(snapshot)"
 run install --allow-dirty || fail "second install exited non-zero: $(tail -n1 "$tmp/out.log")"
@@ -178,9 +185,13 @@ fi
 $(snapshot "$other_home")"
 
 # 5. Uninstall removes everything and restores the user's file. A user's config.json is
-# never touched.
-mkdir -p "$fake_home/.config/kiri-shell"
+# never touched. A layout kiri-displays saved goes too: kanshi's config as Kiri wrote it
+# (its checksum matches the record) and the layouts.
+mkdir -p "$fake_home/.config/kiri-shell" "$fake_home/.config/kanshi"
 echo '{"version": 1}' >"$fake_home/.config/kiri-shell/config.json"
+printf 'profile kiri-1 {\n}\n' >"$fake_home/.config/kanshi/config"
+sha256sum <"$fake_home/.config/kanshi/config" | cut -d' ' -f1 >"$fake_home/.local/state/kiri-shell/kanshi-config.sha256"
+echo '{"version": 1, "layouts": {}}' >"$fake_home/.local/state/kiri-shell/displays.json"
 run uninstall || fail "uninstall exited non-zero: $(tail -n1 "$tmp/out.log")"
 left="$(snapshot | grep -vE "$settings_left" | grep -vE "$settings_dirs")"
 [[ "$left" == "./.config/
@@ -236,12 +247,15 @@ if run_in "$bad_home" uninstall; then fail "uninstall accepted a manifest naming
 if run_in "$bad_home" install --allow-dirty; then fail "install accepted a manifest naming ~/.ssh/id_ed25519"; fi
 [[ -f "$bad_home/.ssh/id_ed25519" ]] || fail "a damaged manifest got a file outside the install deleted"
 
-# 9. A directory that existed before the install stays after uninstall, even when empty.
+# 9. A directory that existed before the install stays after uninstall, even when empty. A
+# kanshi config of the user's own stays too.
 kept_home="$(new_home kept)"
-mkdir -p "$kept_home/.config/systemd/user"
+mkdir -p "$kept_home/.config/systemd/user" "$kept_home/.config/kanshi"
+echo "profile mine {}" >"$kept_home/.config/kanshi/config"
 run_in "$kept_home" install --allow-dirty || fail "install into kept_home exited non-zero"
 run_in "$kept_home" uninstall || fail "uninstall from kept_home exited non-zero"
 [[ -d "$kept_home/.config/systemd/user" ]] || fail "uninstall removed a directory it didn't create"
+grep -qx "profile mine {}" "$kept_home/.config/kanshi/config" || fail "uninstall removed or changed the user's own kanshi config"
 
 # 10. A dangling symlink in the way is backed up and restored as the same symlink.
 link_home="$(new_home link)"
@@ -406,9 +420,12 @@ for f in usr/bin/kiri usr/share/kiri-shell/src/shell.qml usr/share/kiri-shell/sc
 	usr/share/icons/Kiri/index.theme usr/share/color-schemes/Kiri.colors usr/share/ghostty/themes/Kiri \
 	usr/share/licenses/kiri-shell/LICENSE usr/share/themes/KiriDusk/labwc/themerc usr/share/themes/KiriDusk/gtk-3.0/gtk.css \
 	usr/share/icons/KiriDusk/index.theme usr/share/color-schemes/KiriDusk.colors usr/share/ghostty/themes/KiriDusk \
-	usr/share/kiri-shell/scripts/kiri-appearance; do
+	usr/share/kiri-shell/scripts/kiri-appearance usr/share/kiri-shell/scripts/kiri-displays \
+	usr/lib/systemd/user/kiri-displays.service usr/share/applications/kiri-display-layout.desktop; do
 	[[ -f "$pkg/$f" ]] || fail "the package lacks /$f"
 done
+grep -qx 'Exec=/usr/bin/kiri displays save' "$pkg/usr/share/applications/kiri-display-layout.desktop" ||
+	fail "the package's display layout entry doesn't run kiri displays save"
 grep -q -- '-p /usr/share/kiri-shell/src$' "$pkg/usr/lib/systemd/user/kiri-shell.service" ||
 	fail "the package's unit doesn't start the shell from /usr/share/kiri-shell/src"
 [[ -z "$(find "$pkg" -path '*/.dev*' -o -name '*.kiri-backup' -o -name '__pycache__')" ]] || fail "the package holds local files"

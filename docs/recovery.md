@@ -209,6 +209,33 @@ Work through these in order. Each step is less gentle than the one before.
 Plasma is never affected by any of these steps. Logging into Plasma from the login screen
 works as before.
 
+## If a saved display layout is wrong
+
+The layout saved with "Save display layout" (`kiri-displays save`) is applied by kanshi
+whenever the same monitors are connected, in the Kiri session only. If it leaves a screen
+black, mirrored or off to one side:
+
+1. **From the session, if one screen still works.** Open wdisplays (or a terminal and
+   `wlr-randr`), arrange the screens again and save again; or drop every saved layout:
+
+   ```sh
+   ~/.local/share/kiri-shell/scripts/kiri-displays forget   # kiri displays forget with the package
+   systemctl --user stop kiri-displays.service
+   ```
+
+   labwc keeps the screens as they are until the next login, which then uses its defaults.
+2. **From a TTY** (Ctrl+Alt+F4, log in), if nothing on screen can be used:
+
+   ```sh
+   rm ~/.config/kanshi/config ~/.local/state/kiri-shell/kanshi-config.sha256 ~/.local/state/kiri-shell/displays.json
+   uwsm stop
+   ```
+
+   Then log in to Kiri again from the login screen (Ctrl+Alt+F1). Without kanshi's config
+   the unit doesn't start, and labwc places the screens side by side as it did before.
+
+Plasma never runs kanshi and arranges its own screens, so it isn't affected.
+
 ## If the lock screen won't let you in
 
 The lock screen (Phase 6) uses the ext-session-lock protocol: once the shell locks, labwc

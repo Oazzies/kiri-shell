@@ -8,4 +8,4 @@ BindsTo=graphical-session.target
 After=graphical-session.target
 # The polkit agent and the KWallet unlock helper come from Plasma's packages. Their units
 # have no [Install] section, so they're pulled in here without editing them.
-Wants=kiri-shell.service plasma-polkit-agent.service plasma-kwallet-pam.service
+Wants=kiri-shell.service kiri-displays.service plasma-polkit-agent.service plasma-kwallet-pam.service

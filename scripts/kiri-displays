@@ -1,0 +1,284 @@
+#!/usr/bin/env python3
+"""kiri-displays: keeps the display layout for the Kiri session.
+
+labwc has no layout setting of its own and KDE's display settings need KWin, so Kiri uses
+kanshi, which applies a saved layout when the session starts and whenever monitors are
+plugged in (systemd/kiri-displays.service runs it in the Kiri session only). Arrange the
+screens with wdisplays (or wlr-randr), then save:
+
+  kiri-displays save [--dry-run]    remember the current layout and apply it from now on
+  kiri-displays forget [--dry-run]  remove the kanshi config Kiri wrote, and its record
+
+One layout is kept per set of connected monitors, so a laptop alone and the laptop at its
+desk each keep theirs, in $XDG_STATE_HOME/kiri-shell/displays.json. kanshi's config,
+$XDG_CONFIG_HOME/kanshi/config, is written from them. Kiri replaces that file only while it
+is exactly as Kiri wrote it (a checksum is kept next to the layouts), so a kanshi config of
+the user's own is never touched. Monitors are matched by make, model and serial number, as
+connector names can change between boots. The result is shown as a notification, since the
+launcher entry has no terminal.
+"""
+
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+STORE_VERSION = 1
+# Characters that can't go in a kanshi criteria string as they are: quotes and backslashes
+# end or escape it, and the glob characters would match other monitors (kanshi(5)). A
+# monitor whose description has one is matched by its connector name instead.
+UNSAFE = set('"\\*?[')
+APP = "kiri-displays"
+
+
+class DisplayError(Exception):
+    """A failure to report to the user, with the reason as its message."""
+
+
+def criteria(output):
+    """Returns the kanshi criteria for a wlr-randr output: "make model serial", with
+    "Unknown" for a missing part as kanshi(5) asks, or the connector name if the monitor
+    reports none of them or its description can't be written safely."""
+    parts = [output.get(key) for key in ("make", "model", "serial")]
+    if not any(parts):
+        return output["name"]
+    text = " ".join(str(part).strip() if part and str(part).strip() else "Unknown" for part in parts)
+    if UNSAFE & set(text):
+        return output["name"]
+    return text
+
+
+def layout_from_randr(randr):
+    """Returns the layout of wlr-randr's JSON output: a list of outputs, each
+    { criteria, enabled, mode, position, scale, transform }, sorted by criteria. mode is
+    "WxH" or "WxH@RHz", or None for an output that's off."""
+    if not isinstance(randr, list):
+        raise DisplayError("wlr-randr gave something other than a list of outputs")
+    layout = []
+    for output in randr:
+        if not isinstance(output, dict) or not isinstance(output.get("name"), str):
+            raise DisplayError("wlr-randr gave an output without a name")
+        mode = None
+        if output.get("enabled"):
+            current = [m for m in output.get("modes", []) if m.get("current")]
+            if current:
+                m = current[0]
+                mode = f"{m['width']}x{m['height']}"
+                if m.get("refresh"):
+                    mode += f"@{m['refresh']:.3f}Hz"
+        layout.append({
+            "criteria": criteria(output),
+            "enabled": bool(output.get("enabled")),
+            "mode": mode,
+            "position": [int(output.get("position", {}).get("x", 0)), int(output.get("position", {}).get("y", 0))],
+            "scale": float(output.get("scale") or 1.0),
+            "transform": str(output.get("transform") or "normal"),
+        })
+    if not layout:
+        raise DisplayError("no monitors are connected")
+    return sorted(layout, key=lambda o: o["criteria"])
+
+
+def layout_key(layout):
+    """Returns the key a layout is kept under: its monitors' criteria, one per line."""
+    return "\n".join(o["criteria"] for o in layout)
+
+
+def output_line(output):
+    """Returns the kanshi output directive for one output of a layout."""
+    words = [f'output "{output["criteria"]}"']
+    if not output["enabled"]:
+        return words[0] + " disable"
+    words.append("enable")
+    if output["mode"]:
+        words.append(f"mode {output['mode']}")
+    words.append(f"position {output['position'][0]},{output['position'][1]}")
+    words.append(f"scale {output['scale']:g}")
+    words.append(f"transform {output['transform']}")
+    # No adaptive_sync: labwc's rc.xml decides it (for games), and kanshi would override it
+    # at every apply.
+    return " ".join(words)
+
+
+def render(layouts):
+    """Returns kanshi's config for `layouts` ({ key: layout }): one profile per set of
+    monitors, named kiri-1, kiri-2 and so on in key order."""
+    profiles = []
+    for i, key in enumerate(sorted(layouts), start=1):
+        lines = [f"profile kiri-{i} {{"]
+        lines += [f"\t{output_line(o)}" for o in layouts[key]]
+        lines.append("}")
+        profiles.append("\n".join(lines))
+    return "\n\n".join(profiles) + "\n"
+
+
+def digest(text):
+    """Returns the SHA-256 of `text`, as hex."""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+class Paths:
+    """Where the layouts, their checksum and kanshi's config live, from the environment."""
+
+    def __init__(self, env):
+        home = env.get("HOME", "")
+        if not home.startswith("/"):
+            raise DisplayError("HOME must be an absolute path")
+
+        def base(name, fallback):
+            value = env.get(name, "")
+            return Path(value) if value.startswith("/") else Path(home) / fallback
+
+        state = base("XDG_STATE_HOME", ".local/state") / "kiri-shell"
+        self.store = state / "displays.json"
+        self.record = state / "kanshi-config.sha256"
+        self.config = base("XDG_CONFIG_HOME", ".config") / "kanshi" / "config"
+
+
+def read_store(paths, warn):
+    """Returns the kept layouts, { key: layout }. A missing store is none; a damaged one is
+    reported and started afresh."""
+    try:
+        data = json.loads(paths.store.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as e:
+        warn(f"{paths.store} is unreadable ({e}); starting with no saved layouts")
+        return {}
+    layouts = data.get("layouts") if isinstance(data, dict) else None
+    if not isinstance(layouts, dict):
+        warn(f"{paths.store} has no layouts; starting with none")
+        return {}
+    return {k: v for k, v in layouts.items() if isinstance(k, str) and isinstance(v, list)}
+
+
+def config_is_kiris(paths):
+    """Whether kanshi's config is missing or exactly as Kiri last wrote it."""
+    try:
+        text = paths.config.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return True
+    except OSError:
+        return False
+    try:
+        return paths.record.read_text(encoding="utf-8").strip() == digest(text)
+    except OSError:
+        return False
+
+
+def write_atomic(path, text):
+    """Writes `text` to `path` through a temporary file, so a reader never sees half."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".kiri-tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def save(paths, randr, dry_run, out, warn):
+    """Keeps the layout of `randr` (wlr-randr's JSON) and writes kanshi's config. Returns the
+    config text."""
+    layout = layout_from_randr(randr)
+    if not config_is_kiris(paths):
+        raise DisplayError(f"{paths.config} wasn't written by Kiri, so it's left alone; move it away to let Kiri keep the layout")
+    layouts = read_store(paths, warn)
+    layouts[layout_key(layout)] = layout
+    config = render(layouts)
+    if dry_run:
+        out(config)
+        return config
+    write_atomic(paths.store, json.dumps({"version": STORE_VERSION, "layouts": layouts}, indent=2) + "\n")
+    write_atomic(paths.config, config)
+    write_atomic(paths.record, digest(config) + "\n")
+    return config
+
+
+def forget(paths, dry_run, out):
+    """Removes kanshi's config if Kiri wrote it, and Kiri's layouts and checksum."""
+    remove = [paths.store, paths.record]
+    if paths.config.exists():
+        if config_is_kiris(paths):
+            remove.insert(0, paths.config)
+        else:
+            out(f"leaving {paths.config}: it isn't the one Kiri wrote")
+    for path in remove:
+        if path.exists():
+            if dry_run:
+                out(f"would remove {path}")
+            else:
+                path.unlink()
+    # kanshi's folder, if Kiri's config was all it held.
+    if not dry_run and paths.config.parent.is_dir() and not any(paths.config.parent.iterdir()):
+        paths.config.parent.rmdir()
+
+
+def run(command):
+    """Runs `command`; returns (exit code, stdout, stderr), with 127 for a missing program
+    and 124 for one that doesn't finish within 10 s."""
+    try:
+        done = subprocess.run(command, capture_output=True, text=True, timeout=10, check=False)
+    except FileNotFoundError:
+        return 127, "", f"{command[0]} is not installed"
+    except subprocess.TimeoutExpired:
+        return 124, "", f"{command[0]} didn't answer"
+    return done.returncode, done.stdout, done.stderr.strip()
+
+
+def apply_now():
+    """Makes kanshi use the new config: reloads a running kanshi, or starts Kiri's unit in a
+    Kiri session. Returns what the notification should add."""
+    if shutil.which("kanshi") is None:
+        return "Install kanshi (pacman -S kanshi) to have it applied when you log in."
+    if run(["kanshictl", "reload"])[0] == 0:
+        return "It applies whenever these screens are connected."
+    if run(["systemctl", "--user", "is-active", "--quiet", "kiri-session.target"])[0] == 0:
+        code, _, err = run(["systemctl", "--user", "start", "kiri-displays.service"])
+        if code == 0:
+            return "It applies whenever these screens are connected."
+        return f"kanshi didn't start: {err or code}."
+    return "It applies in the Kiri session."
+
+
+def notify(summary, body):
+    """Shows a notification (the shell's), or does nothing if notify-send is missing."""
+    run(["notify-send", "-a", "Kiri", "-i", "video-display", summary, body])
+
+
+def main(argv, env=None):
+    env = os.environ if env is None else env
+    args = [a for a in argv if a != "--dry-run"]
+    dry_run = len(args) != len(argv)
+    if len(args) != 1 or args[0] not in ("save", "forget"):
+        print("Usage: kiri-displays save|forget [--dry-run]", file=sys.stderr)
+        return 2
+
+    def out(text):
+        print(text, end="" if text.endswith("\n") else "\n")
+
+    def warn(text):
+        print(f"{APP}: warning: {text}", file=sys.stderr)
+
+    try:
+        paths = Paths(env)
+        if args[0] == "forget":
+            forget(paths, dry_run, out)
+            return 0
+        code, text, err = run(["wlr-randr", "--json"])
+        if code != 0:
+            raise DisplayError(f"couldn't read the screens: {err or 'wlr-randr exited ' + str(code)}")
+        save(paths, json.loads(text), dry_run, out, warn)
+    except (DisplayError, OSError, ValueError) as e:
+        print(f"{APP}: error: {e}", file=sys.stderr)
+        if args[0] == "save" and not dry_run:
+            notify("Display layout not saved", str(e))
+        return 1
+    if not dry_run:
+        print(f"{APP}: saved the layout to {paths.config}", file=sys.stderr)
+        notify("Display layout saved", apply_now())
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

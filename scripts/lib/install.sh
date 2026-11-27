@@ -13,7 +13,7 @@
 # so an interrupted install can still be undone or finished.
 
 # Sets CONFIG_HOME, DATA_HOME, STATE_HOME, SHELL_DIR, SHARE_PICKER, THEME_NAME, THEME_DIR,
-# ICON_DIR, their DUSK_ twins, APPEARANCE_DIR, MANIFEST, INSTALL_FILES and INSTALL_PARENTS
+# ICON_DIR, their DUSK_ twins, SCRIPTS_DIR, MANIFEST, INSTALL_FILES and INSTALL_PARENTS
 # from HOME and the XDG base directory variables.
 # The variables it sets are read by the scripts that source this file, which shellcheck
 # can't see when it checks this file on its own.
@@ -34,8 +34,9 @@ resolve_install_paths() {
 	ICON_DIR="$DATA_HOME/icons/$THEME_NAME"
 	DUSK_THEME_DIR="$DATA_HOME/themes/$DUSK_THEME_NAME"
 	DUSK_ICON_DIR="$DATA_HOME/icons/$DUSK_THEME_NAME"
-	# kiri-appearance and the libraries it uses, run by the shell to switch the apps' theme.
-	APPEARANCE_DIR="$DATA_HOME/kiri-shell/scripts"
+	# kiri-appearance (run by the shell to switch the apps' theme), kiri-displays (the
+	# display layout) and the libraries they use.
+	SCRIPTS_DIR="$DATA_HOME/kiri-shell/scripts"
 	MANIFEST="$STATE_HOME/kiri-shell/install-manifest"
 	# Every file an install has ever written. The manifest may name only these, so a damaged
 	# manifest can't make uninstall delete anything else. A file a later version stops
@@ -49,6 +50,8 @@ resolve_install_paths() {
 		"$CONFIG_HOME/xdg-desktop-portal-wlr/labwc"
 		"$CONFIG_HOME/systemd/user/kiri-session.target"
 		"$CONFIG_HOME/systemd/user/kiri-shell.service"
+		"$CONFIG_HOME/systemd/user/kiri-displays.service"
+		"$DATA_HOME/applications/kiri-display-layout.desktop"
 		"$DATA_HOME/kiri-shell/share-picker"
 		"$DATA_HOME/color-schemes/$THEME_NAME.colors"
 		"$CONFIG_HOME/ghostty/themes/$THEME_NAME"
@@ -66,6 +69,7 @@ resolve_install_paths() {
 		"$CONFIG_HOME/ghostty/themes"
 		"$CONFIG_HOME/ghostty"
 		"$DATA_HOME/kiri-shell"
+		"$DATA_HOME/applications"
 		"$DATA_HOME/themes"
 		"$DATA_HOME/icons"
 		"$DATA_HOME/color-schemes"
@@ -93,7 +97,7 @@ assert_managed_path() {
 		die "manifest names file '$path', which Kiri doesn't install; refusing to touch it" ;;
 	copy) is_one_of "${path%.kiri-backup}" "${INSTALL_FILES[@]}" && [[ "$path" == *.kiri-backup ]] ||
 		die "manifest names backup '$path', which isn't a Kiri backup; refusing to touch it" ;;
-	dir) is_one_of "$path" "$SHELL_DIR" "$THEME_DIR" "$ICON_DIR" "$DUSK_THEME_DIR" "$DUSK_ICON_DIR" "$APPEARANCE_DIR" ||
+	dir) is_one_of "$path" "$SHELL_DIR" "$THEME_DIR" "$ICON_DIR" "$DUSK_THEME_DIR" "$DUSK_ICON_DIR" "$SCRIPTS_DIR" ||
 		die "manifest names directory '$path', which Kiri doesn't own; refusing to touch it" ;;
 	created) is_one_of "$path" "${INSTALL_PARENTS[@]}" ||
 		die "manifest names directory '$path', which Kiri doesn't create; refusing to touch it" ;;

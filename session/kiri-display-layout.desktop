@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Save display layout
+Comment=Keep the current screen arrangement in the Kiri session; arrange the screens with wdisplays first
+Exec=@kiriDisplays@ save
+Icon=video-display
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=monitor;screen;display;arrange;kanshi;
+OnlyShowIn=labwc;

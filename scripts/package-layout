@@ -8,7 +8,9 @@
 # - /usr/share/icons/Kiri/        the icon theme
 # - /usr/share/color-schemes/Kiri.colors, /usr/share/ghostty/themes/Kiri
 #   and each of these again as KiriDusk, in the Dusk colours
-# - /usr/lib/systemd/user/        kiri-session.target, kiri-shell.service (shell from /usr)
+# - /usr/lib/systemd/user/        kiri-session.target, kiri-shell.service (shell from /usr),
+#                                 kiri-displays.service
+# - /usr/share/applications/      kiri-display-layout.desktop ("Save display layout")
 # - /usr/share/wayland-sessions/kiri.desktop   the login screen entry
 # - /usr/bin/kiri                 `kiri setup`, `kiri reset`, `kiri version`
 # - the licence and the user docs
@@ -36,7 +38,7 @@ trap 'rm -rf "${work:?}"' EXIT
 # The repo's runtime parts. In a git checkout only tracked files go in, so editor files and
 # local runs stay out.
 runtime=(src labwc portals systemd session scripts/install scripts/uninstall scripts/gen-labwc
-	scripts/gen-themes scripts/kiri-appearance scripts/lib/common.sh scripts/lib/install.sh
+	scripts/gen-themes scripts/kiri-appearance scripts/kiri-displays scripts/lib/common.sh scripts/lib/install.sh
 	scripts/lib/settings.sh VERSION)
 if git -C "$REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1; then
 	mapfile -d '' -t paths < <(git -C "$REPO_ROOT" ls-files -z -- "${runtime[@]}")
@@ -72,6 +74,9 @@ user_shell="%h/.local/share/kiri-shell/shell"
 grep -qF -- "-p $user_shell" "$REPO_ROOT/systemd/kiri-shell.service" || die "kiri-shell.service no longer starts the shell from $user_shell; update this script"
 sed "s|-p $user_shell|-p /usr/share/kiri-shell/src|" "$REPO_ROOT/systemd/kiri-shell.service" >"$work/kiri-shell.service"
 install -D -m 0644 "$work/kiri-shell.service" "$dest/usr/lib/systemd/user/kiri-shell.service"
+install -D -m 0644 "$REPO_ROOT/systemd/kiri-displays.service" "$dest/usr/lib/systemd/user/kiri-displays.service"
+sed "s|@kiriDisplays@|/usr/bin/kiri displays|" "$REPO_ROOT/session/kiri-display-layout.desktop" >"$work/kiri-display-layout.desktop"
+install -D -m 0644 "$work/kiri-display-layout.desktop" "$share/applications/kiri-display-layout.desktop"
 
 install -D -m 0644 "$REPO_ROOT/session/kiri.desktop" "$share/wayland-sessions/kiri.desktop"
 install -D -m 0755 "$REPO_ROOT/scripts/kiri" "$dest/usr/bin/kiri"

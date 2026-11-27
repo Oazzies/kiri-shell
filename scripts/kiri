@@ -16,6 +16,10 @@ Usage: kiri COMMAND [OPTIONS]
   setup [--dry-run]   Set Kiri up for this user: labwc's and the portals' config, and Kiri's
                       look in KDE, GTK and Ghostty apps (old values are remembered).
   reset [--dry-run]   Undo setup: remove those files and put the old settings back.
+  displays save       Keep the current screen arrangement for the Kiri session (kanshi);
+                      arrange the screens with wdisplays first.
+  displays forget     Remove the display layouts Kiri kept, and kanshi's config if Kiri
+                      wrote it.
   version             Print Kiri's version.
 
 --dry-run prints what would change and changes nothing. See
@@ -32,6 +36,7 @@ shift
 case "$command" in
 setup) exec "$root/scripts/install" --packaged "$@" ;;
 reset) exec "$root/scripts/uninstall" "$@" ;;
+displays) exec "$root/scripts/kiri-displays" "$@" ;;
 version | --version) cat "$root/VERSION" ;;
 -h | --help | help) usage ;;
 *)

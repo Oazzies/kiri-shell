@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # uninstall: removes everything scripts/install wrote, as listed in its manifest, and puts
 # back any file the install had backed up and every app setting it changed (unless the user
-# has changed that setting since). Directories the install created are removed if they're
-# empty; nothing else is touched. It also undoes an install that stopped halfway.
+# has changed that setting since), and the display layouts kiri-displays kept. Directories
+# the install created are removed if they're empty; nothing else is touched. It also undoes an install that stopped halfway.
 set -euo pipefail
 
 # shellcheck source=scripts/lib/common.sh
@@ -78,6 +78,13 @@ for ((i = ${#SETTING_KEYS[@]} - 1; i >= 0; i--)); do
 		kept_settings["$key"]="${PREV_SETTINGS[$key]}"
 	fi
 done
+
+# The display layouts kiri-displays kept, and kanshi's config if it's still the one Kiri
+# wrote. Written at run time, not by the install, so they aren't in the manifest.
+displays_args=(forget)
+$dry_run && displays_args+=(--dry-run)
+"$(dirname "${BASH_SOURCE[0]}")/kiri-displays" "${displays_args[@]}" ||
+	warn "couldn't remove the display layouts; run kiri-displays forget to retry"
 
 for path in "${!PREV_FILES[@]}"; do
 	# A file whose backup was planned but never made is still the user's original: the

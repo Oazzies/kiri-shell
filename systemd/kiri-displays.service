@@ -1,0 +1,22 @@
+# kiri-displays.service: runs kanshi, which applies the display layout saved with
+# `kiri-displays save` (scripts/kiri-displays) when the session starts and whenever monitors
+# are plugged in or out. kiri-session.target starts it, so it runs in the Kiri session only,
+# never in Plasma, which arranges its screens itself. Skipped until kanshi is installed and a
+# layout has been saved: kanshi exits with an error without a config.
+[Unit]
+Description=Kiri display layout (kanshi)
+PartOf=kiri-session.target graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+ConditionFileIsExecutable=/usr/bin/kanshi
+# %E is the user's config folder ($XDG_CONFIG_HOME, else ~/.config).
+ConditionPathExists=%E/kanshi/config
+
+[Service]
+Type=exec
+# The same guard as kiri-shell.service: never outside a labwc session. ($$ passes a literal
+# $ through systemd to sh.)
+ExecCondition=/bin/sh -c 'case ":$${XDG_CURRENT_DESKTOP}:" in *:labwc:*) exit 0 ;; esac; exit 1'
+ExecStart=/usr/bin/kanshi
+Restart=on-failure
+Slice=session.slice

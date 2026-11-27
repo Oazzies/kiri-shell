@@ -29,7 +29,7 @@ Usage: scripts/install [--dry-run] [--no-reload] [--allow-dirty] [--packaged]
   --no-reload    Don't reload the systemd user manager or restart a running shell
                  (used by the tests).
   --allow-dirty  Install even if what it installs (src/, labwc/, systemd/, portals/,
-                 scripts/gen-labwc, scripts/gen-themes) has uncommitted changes.
+                 session/ and the scripts it copies) has uncommitted changes.
   --packaged     The kiri-shell package's setup (\`kiri setup\`): install only the files
                  marked * below; the rest come from the package under /usr.
 
@@ -42,7 +42,10 @@ Installs:
 * ~/.config/labwc/                      rc.xml, autostart, shutdown, environment
 * ~/.config/xdg-desktop-portal/labwc-portals.conf
 * ~/.config/xdg-desktop-portal-wlr/labwc
-  ~/.config/systemd/user/               kiri-session.target, kiri-shell.service
+  ~/.config/systemd/user/               kiri-session.target, kiri-shell.service,
+                                        kiri-displays.service
+  ~/.local/share/kiri-shell/scripts/        kiri-appearance, kiri-displays
+  ~/.local/share/applications/kiri-display-layout.desktop   "Save display layout"
 * ~/.config/kiri-shell/                     created empty if missing, for the user's config.json
 The manifest goes to ~/.local/state/kiri-shell/install-manifest.
 
@@ -79,7 +82,7 @@ done
 resolve_install_paths
 read_manifest
 undo="scripts/uninstall"
-appearance="$APPEARANCE_DIR/kiri-appearance"
+appearance="$SCRIPTS_DIR/kiri-appearance"
 if $packaged; then
 	# The package's own copies, under REPO_ROOT (/usr/share/kiri-shell).
 	SHELL_DIR="$REPO_ROOT/src"
@@ -95,7 +98,7 @@ else
 	# the package's copy of the scripts (that's --packaged, `kiri setup`).
 	git -C "$REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1 ||
 		die "$REPO_ROOT isn't a git checkout; with the kiri-shell package, run \`kiri setup\` instead"
-	sources=(src labwc systemd portals scripts/gen-labwc scripts/gen-themes scripts/kiri-appearance scripts/lib)
+	sources=(src labwc systemd portals session scripts/gen-labwc scripts/gen-themes scripts/kiri-appearance scripts/kiri-displays scripts/lib)
 	if ! $allow_dirty && [[ -n "$(git -C "$REPO_ROOT" status --porcelain -- "${sources[@]}")" ]]; then
 		die "${sources[*]} have uncommitted changes; commit them or pass --allow-dirty"
 	fi
@@ -145,14 +148,18 @@ if ! $packaged; then
 		"$REPO_ROOT/portals/kiri-share-picker|$SHARE_PICKER|0755"
 		"$REPO_ROOT/systemd/kiri-session.target|$CONFIG_HOME/systemd/user/kiri-session.target|0644"
 		"$REPO_ROOT/systemd/kiri-shell.service|$CONFIG_HOME/systemd/user/kiri-shell.service|0644"
+		"$REPO_ROOT/systemd/kiri-displays.service|$CONFIG_HOME/systemd/user/kiri-displays.service|0644"
+		"$work/kiri-display-layout.desktop|$DATA_HOME/applications/kiri-display-layout.desktop|0644"
 		"$work/themes/data/color-schemes/$THEME_NAME.colors|$DATA_HOME/color-schemes/$THEME_NAME.colors|0644"
 		"$work/themes/config/ghostty/themes/$THEME_NAME|$CONFIG_HOME/ghostty/themes/$THEME_NAME|0644"
 		"$work/themes/data/color-schemes/$DUSK_THEME_NAME.colors|$DATA_HOME/color-schemes/$DUSK_THEME_NAME.colors|0644"
 		"$work/themes/config/ghostty/themes/$DUSK_THEME_NAME|$CONFIG_HOME/ghostty/themes/$DUSK_THEME_NAME|0644"
 	)
-	# kiri-appearance and the libraries it sources, laid out as in the repo.
+	# kiri-appearance, kiri-displays and the libraries they source, laid out as in the repo.
 	mkdir -p "$work/appearance/lib"
-	cp -p "$REPO_ROOT/scripts/kiri-appearance" "$work/appearance/"
+	cp -p "$REPO_ROOT/scripts/kiri-appearance" "$REPO_ROOT/scripts/kiri-displays" "$work/appearance/"
+	# The launcher entry runs the installed copy; Exec needs its absolute path.
+	sed "s|@kiriDisplays@|\"$SCRIPTS_DIR/kiri-displays\"|" "$REPO_ROOT/session/kiri-display-layout.desktop" >"$work/kiri-display-layout.desktop"
 	cp -p "$REPO_ROOT/scripts/lib/common.sh" "$REPO_ROOT/scripts/lib/install.sh" "$REPO_ROOT/scripts/lib/settings.sh" "$work/appearance/lib/"
 	# The shell: the tracked files of src/, so editor files and local junk stay out.
 	mkdir -p "$work/shell"
@@ -167,7 +174,7 @@ if ! $packaged; then
 		"$work/themes/data/icons/$THEME_NAME|$ICON_DIR"
 		"$work/theme-dusk|$DUSK_THEME_DIR"
 		"$work/themes/data/icons/$DUSK_THEME_NAME|$DUSK_ICON_DIR"
-		"$work/appearance|$APPEARANCE_DIR"
+		"$work/appearance|$SCRIPTS_DIR"
 	)
 fi
 

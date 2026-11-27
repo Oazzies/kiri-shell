@@ -164,11 +164,24 @@ else
 fi
 rm -rf "${themes_dir:?}"
 
+# 4c. kiri-displays, which writes kanshi's config: its unit tests pass.
+info "display layout"
+if ! display_tests="$(python3 -B -m unittest discover -s "$REPO_ROOT/tests/displays" 2>&1)"; then
+	printf '%s\n' "$display_tests" >&2
+	failed+=("display layout unit tests")
+fi
+
 # 5. systemd unit files. verify exits 0 even when it reports a problem, so any output fails.
 mapfile -t unit_files < <(repo_files 'systemd/*.service' 'systemd/*.target')
 info "systemd units: ${#unit_files[@]} file(s)"
 if [[ ${#unit_files[@]} -gt 0 ]]; then
 	unit_report="$(systemd-analyze --user verify "${unit_files[@]}" 2>&1)" || true
+	# kiri-displays.service runs kanshi, which is optional; verify can't check that line
+	# until it's installed.
+	if [[ ! -x /usr/bin/kanshi ]] && grep -q 'Command /usr/bin/kanshi is not executable' <<<"$unit_report"; then
+		warn "SKIPPED: checking kiri-displays.service's command, kanshi is not installed"
+		unit_report="$(grep -v 'Command /usr/bin/kanshi is not executable' <<<"$unit_report" || true)"
+	fi
 	if [[ -n "$unit_report" ]]; then
 		printf '%s\n' "$unit_report" >&2
 		failed+=("systemd units")
