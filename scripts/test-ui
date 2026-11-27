@@ -4,6 +4,7 @@
 # - one dock and one desktop per output;
 # - the desktop draws the wallpaper, the sun and the big clock where the design's layout rule
 #   puts them, and follows the sun settings in the config file live;
+# - pinning and unpinning, kept in the state file across a reload (the dock starts empty);
 # - the dock's click flow on KWrite: start, minimise, bring back;
 # - the dock's right-click menu, opened by a real right click: it takes Down, Enter and
 #   Escape, closes on a click outside, and gives the keyboard back to KWrite when it closes
@@ -77,7 +78,7 @@ usage() {
 	cat <<EOF
 Usage: scripts/test-ui
 
-Needs kwrite and kate (the dock's Notes and Code apps), wtype, wl-clipboard and cliphist;
+Needs kwrite and kate (pinned for the dock checks), wtype, wl-clipboard and cliphist;
 wlr-randr for the hot-plug check. Logs and screenshots are kept in .dev/test-ui/.
 EOF
 }
@@ -295,6 +296,27 @@ WAYLAND_DISPLAY="$(<"$run_dir/wayland-display")"
 # pipe folder (start_headless_session), never the real session's.
 export KIRI_RUNTIME_DIR="$run_dir/runtime"
 sleep 1
+
+# Pins. The dock starts with nothing pinned; the checks below click KWrite and Kate in the
+# dock before they run, so they're pinned first, as "Pin to dock" in a dock menu does.
+# Prints the dock's pinned keys, in order, separated by spaces.
+dock_pinned() {
+	ipc dock | python3 -I -c 'import json,sys; print(" ".join(i["key"] for i in json.load(sys.stdin) if i["pinned"]))'
+}
+# Prints the state file's pinned apps, separated by spaces.
+state_pins() {
+	python3 -I -c 'import json,sys; print(" ".join(json.load(open(sys.argv[1])).get("pinnedApps", [])))' "$run_dir/state.json"
+}
+expect "[]" "the dock starts empty: nothing pinned, nothing running" ipc dock
+ipc pin org.kde.kwrite
+ipc pin org.kde.kate
+expect "org.kde.kwrite org.kde.kate" "pinning adds apps to the dock, in order" dock_pinned
+expect "org.kde.kwrite org.kde.kate" "the state file keeps them" state_pins
+ipc unpin org.kde.kate
+expect "org.kde.kwrite" "unpinning an app without windows takes it off at once" dock_pinned
+expect "org.kde.kwrite" "and out of the state file" state_pins
+ipc pin org.kde.kate
+expect "org.kde.kwrite org.kde.kate" "pinned again, it goes at the end" dock_pinned
 
 # Docks and desktops.
 docks="$(grep -c 'kiri.dock: dock created on' "$run_dir/qs.log" || true)"
@@ -1281,6 +1303,7 @@ expect true "a share request waits" hook_field pending share
 started=$SECONDS
 ipc reload
 expect True "and comes back on after a reload" notes doNotDisturb
+expect "org.kde.kwrite org.kde.kate" "the pins come back too" dock_pinned
 wait "$share_job" || true
 if ((SECONDS - started < 15)); then
 	pass "the reloaded shell declines the waiting share request"

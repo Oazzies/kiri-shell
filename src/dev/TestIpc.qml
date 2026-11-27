@@ -45,6 +45,16 @@ Scope {
                     })));
         }
 
+        /// Pins the app with desktop entry ID `app`, as "Pin to dock" in its dock menu does.
+        function pin(app: string): void {
+            Apps.pin(app);
+        }
+
+        /// Unpins the app with desktop entry ID `app`, as "Unpin from dock" does.
+        function unpin(app: string): void {
+            Apps.unpin(app);
+        }
+
         /// Does what a left click on the dock item `key` does.
         function click(key: string): void {
             Apps.clickDockItem(key);
