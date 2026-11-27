@@ -27,8 +27,9 @@ Singleton {
     readonly property string upText: TrafficModel.format(root.up)
     /// The interface measured, such as "enp4s0", or "".
     readonly property string device: NetworkStatus.device?.name ?? ""
-    /// True while the counters are being read: a device to measure and a bar on screen.
-    readonly property bool watching: root.device !== "" && Screens.list.some(s => !Windows.hasFullscreen(s))
+    /// True while the counters are being read: a device to measure and the bar on screen (on
+    /// the main screen, not under a fullscreen window).
+    readonly property bool watching: root.device !== "" && Screens.main !== null && !Windows.hasFullscreen(Screens.main)
 
     // QML has no private properties; only this file writes these.
     /// Internal: the latest rate, { down, up }, or null. A var: a plain object.

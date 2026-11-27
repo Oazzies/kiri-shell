@@ -7,9 +7,9 @@ import qs.theme
 // Osd: when and where the volume pill (popups/VolumeOsd.qml) shows. It shows for a moment
 // whenever the output volume or mute changes, whoever changed it: the volume keys (labwc
 // runs wpctl), a scroll on the bar, another app. Not while quick settings is open, whose
-// slider already shows the level, and not on a screen with a fullscreen window. It picks the
-// screen with the focused window when it appears and stays there, unless that screen is
-// unplugged: then it's gone at once (no window left to fade) and the next change picks again.
+// slider already shows the level, and not while a fullscreen window covers the main screen,
+// where it shows. It stays on the screen it appeared on, unless that screen is unplugged:
+// then it's gone at once (no window left to fade) and the next change picks again.
 Singleton {
     id: root
 
@@ -33,7 +33,8 @@ Singleton {
     function show(): void {
         if (Popups.current === "quicksettings")
             return;
-        const screen = Screens.focused();
+        // On the main screen, with the bar and dock (services/Screens.qml).
+        const screen = Screens.main;
         if (!screen || Windows.hasFullscreen(screen))
             return;
         if ((!root.isShown && !root.isLeaving) || root.screen === null)

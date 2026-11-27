@@ -7,7 +7,7 @@ import "LauncherModel.js" as LauncherModel
 // Launcher: the state behind the launcher (launcher/Launcher.qml, design/Launcher.dc.html):
 // the apps it lists, what's typed, the category and which app is highlighted. Its Restart
 // and Shut down buttons ask the session service (Session.press). A Super tap toggles it (launcher/LauncherIpc.qml); it
-// opens on the focused window's screen, as the "launcher" popup of the popups service, which
+// opens on the main screen, as the "launcher" popup of the popups service, which
 // also closes it on Escape, a click outside or a fullscreen window. The list is built from the
 // desktop entries when the launcher opens, and again if they change while it's open; nothing
 // runs while it's closed. Search and ranking are in LauncherModel.js.
@@ -40,7 +40,7 @@ Singleton {
     /// faded out, so the grid doesn't reorder while it fades.
     property string started: ""
 
-    /// Opens the launcher on the focused window's screen, or closes it if it's open.
+    /// Opens the launcher on the main screen, or closes it if it's open.
     function toggle(): void {
         // "toggle requested" is what scripts/smoke looks for: the Super key's route works.
         if (root.open) {
@@ -48,7 +48,8 @@ Singleton {
             Popups.close();
             return;
         }
-        const screen = Screens.focused();
+        // On the main screen, with the bar and dock (services/Screens.qml).
+        const screen = Screens.main;
         console.info(Log.launcher, "toggle requested: opening on " + (screen?.name ?? "no screen"));
         root.typed = "";
         root.chosen = "All";
