@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -14,7 +16,9 @@ import qs.services
 // one doesn't say locked at that moment (Quickshell 0.3.2), so "locked" is kept across the
 // reload in PersistentProperties, declared first so it's restored first. If labwc refuses
 // the lock (another locker holds it) or ends it without an unlock, the lock service is told,
-// so the shell never believes a screen is locked that isn't.
+// so the shell never believes a screen is locked that isn't. Only the main screen's surface
+// shows the clock, the password and the chips; the others show the wallpaper and pass their
+// keys to it (KeyRelay).
 Scope {
     id: root
 
@@ -50,6 +54,10 @@ Scope {
         target: Lock
     }
 
+    KeyRelay {
+        id: keyRelay
+    }
+
     WlSessionLock {
         id: lock
 
@@ -58,6 +66,8 @@ Scope {
         onSecureChanged: Lock.reportSecure(lock.secure)
         onLockedChanged: root.checkHeld()
 
-        LockSurface {}
+        LockSurface {
+            relay: keyRelay
+        }
     }
 }

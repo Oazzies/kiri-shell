@@ -11,8 +11,26 @@ import qs.theme
 // them, and the chips in the bottom corners. Positions follow the desktop's scaling, so the
 // sun and clock sit exactly where they were before locking. Sleep, Restart and Shut down run
 // only in the installed session; Restart and Shut down ask twice, like the launcher's.
+// All of that shows on the main screen only (services/Screens.qml). Another screen's surface
+// is the plain wallpaper, and passes the keys it gets to the main one's field (KeyRelay).
 WlSessionLockSurface {
     id: root
+
+    /// Carries keys between the surfaces (LockScreen.qml).
+    required property KeyRelay relay
+    /// Whether this surface is on the main screen and shows the clock, password and chips.
+    readonly property bool main: Screens.isMain(root.screen)
+
+    // Gives the keyboard, while this surface has it, to the field on the main screen, or to
+    // the relay elsewhere.
+    function takeKeys(): void {
+        if (root.main)
+            password.focusField();
+        else
+            content.forceActiveFocus();
+    }
+
+    onMainChanged: root.takeKeys()
 
     color: Tokens.wallpaper
 
@@ -21,12 +39,21 @@ WlSessionLockSurface {
 
         anchors.fill: parent
         Keys.onEscapePressed: Session.disarm()
-        Component.onCompleted: password.focusField()
+        Keys.onPressed: event => {
+            if (root.main)
+                return;
+            if (event.key === Qt.Key_Escape)
+                Session.disarm();
+            root.relay.keyPressed(event.key, event.text, event.modifiers);
+            event.accepted = true;
+        }
+        Component.onCompleted: root.takeKeys()
 
         DesktopScene {
             id: scene
 
             anchors.fill: parent
+            visible: root.main
         }
 
         Column {
@@ -34,7 +61,7 @@ WlSessionLockSurface {
 
             readonly property real formTop: scene.layout ? scene.layout.clockTop + (Tokens.lockFormTop - Tokens.desktopClockTop) * scene.layout.scale : 0
 
-            visible: scene.layout !== null
+            visible: root.main && scene.layout !== null
             x: (scene.layout?.centreX ?? 0) - form.width / 2
             y: form.formTop
             width: Tokens.lockFormWidth
@@ -64,7 +91,7 @@ WlSessionLockSurface {
             x: form.x
             y: form.y + form.height + Tokens.lockProblemGap
             width: form.width
-            visible: Lock.problem !== ""
+            visible: root.main && Lock.problem !== ""
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             text: Lock.problem
@@ -82,6 +109,7 @@ WlSessionLockSurface {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.margins: Tokens.lockChipMargin
+            visible: root.main
             spacing: Tokens.lockChipGap
 
             LockChip {
@@ -118,5 +146,15 @@ WlSessionLockSurface {
                 onClicked: Session.press("shutdown")
             }
         }
+    }
+
+    // On the main screen: keys typed on the other screens type into this field.
+    Connections {
+        function onKeyPressed(key: int, text: string, modifiers: int) {
+            password.typeKey(key, text, modifiers);
+        }
+
+        target: root.relay
+        enabled: root.main
     }
 }

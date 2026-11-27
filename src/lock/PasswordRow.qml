@@ -19,6 +19,30 @@ Item {
         input.forceActiveFocus();
     }
 
+    /// Takes a key typed on a screen without the field (KeyRelay) as if it were typed here:
+    /// Qt's key code, the text it types and the modifiers held. Shortcuts aren't passed on.
+    function typeKey(key: int, text: string, modifiers: int): void {
+        if (key === Qt.Key_Return || key === Qt.Key_Enter) {
+            root.submit();
+        } else if (key === Qt.Key_Escape) {
+            root.clearField();
+        } else if (input.readOnly || (modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
+            return;
+        } else if (key === Qt.Key_Backspace) {
+            if (input.cursorPosition > 0)
+                input.remove(input.cursorPosition - 1, input.cursorPosition);
+        } else if (text !== "" && text.charCodeAt(0) >= 32) {
+            input.insert(input.cursorPosition, text);
+        }
+    }
+
+    // Stops a check that's still running, and empties the field.
+    function clearField(): void {
+        if (Lock.checking)
+            Lock.cancel();
+        input.text = "";
+    }
+
     // Hands the typed password to the lock service and empties the field.
     function submit(): void {
         if (input.text === "" || (Lock.checking && !Lock.asking))
@@ -70,11 +94,7 @@ Item {
         Accessible.passwordEdit: true
         Keys.onReturnPressed: root.submit()
         Keys.onEnterPressed: root.submit()
-        Keys.onEscapePressed: {
-            if (Lock.checking)
-                Lock.cancel();
-            input.text = "";
-        }
+        Keys.onEscapePressed: root.clearField()
         Keys.onPressed: event => {
             if (event.matches(StandardKey.Undo) || event.matches(StandardKey.Redo))
                 event.accepted = true;
