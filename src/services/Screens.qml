@@ -37,10 +37,5 @@ Singleton {
         return name === "" ? null : root.list.find(s => s.name === name) ?? null;
     }
 
-    /// Returns the screen of the focused window, else the first screen, else null (no output).
-    function focused(): ShellScreen {
-        return root.byName(Windows.active?.screens[0]?.name ?? "") ?? root.list[0] ?? null;
-    }
-
     onMainChanged: console.info(Log.shell, "main screen: " + (root.main?.name ?? "none"))
 }
