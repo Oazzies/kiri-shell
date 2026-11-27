@@ -19,7 +19,7 @@ PanelWindow {
     // qmllint enable uncreatable-type
     id: root
 
-    /// The screen this dock belongs to, supplied by Variants over Screens.list.
+    /// The screen this dock belongs to: the main screen, supplied by Variants in shell.qml.
     required property ShellScreen modelData
     /// The screen's name, kept for the removal log line: when a monitor goes away, modelData
     /// is already null by the time this window is destroyed.

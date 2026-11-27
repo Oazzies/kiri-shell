@@ -107,8 +107,11 @@ ShellRoot {
         }
     }
 
+    // The bar and dock show on the main screen only; the others are wallpaper and windows.
+    // When the main screen changes (unplugged, or screens.main edited), they move to the new
+    // one.
     Variants {
-        model: Screens.list
+        model: Screens.main ? [Screens.main] : []
 
         delegate: Component {
             Bar {}
@@ -116,7 +119,7 @@ ShellRoot {
     }
 
     Variants {
-        model: Screens.list
+        model: Screens.main ? [Screens.main] : []
 
         delegate: Component {
             Dock {}
