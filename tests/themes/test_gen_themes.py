@@ -252,7 +252,7 @@ class Render(unittest.TestCase):
             out = Path(d) / "out"
             self.assertEqual(gen.main([str(out)]), 0)
             self.assertTrue((out / "data/color-schemes/Kiri.colors").is_file())
-            self.assertTrue((out / "data/icons/Kiri/scalable/apps/utilities-terminal.svg").is_file())
+            self.assertFalse((out / "data/icons/Kiri/scalable/apps").exists(), "no app icons since Phase 9")
             self.assertTrue((out / "data/icons/Kiri/scalable/places/folder-download.svg").is_file())
             self.assertTrue((out / "data/themes/Kiri/gtk-3.0/gtk.css").is_file())
             self.assertTrue((out / "config/ghostty/themes/Kiri").is_file())

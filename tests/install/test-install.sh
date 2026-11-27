@@ -98,7 +98,7 @@ expected=(
 	.local/share/themes/Kiri/gtk-3.0/gtk.css
 	.local/share/themes/Kiri/gtk-4.0/gtk.css
 	.local/share/icons/Kiri/index.theme
-	.local/share/icons/Kiri/scalable/apps/utilities-terminal.svg
+	.local/share/icons/Kiri/scalable/places/folder-download.svg
 	.local/share/color-schemes/Kiri.colors
 	.config/ghostty/themes/Kiri
 	.local/share/themes/KiriDusk/labwc/themerc

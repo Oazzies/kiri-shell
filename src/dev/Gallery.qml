@@ -240,7 +240,7 @@ FloatingWindow {
                 spacing: Tokens.cardGap
 
                 Repeater {
-                    model: ["settings", "monitor", "mixer", "games", "files", "terminal", "notes", "browser", "code", "music", "screenshot", "night"]
+                    model: ["night", "app"]
 
                     delegate: Icon {
                         required property string modelData

@@ -53,25 +53,12 @@ DUSK = Variant("Dusk", "KiriDusk", "/usr/share/themes/adw-gtk3-dark", "breeze-da
 VARIANTS = (KIRI, DUSK)
 
 # Where each Kiri icon goes in the icon theme, and the names it's saved under: the
-# freedesktop name first (Icon Naming Specification), then the names the default dock pins
-# use (their desktop files' Icon= at the time of writing), so those apps show Kiri's icon
-# everywhere, as on the dock. The design: "Files are saved with freedesktop names
-# (utilities-terminal.svg, folder-download.svg) so KDE picks them up as an icon theme."
-# preferences-system is left out although System Settings uses it: KDE's icon lookup trims a
-# name it can't find at the size asked for (preferences-system-bluetooth becomes
-# preferences-system), so about a hundred settings pages would show Kiri's settings ring.
+# freedesktop name first (Icon Naming Specification), then other names apps use. The
+# design: "Files are saved with freedesktop names (utilities-terminal.svg,
+# folder-download.svg) so KDE picks them up as an icon theme." Only the places and files:
+# since Phase 9 apps keep their own icons (Breeze's or their own), which the shell shows in
+# Kiri's skin (ADR 0009), so the theme has no app icons.
 ICON_FILES = {
-    "settings": ("apps", ["systemsettings"]),
-    "monitor": ("apps", ["utilities-system-monitor", "org.kde.plasma-systemmonitor"]),
-    "mixer": ("apps", ["multimedia-volume-control", "org.pulseaudio.pavucontrol"]),
-    "games": ("apps", ["applications-games", "steam"]),
-    "files": ("apps", ["system-file-manager", "org.kde.dolphin"]),
-    "terminal": ("apps", ["utilities-terminal", "com.mitchellh.ghostty", "Alacritty", "org.kde.konsole"]),
-    "notes": ("apps", ["accessories-text-editor", "kwrite", "org.kde.kwrite"]),
-    "browser": ("apps", ["web-browser", "internet-web-browser", "firefox"]),
-    "code": ("apps", ["kate", "org.kde.kate"]),
-    "music": ("apps", ["multimedia-audio-player", "youtube-music-desktop-app"]),
-    "screenshot": ("apps", ["applets-screenshooter", "spectacle", "org.kde.spectacle"]),
     "home": ("places", ["user-home", "folder-home"]),
     "documents": ("places", ["folder-documents"]),
     "downloads": ("places", ["folder-download", "folder-downloads"]),

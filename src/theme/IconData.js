@@ -14,65 +14,12 @@ const FG = "@fg@";
 /** Colour slot for the cut-out glyph (the surface colour). */
 const CUT = "@cut@";
 
-// name: { w, h, body }. App icons use the 40 grid, tray and bar icons the 16 grid (a few bar
+// name: { w, h, body }. The night light, app and file icons use the 40 grid, tray and bar icons the 16 grid (a few bar
 // glyphs have their own small grids, as drawn).
 const ICONS = {
-    // Apps (40 grid), design/Icons.dc.html "Set · apps".
-    "settings": {
-        "w": 40,
-        "h": 40,
-        "body": '<circle cx="20" cy="20" r="16" fill="none" stroke="@fg@" stroke-width="3.5" stroke-dasharray="4.2 2.1"/><circle cx="20" cy="20" r="11.5" fill="@fg@"/><circle cx="20" cy="20" r="7" fill="@cut@"/>'
-    },
-    "monitor": {
-        "w": 40,
-        "h": 40,
-        "body": '<rect x="2" y="4" width="36" height="32" rx="5" fill="@fg@"/><path d="M7 21h7l3-6 5 12 3-6h8" fill="none" stroke="@cut@" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>'
-    },
-    "mixer": {
-        "w": 40,
-        "h": 40,
-        "body": '<circle cx="20" cy="20" r="18" fill="@fg@"/><path d="M13 10v20M20 10v20M27 10v20" stroke="@cut@" stroke-width="2.4" stroke-linecap="round"/><rect x="10" y="22" width="6" height="5" rx="1.5" fill="@cut@"/><rect x="17" y="13" width="6" height="5" rx="1.5" fill="@cut@"/><rect x="24" y="19" width="6" height="5" rx="1.5" fill="@cut@"/>'
-    },
-    "games": {
-        "w": 40,
-        "h": 40,
-        "body": '<circle cx="20" cy="20" r="18" fill="@fg@"/><path d="M8 17.5a5 5 0 0 1 5-4.5h14a5 5 0 0 1 5 4.5l1 6.5a3.4 3.4 0 0 1-6 2.6L25 24H15l-2 2.6a3.4 3.4 0 0 1-6-2.6z" fill="@cut@"/><path d="M14 16.5v5M11.5 19h5" stroke="@fg@" stroke-width="2" stroke-linecap="round"/><circle cx="25" cy="18" r="1.4" fill="@fg@"/><circle cx="28" cy="20.5" r="1.4" fill="@fg@"/>'
-    },
-    "files": {
-        "w": 40,
-        "h": 40,
-        "body": '<path d="M2 9a3 3 0 0 1 3-3h10l4 4h16a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z" fill="@fg@"/><path d="M14 30l5-9h17l-5 9z" fill="@cut@"/>'
-    },
-    "terminal": {
-        "w": 40,
-        "h": 40,
-        "body": '<rect x="2" y="4" width="36" height="32" rx="5" fill="@fg@"/><path d="M9 13l6 5-6 5" fill="none" stroke="@cut@" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 27h12" stroke="@cut@" stroke-width="2.6" stroke-linecap="round"/>'
-    },
-    "notes": {
-        "w": 40,
-        "h": 40,
-        "body": '<rect x="4" y="3" width="32" height="34" rx="5" fill="@fg@"/><rect x="9" y="8" width="5" height="24" rx="1.5" fill="@cut@"/><path d="M18 11h12M18 17h12M18 23h12M18 29h8" stroke="@cut@" stroke-width="2.4" stroke-linecap="round"/>'
-    },
-    "browser": {
-        "w": 40,
-        "h": 40,
-        "body": '<circle cx="20" cy="20" r="18" fill="@fg@"/><circle cx="20" cy="20" r="12" fill="none" stroke="@cut@" stroke-width="2.2"/><path d="M8 20h24M20 8c-5 4-5 20 0 24M20 8c5 4 5 20 0 24" fill="none" stroke="@cut@" stroke-width="2.2"/>'
-    },
-    "code": {
-        "w": 40,
-        "h": 40,
-        "body": '<rect x="2" y="4" width="36" height="32" rx="5" fill="@fg@"/><path d="M14 13l-6 7 6 7M26 13l6 7-6 7M22.5 10l-5 20" fill="none" stroke="@cut@" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'
-    },
-    "music": {
-        "w": 40,
-        "h": 40,
-        "body": '<circle cx="20" cy="20" r="18" fill="@fg@"/><path d="M16 27V12l12-2.5v14" fill="none" stroke="@cut@" stroke-width="2.4" stroke-linejoin="round"/><circle cx="13" cy="27" r="3.5" fill="@cut@"/><circle cx="25" cy="24" r="3.5" fill="@cut@"/>'
-    },
-    "screenshot": {
-        "w": 40,
-        "h": 40,
-        "body": '<rect x="2" y="2" width="36" height="36" rx="6" fill="@fg@"/><path d="M20 9v22M10.5 14.5l19 11M29.5 14.5l-19 11" stroke="@cut@" stroke-width="4" stroke-linecap="round"/>'
-    },
+    // The night light (40 grid), from design/Icons.dc.html "Set · apps", for the dock's own
+    // switch. The set's other app icons were dropped in Phase 9: apps show their own icons
+    // in Kiri's skin instead (components/AppIcon.qml, ADR 0009).
     "night": {
         "w": 40,
         "h": 40,

@@ -27,7 +27,8 @@ TestCase {
     }
 
     function test_circleStartsRightAndGoesClockwise() {
-        const ring = IconData.shapes("settings")[0];
+        // The dashed ring of Kiri's old settings icon.
+        const ring = IconData.parse('<circle cx="20" cy="20" r="16" fill="none" stroke="@fg@" stroke-width="3.5" stroke-dasharray="4.2 2.1"/>')[0];
         compare(ring.d, "M36 20A16 16 0 1 1 4 20A16 16 0 1 1 36 20Z");
         compare(ring.fill, "none");
         compare(ring.stroke, "fg");
@@ -39,8 +40,7 @@ TestCase {
     }
 
     function test_roundedRect() {
-        // monitor: <rect x="2" y="4" width="36" height="32" rx="5" fill="@fg@"/>
-        const body = IconData.shapes("monitor")[0];
+        const body = IconData.parse('<rect x="2" y="4" width="36" height="32" rx="5" fill="@fg@"/>')[0];
         compare(body.d, "M7 4H33A5 5 0 0 1 38 9V31A5 5 0 0 1 33 36H7A5 5 0 0 1 2 31V9A5 5 0 0 1 7 4Z");
         compare(body.fill, "fg");
         compare(body.stroke, "none");
@@ -48,8 +48,8 @@ TestCase {
     }
 
     function test_strokeStyles() {
-        // monitor's pulse line: round caps and joins, in the cut-out colour.
-        const pulse = IconData.shapes("monitor")[1];
+        // The old monitor icon's pulse line: round caps and joins, in the cut-out colour.
+        const pulse = IconData.parse('<path d="M7 21h7l3-6 5 12 3-6h8" fill="none" stroke="@cut@" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>')[0];
         compare(pulse.stroke, "cut");
         compare(pulse.cap, "round");
         compare(pulse.join, "round");
@@ -77,10 +77,15 @@ TestCase {
     }
 
     function test_appIconsUseTheFortyGrid() {
-        for (const name of ["settings", "monitor", "mixer", "games", "files", "terminal", "notes", "browser", "code", "music", "screenshot", "night", "app", "home", "documents", "downloads", "pictures", "textFile", "image", "archive", "trash"]) {
+        for (const name of ["night", "app", "home", "documents", "downloads", "pictures", "textFile", "image", "archive", "trash"]) {
             verify(IconData.has(name), name + " exists");
             compare(IconData.grid(name).w, 40, name);
         }
+    }
+
+    function test_appIconsAreGone() {
+        for (const name of ["settings", "monitor", "mixer", "games", "files", "terminal", "notes", "browser", "code", "music", "screenshot"])
+            verify(!IconData.has(name), name + " was dropped in Phase 9");
     }
 
     function test_unknownName() {
