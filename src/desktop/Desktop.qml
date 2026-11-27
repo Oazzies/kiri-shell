@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -9,7 +11,8 @@ import qs.theme
 // spans the whole screen, under the bar and dock too (it reserves no space). It takes no
 // input at all: clicks pass through to labwc, whose desktop menu opens on a right-click, and
 // it never takes the keyboard. The sun and clock are DesktopScene, shared with the lock
-// screen.
+// screen, and show on the main screen only (services/Screens.qml); the others are a plain
+// wallpaper.
 // qmllint disable uncreatable-type
 // Quickshell's tooling types export PanelWindow only as an uncreatable interface; the
 // creatable implementation (WlrLayershell on Wayland) is chosen when the shell runs.
@@ -25,6 +28,8 @@ PanelWindow {
     /// Whether the clock's digits roll on the minute: not while a fullscreen window, such as
     /// a game, covers this screen, where a roll would be GPU work nobody sees.
     readonly property bool rolls: !Windows.hasFullscreen(root.modelData)
+    /// Whether this is the main screen, which has the sun and clock.
+    readonly property bool main: Screens.isMain(root.modelData)
     screen: root.modelData
     color: Tokens.wallpaper
     exclusionMode: ExclusionMode.Ignore
@@ -38,9 +43,9 @@ PanelWindow {
     }
     // Debug level: a fullscreen game toggles it often, and scripts/test-ui turns it on to see
     // the pause. The property's first value arrives before Component.onCompleted names the
-    // screen, and isn't a change worth logging.
+    // screen, and isn't a change worth logging; nor is one on a screen without the clock.
     onRollsChanged: {
-        if (root.screenName !== "")
+        if (root.screenName !== "" && root.main)
             console.debug(Log.desktop, (root.rolls ? "clock roll resumed on " : "clock roll paused on ") + root.screenName);
     }
     Component.onDestruction: console.info(Log.desktop, "desktop removed from " + root.screenName)
@@ -55,8 +60,13 @@ PanelWindow {
     // An empty input region: every click goes through to the compositor.
     mask: Region {}
 
-    DesktopScene {
+    // Made only on the main screen: elsewhere there's nothing to draw but the colour.
+    Loader {
         anchors.fill: parent
-        animate: root.rolls
+        active: root.main
+
+        sourceComponent: DesktopScene {
+            animate: root.rolls
+        }
     }
 }
