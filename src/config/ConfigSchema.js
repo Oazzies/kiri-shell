@@ -59,6 +59,10 @@ const SCHEMA = {
     "idle.suspendAfter": {
         "type": "idleSeconds",
         "fallback": 0
+    },
+    "screens.main": {
+        "type": "screenName",
+        "fallback": ""
     }
 };
 
@@ -223,6 +227,8 @@ function check(type, value) {
         if (Number.isInteger(value) && value >= CLIPBOARD_ITEMS_MIN && value <= CLIPBOARD_ITEMS_MAX)
             return "";
         return "expected a whole number of entries from " + CLIPBOARD_ITEMS_MIN + " to " + CLIPBOARD_ITEMS_MAX + ", got " + describe(value);
+    case "screenName":
+        return typeof value === "string" ? "" : "expected a connector name like \"DP-3\" or a monitor model, or \"\" for the leftmost screen, got " + describe(value);
     case "idleSeconds":
         if (Number.isInteger(value) && value >= 0 && value <= IDLE_SECONDS_MAX)
             return "";

@@ -48,6 +48,9 @@ User settings live in `$XDG_CONFIG_HOME/kiri-shell/config.json`, which by defaul
   },
   "motion": {
     "reduced": false
+  },
+  "screens": {
+    "main": ""
   }
 }
 ```
@@ -67,6 +70,7 @@ User settings live in `$XDG_CONFIG_HOME/kiri-shell/config.json`, which by defaul
 | `idle.suspendAfter` | whole number of seconds, 0–86400 | `0` | How long without input before the computer suspends (it locks first). `0`, the default, never suspends on idle. |
 | `updates.interval` | whole number of hours, 1–24 | `2` | How often the shell checks for updates with `checkupdates`, after a first check shortly after start. |
 | `motion.reduced` | `true` / `false` | `false` | Reduced motion: every animation becomes a short fade (120 ms). Popups and notifications fade in place instead of sliding, the toggle knob jumps, and the clock's digits cross-fade instead of rolling. Hover and press colours still fade. Applies live. |
+| `screens.main` | string | `""` | The main screen: the only one with the bar, dock, clock and sun, the popups, launcher, OSD and toasts, and the lock screen's password. The other screens show only the wallpaper. A connector name such as `"DP-3"` or a monitor model such as `"DELL U2720Q"` (`wlr-randr` lists both), matched exactly. `""` means the leftmost screen. When the named screen isn't connected, the leftmost one takes over until it's back. Applies live. |
 
 The dock's pinned apps aren't set here. They're pinned and unpinned from the dock's
 right-click menu ("Pin to dock", "Unpin from dock"), and the shell keeps them in its state

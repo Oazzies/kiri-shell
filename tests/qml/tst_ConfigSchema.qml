@@ -301,6 +301,16 @@ TestCase {
         compare(keysOf(r.warnings), ["dock"]);
     }
 
+    function test_screensMain() {
+        compare(Schema.defaults().screens.main, "");
+        let r = Schema.parse("{\"version\":2,\"screens\":{\"main\":\"DP-3\"}}");
+        compare(r.warnings, []);
+        compare(r.config.screens.main, "DP-3");
+        r = Schema.parse("{\"version\":2,\"screens\":{\"main\":1}}");
+        compare(keysOf(r.warnings), ["screens.main"]);
+        compare(r.config.screens.main, "");
+    }
+
     function test_nightLightDefaults() {
         const config = Schema.defaults();
         compare(config.nightLight, {

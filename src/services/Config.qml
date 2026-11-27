@@ -38,6 +38,9 @@ Singleton {
     readonly property int idleLockAfter: root.current.idle.lockAfter
     /// Seconds without input before the computer suspends; 0 never suspends on idle.
     readonly property int idleSuspendAfter: root.current.idle.suspendAfter
+    /// The screen that shows the bar, dock and the rest: a connector name or a monitor model,
+    /// or "" for the leftmost screen (services/ScreenModel.js).
+    readonly property string screensMain: root.current.screens.main
     /// The validated config object (see docs/config.md). It's a var because it's a plain JS object from the schema.
     property var current: Schema.defaults()
 
