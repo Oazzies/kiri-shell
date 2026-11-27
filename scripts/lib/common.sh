@@ -168,14 +168,16 @@ kill_headless_session() {
 	fi
 }
 
-# Waits up to $3 seconds until the shell in run directory $1 has logged "started" and one
-# "bar created" line per output ($2). Returns 1 on timeout or if the session died.
+# Waits up to $3 seconds until the shell in run directory $1 has logged "started", a bar
+# (on the main screen) and one "desktop created" line per output ($2). Returns 1 on timeout
+# or if the session died.
 wait_for_shell_ready() {
-	local run_dir="$1" outputs="$2" timeout_s="$3" waited=0 bars
+	local run_dir="$1" outputs="$2" timeout_s="$3" waited=0 desktops
 	while ((waited < timeout_s * 10)); do
-		if [[ -f "$run_dir/qs.log" ]] && grep -q 'kiri.shell: started' "$run_dir/qs.log"; then
-			bars="$(grep -c 'kiri.bar: bar created on' "$run_dir/qs.log" || true)"
-			((bars >= outputs)) && return 0
+		if [[ -f "$run_dir/qs.log" ]] && grep -q 'kiri.shell: started' "$run_dir/qs.log" &&
+			grep -q 'kiri.bar: bar created on' "$run_dir/qs.log"; then
+			desktops="$(grep -c 'kiri.desktop: desktop created on' "$run_dir/qs.log" || true)"
+			((desktops >= outputs)) && return 0
 		fi
 		kill -0 "$LABWC_RUN_PID" 2>/dev/null || return 1
 		sleep 0.1
