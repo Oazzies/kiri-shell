@@ -82,10 +82,11 @@ require_nested_host() {
 # The backend is set separately by each caller (wayland for scripts/dev, headless for runs);
 # never the DRM backend.
 readonly NESTED_ENV=(LABWC_UPDATE_ACTIVATION_ENV=0 QT_NO_XDG_DESKTOP_PORTAL=1 KIRI_DEV=1 KIRI_RUNTIME_DIR="$DEV_DIR/runtime")
-# Variables removed for any nested labwc: the installed session's markers (scripts/install).
-# A terminal in the installed session has them, and a nested session started from it would
-# otherwise inherit them and pass for the real one.
-readonly NESTED_UNSET=(KIRI_SESSION KIRI_APP_LAUNCHER)
+# Variables removed for any nested labwc: the installed session's markers and commands
+# (scripts/install). A terminal in the installed session has them, and a nested session
+# started from it would otherwise inherit them and pass for the real one, or, through
+# KIRI_APPEARANCE, switch the real apps' theme when its Dusk switch changes.
+readonly NESTED_UNSET=(KIRI_SESSION KIRI_APP_LAUNCHER KIRI_APPEARANCE)
 
 # Exports NESTED_ENV and the wayland backend, so labwc runs as a window in the host session
 # and can never take over the real display.
