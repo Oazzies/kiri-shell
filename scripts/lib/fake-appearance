@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# fake-appearance: stands in for scripts/kiri-appearance in headless test sessions, so the
+# Dusk switch never changes an app setting on the machine. It only records each theme it's
+# asked for, one per line, in $KIRI_RUNTIME_DIR/appearance.log, which scripts/test-ui reads.
+# While $KIRI_RUNTIME_DIR/appearance.fail exists it fails, as a broken setting would.
+set -euo pipefail
+
+[[ $# -eq 1 ]] || {
+	echo "usage: fake-appearance Kiri|Dusk" >&2
+	exit 2
+}
+# The shell can start before anything else has made the runtime folder.
+mkdir -p "${KIRI_RUNTIME_DIR:?}"
+printf '%s\n' "$1" >>"$KIRI_RUNTIME_DIR/appearance.log"
+if [[ -e "$KIRI_RUNTIME_DIR/appearance.fail" ]]; then
+	echo "kiri-appearance: warning: couldn't switch to $1: test-setting" >&2
+	exit 1
+fi

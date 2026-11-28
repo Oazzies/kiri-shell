@@ -136,6 +136,7 @@ start_headless_session() {
 	setsid env "${unset_args[@]}" "${NESTED_ENV[@]}" WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS="$outputs" \
 		KIRI_CONFIG_FILE="$run_dir/no-config.json" KIRI_STATE_FILE="$run_dir/state.json" \
 		KIRI_CHECKUPDATES="$REPO_ROOT/scripts/lib/fake-checkupdates" KIRI_FAKE_UPDATES="$run_dir/updates.txt" \
+		KIRI_APPEARANCE="$REPO_ROOT/scripts/lib/fake-appearance" \
 		KIRI_CLIPHIST_DB="$run_dir/cliphist.db" KIRI_RUNTIME_DIR="$run_dir/runtime" \
 		XDG_DATA_HOME="$LABWC_GEN_DIR/data" \
 		QS_CONFIG_PATH="$src" \
