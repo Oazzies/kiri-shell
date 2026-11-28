@@ -81,8 +81,9 @@ status=0
 # signal) isn't inherited, so the children still get SIGINT. tee -i keeps logging until
 # the pipeline ends.
 trap ':' INT
+# The shell starts without the KDE platform theme, as systemd/kiri-shell.service starts it.
 dbus-run-session -- labwc -C "$LABWC_GEN_DIR/config/labwc" -t "Kiri dev" \
-	-s "qs -p $(printf '%q' "$REPO_ROOT/src")" 2>&1 | tee -i "$DEV_DIR/dev.log" || status=$?
+	-s "env -u QT_QPA_PLATFORMTHEME qs -p $(printf '%q' "$REPO_ROOT/src")" 2>&1 | tee -i "$DEV_DIR/dev.log" || status=$?
 trap - INT
 
 verify_user_env_unchanged "$env_before"

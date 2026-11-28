@@ -143,14 +143,14 @@ holder="$(ps -o ppid= -p "$first" | tr -d ' ')"
 # Pause labwc's startup command (scripts/lib/session.sh), so the shell's death doesn't end
 # the session; it's let go at the end.
 kill -STOP "$holder"
+# The new shells get the first one's environment, as systemd's restart would.
+mapfile -d '' first_env <"/proc/$first/environ"
 kill -KILL "$first"
 sleep 1
 if wlr-randr >/dev/null 2>&1; then pass "labwc keeps running after the shell is killed"; else fail "labwc keeps running after the shell is killed"; fi
 expect "#000000" "with the output black (still locked)" pixel $((DOCK_WIDTH - 4)) 300
 expect "#000000" "everywhere" pixel 640 360
 
-# The new shell gets the first one's environment, as systemd's restart would.
-mapfile -d '' first_env <"/proc/$holder/environ"
 start_shell "$run_dir/qs2.log"
 second=$SHELL_PID
 expect 1 "a new shell locks again by itself" lock_lines "the shell restarted while locked" "$run_dir/qs2.log"

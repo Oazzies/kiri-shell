@@ -11,7 +11,10 @@ src_dir="$2"
 
 printf '%s\n' "${WAYLAND_DISPLAY:?labwc did not set WAYLAND_DISPLAY}" >"$run_dir/wayland-display"
 date +%s.%N >"$run_dir/qs.start"
-qs --no-color --log-times -p "$src_dir" >"$run_dir/qs.log" 2>&1 &
+# Without the KDE platform theme, as systemd/kiri-shell.service starts the real shell: run from
+# inside a Kiri session, the test shell would otherwise inherit it, read the user's own
+# kdeglobals and warn that its icon theme isn't in the test session's data folder.
+env -u QT_QPA_PLATFORMTHEME qs --no-color --log-times -p "$src_dir" >"$run_dir/qs.log" 2>&1 &
 pid=$!
 printf '%s\n' "$pid" >"$run_dir/qs.pid"
 

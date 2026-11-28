@@ -16,7 +16,8 @@ layers:
      foreign folder, a clean uninstall that keeps the user's `config.json`;
    - the unit tests.
 3. **Smoke test**: `scripts/smoke` starts a headless labwc with 2 virtual outputs on a
-   private D-Bus bus, launches the shell with no user config, and checks that:
+   private D-Bus bus, launches the shell with no user config and without the KDE platform
+   theme (as `kiri-shell.service` starts it), and checks that:
    - the shell is alive;
    - there's one bar, one dock and one desktop per output;
    - the shell owns `org.freedesktop.Notifications` on the session's bus (the bus reports
