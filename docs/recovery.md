@@ -257,11 +257,16 @@ install):** switching to a TTY while locked, and the real password through the `
 service. Try both in a nested session (`scripts/dev`, then Super+L) and then in a real Kiri
 session, with these steps at hand.
 
-1. **"Wrong password" though it's right.** Check Caps Lock. After **3 wrong tries within 15
+1. **"Wrong password" though it's right, with more than one monitor.** The password field
+   is on the main screen only (Phase 9). Typing on another screen's lock is passed on to it,
+   except characters made with a dead key or Compose (such as é typed as ´ then e), which
+   don't reach it. **Click the main screen** (the one with the clock) and type the
+   password again.
+2. **"Wrong password" though it's right.** Check Caps Lock. After **3 wrong tries within 15
    minutes, pam_faillock refuses every password, the right one too, for 10 minutes** (this
    machine's `/etc/security/faillock.conf` sets nothing, so these are its defaults). The same
    count applies to a TTY login and to `sudo`, so wait the 10 minutes rather than trying more.
-2. **The screens are black, or the lock screen doesn't answer.** Wait ten seconds for systemd
+3. **The screens are black, or the lock screen doesn't answer.** Wait ten seconds for systemd
    to restart the shell. If nothing comes back, press **Ctrl+Alt+F4**, log in at the text
    prompt and run:
 
@@ -274,7 +279,7 @@ session, with these steps at hand.
    Then go back to the Kiri session's VT (Ctrl+Alt+F3 if it was started from TTY 3; from the
    login screen, the number `loginctl list-sessions` shows) and type the password into the
    new lock screen.
-3. **The password is never accepted** (the log says `PAM failed`, or keeps saying `unlock
+4. **The password is never accepted** (the log says `PAM failed`, or keeps saying `unlock
    refused` after the 10 minutes). From the TTY, end the session; apps still open lose their
    unsaved work:
 
@@ -283,7 +288,7 @@ session, with these steps at hand.
    ```
 
    Then log in again (Kiri or Plasma), and keep the `kiri.lock` log lines for the fix.
-4. **The last resort**, as above: `loginctl terminate-user "$USER"` from a TTY.
+5. **The last resort**, as above: `loginctl terminate-user "$USER"` from a TTY.
 
 None of this touches Plasma. Plasma's own lock screen is unrelated and keeps working.
 
