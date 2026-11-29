@@ -1,0 +1,577 @@
+#!/usr/bin/env python3
+"""kiri-icons: draws app icons in Kiri's style for the shell (ADR 0010).
+
+An app keeps its own logo, drawn the way design/Icons.dc.html draws icons: one ink shape,
+the logo cut out of it. This converts an app's colour icon into that once, as one image per
+colour theme (Kiri and Dusk ink, transparent where the logo is cut out), and caches them, so
+the shell (src/services/AppIcons.qml) only ever shows finished files.
+
+  kiri-icons render --cache DIR --style JSON
+
+reads requests from stdin, one JSON object per line:
+  {"key": "...", "source": "<icon name or absolute path>", "name": "<app name>",
+   "categories": ["Game", ...], "letters": false}
+and answers each on stdout, one line each, as soon as it's done:
+  {"key": "...", "files": {"Kiri": "/path.png", "Dusk": "/path.png"}, "how": "..."}
+or {"key": "...", "error": "..."} for a request it can't serve. Exits 1 if any failed, 2 on
+bad arguments.
+
+How an icon is converted. It's drawn at twice the output size, then:
+- if the edge of the icon is one colour, that's its plate (Discord's circle, a rounded
+  square): the plate becomes ink, and what stands out from it is the logo, cut out;
+- otherwise its light and dark parts are split by a threshold of the icon's own (Otsu's),
+  the larger part becomes ink and the smaller is cut out (Steam's white mark on its blue);
+- only inner parts are cut, not rims along the outline, and no specks.
+An icon that doesn't come out as a clear shape (cover art, a missing or unreadable file)
+gets the app's initials cut out of the design's container for its kind instead: a circle
+for network, media and games, a screen for terminals, editors and monitors, a page for
+documents, the tool shape for the rest. `"letters": true` asks for the initials directly.
+
+`--style` holds every design value used: the ink of each colour theme, the output size,
+the containers and the initials' font, all from src/theme/Tokens.qml (AppIcons.qml builds
+it). Rendering needs rsvg-convert (librsvg).
+"""
+
+import base64
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import zlib
+import struct
+from collections import deque
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+import png  # noqa: E402  (scripts/lib/png.py)
+
+# Bump when the conversion changes, so cached icons are made again.
+VERSION = 1
+# Drawn at this many times the output size, so edges can be smoothed on the way down.
+OVERSAMPLE = 2
+# The converter's own tuning, as fractions of the working size or plain ratios. Not design
+# values: they decide what counts as a plate, a logo and a mess.
+EDGE_BAND = (0.02, 0.0625)       # the strip inside the outline sampled for a plate colour
+PLATE_SHARE = 0.7                # how much of that strip must be one colour
+PLATE_NEAR = 70                  # colour distance within which a pixel is the plate colour
+LOGO_FAR = 45                    # least colour distance from the plate for the logo
+RIM = 0.016                      # a part this close to the outline is a rim, not cut
+RIM_SHARE = 0.15                 # share of a part along the outline that makes it a rim
+SPECK = 0.002                    # parts smaller than this share of the icon are dropped
+MAX_PARTS = 25                   # more cut-outs than this is noise, not a logo
+LEAST_CONTRAST = 0.55            # Otsu's effectiveness below which light/dark is no split
+MOST_RAGGED = 20.0               # outline length per sqrt(ink area) beyond which it's noise
+RSVG_TIMEOUT = 20
+# Design rule 1's container for an app's kind, by its desktop entry categories: the most
+# specific first.
+KIND_BY_CATEGORY = [
+    ("screen", {"TerminalEmulator", "TextEditor", "Monitor", "IDE", "Development"}),
+    ("page", {"Office", "WordProcessor", "Spreadsheet", "Presentation", "Documentation", "Viewer"}),
+    ("circle", {"Network", "WebBrowser", "AudioVideo", "Audio", "Video", "Player", "Game", "Chat",
+                "InstantMessaging", "Email"}),
+]
+DEFAULT_KIND = "tool"
+KINDS = ("circle", "screen", "page", "tool")
+THEMES = ("Kiri", "Dusk")
+
+
+class RequestError(Exception):
+    """A request or style that can't be served, with the reason as its message."""
+
+
+# --- style ---------------------------------------------------------------------------------
+
+def parse_style(text):
+    """Returns the style from `--style`'s JSON, checked: {size, grid, ink: {theme: (r, g, b)},
+    font, fontWeight, letterSize: [one, two], containers: {kind: {path, cut, glyph}}}."""
+    try:
+        s = json.loads(text)
+    except ValueError as e:
+        raise RequestError(f"--style isn't JSON: {e}") from e
+    try:
+        style = {
+            "size": int(s["size"]),
+            "grid": float(s["grid"]),
+            "ink": {t: hex_rgb(s["ink"][t]) for t in THEMES},
+            "font": str(s["font"]),
+            "fontWeight": int(s["fontWeight"]),
+            "letterSize": [float(v) for v in s["letterSize"]][:2],
+            "containers": {},
+        }
+        for kind in KINDS:
+            c = s["containers"][kind]
+            glyph = [float(v) for v in c["glyph"]]
+            if len(glyph) != 4:
+                raise ValueError(f"{kind} glyph box needs x, y, width, height")
+            style["containers"][kind] = {"path": svg_path(c["path"]), "cut": svg_path(c.get("cut", "")), "glyph": glyph}
+    except (KeyError, TypeError, ValueError) as e:
+        raise RequestError(f"--style is incomplete: {e!r}") from e
+    if not 16 <= style["size"] <= 512 or len(style["letterSize"]) != 2:
+        raise RequestError("--style size must be 16 to 512, with two letter sizes")
+    return style
+
+
+def hex_rgb(value):
+    """(r, g, b) of "#RRGGBB"; ValueError otherwise."""
+    if not re.fullmatch(r"#[0-9A-Fa-f]{6}", str(value)):
+        raise ValueError(f"not a #RRGGBB colour: {value!r}")
+    return tuple(int(value[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def svg_path(value):
+    """`value` if it's SVG path data (letters, numbers and separators only)."""
+    if not re.fullmatch(r"[MmLlHhVvCcSsQqTtAaZz0-9.,\s-]*", str(value)):
+        raise ValueError(f"not SVG path data: {value!r}")
+    return str(value)
+
+
+# --- finding icons -------------------------------------------------------------------------
+
+ICON_EXTS = (".svg", ".png")
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+
+
+def icon_roots(env):
+    """Where app icons live, in lookup order: hicolor (where apps install theirs) in the
+    user's and the system's data folders, then the desktop's default themes for generic
+    names, then pixmaps."""
+    home = env.get("HOME", "")
+    data_home = env.get("XDG_DATA_HOME") or (home + "/.local/share" if home else "")
+    data_dirs = [d for d in (env.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") if d]
+    bases = [d for d in [data_home] + data_dirs if d.startswith("/")]
+    roots = [Path(b) / "icons" / "hicolor" for b in bases]
+    for theme in ("breeze", "Adwaita"):
+        roots += [Path(b) / "icons" / theme for b in bases]
+    roots += [Path(b) / "pixmaps" for b in bases]
+    return roots
+
+
+def size_of(path):
+    """How large an icon file is drawn: scalable counts as largest, else the size folder."""
+    if path.suffix == ".svg":
+        return 100000
+    for part in reversed(path.parts):
+        m = re.fullmatch(r"(\d+)(?:x\d+)?(?:@(\d+))?", part)
+        if m:
+            return int(m.group(1)) * int(m.group(2) or 1)
+    return 48
+
+
+class IconIndex:
+    """Icon files by name, read from the roots once and then kept."""
+
+    def __init__(self, roots):
+        self.roots = roots
+        self.by_root = {}
+
+    def files(self, root):
+        if root not in self.by_root:
+            found = {}
+            for dirpath, _, names in os.walk(root):
+                if "symbolic" in dirpath:
+                    continue
+                for name in names:
+                    stem, ext = os.path.splitext(name)
+                    if ext in ICON_EXTS and not stem.endswith("-symbolic"):
+                        found.setdefault(stem, []).append(Path(dirpath) / name)
+            self.by_root[root] = found
+        return self.by_root[root]
+
+    def find(self, name):
+        """The best file for icon `name`: in the first root that has it, the largest."""
+        for root in self.roots:
+            paths = self.files(root).get(name)
+            if paths:
+                return max(paths, key=lambda p: (size_of(p), p.suffix == ".svg"))
+        return None
+
+
+def resolve(source, index):
+    """The icon file for `source`, an absolute path or an icon name, or None."""
+    if source.startswith("/"):
+        p = Path(source)
+        return p if p.is_file() else None
+    name = source
+    for ext in ICON_EXTS:
+        if name.endswith(ext):
+            name = name[: -len(ext)]
+    if not name or "/" in name:
+        return None
+    return index.find(name)
+
+
+# --- drawing -------------------------------------------------------------------------------
+
+def run_rsvg(svg_or_path, size, out):
+    """Renders an SVG file at size x size into PNG `out`; returns True if it worked."""
+    try:
+        done = subprocess.run(["rsvg-convert", "-w", str(size), "-h", str(size), "-a", "-o", str(out), str(svg_or_path)],
+                              capture_output=True, timeout=RSVG_TIMEOUT, check=False)
+    except subprocess.TimeoutExpired:
+        return False
+    return done.returncode == 0 and Path(out).is_file()
+
+
+def rasterize(path, size, tmp):
+    """The icon at `path` drawn at size x size, centred, as a flat list of (r, g, b, a), or
+    None if it can't be read. PNGs go through a wrapping SVG, so every kind of PNG is read
+    the same way and scaled smoothly."""
+    if path.suffix == ".png":
+        try:
+            raw = path.read_bytes()
+        except OSError:
+            return None
+        if not raw.startswith(PNG_SIGNATURE):
+            return None
+        data = base64.b64encode(raw).decode("ascii")
+        wrapper = Path(tmp) / "wrap.svg"
+        wrapper.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+                           f'width="{size}" height="{size}"><image width="{size}" height="{size}" '
+                           f'xlink:href="data:image/png;base64,{data}"/></svg>', encoding="ascii")
+        src = wrapper
+    else:
+        src = path
+    out = Path(tmp) / "icon.png"
+    if not run_rsvg(src, size, out):
+        return None
+    try:
+        w, h, bpp, rows = png.load(str(out))
+    except (SystemExit, OSError, ValueError, zlib.error, struct.error, IndexError):
+        return None
+    pixels = [(0, 0, 0, 0)] * (size * size)
+    ox, oy = (size - w) // 2, (size - h) // 2
+    for y in range(min(h, size)):
+        row = rows[y]
+        for x in range(min(w, size)):
+            i = x * bpp
+            pixels[(y + oy) * size + x + ox] = (row[i], row[i + 1], row[i + 2], row[i + 3] if bpp == 4 else 255)
+    return pixels
+
+
+def write_png(path, size, ink, coverage):
+    """Writes an RGBA PNG of `ink` with alpha from `coverage` (0..1 per pixel), atomically."""
+    r, g, b = ink
+    raw = bytearray()
+    for y in range(size):
+        raw.append(0)
+        for x in range(size):
+            raw += bytes((r, g, b, round(coverage[y * size + x] * 255)))
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+    data = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b""))
+    tmp = Path(str(path) + ".kiri-tmp")
+    tmp.write_bytes(data)
+    os.replace(tmp, path)
+
+
+# --- converting ----------------------------------------------------------------------------
+
+def distance_to_edge(opaque, n):
+    """Steps (4-neighbour) from each opaque pixel to the nearest transparent one or the
+    border; 0 for transparent pixels."""
+    d = [-1] * (n * n)
+    q = deque()
+    for i, o in enumerate(opaque):
+        x, y = i % n, i // n
+        if not o:
+            d[i] = 0
+            q.append(i)
+        elif x in (0, n - 1) or y in (0, n - 1):
+            d[i] = 1
+            q.append(i)
+    while q:
+        i = q.popleft()
+        x, y = i % n, i // n
+        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if 0 <= nx < n and 0 <= ny < n:
+                j = ny * n + nx
+                if d[j] == -1:
+                    d[j] = d[i] + 1
+                    q.append(j)
+    return d
+
+
+def otsu(values):
+    """(threshold, effectiveness) of Otsu's method over 0..255 values: the split that best
+    separates them (int(v) <= threshold is the lower class), and how much of their spread it
+    explains (0 to 1)."""
+    hist = [0] * 256
+    for v in values:
+        hist[max(0, min(255, int(v)))] += 1
+    total = len(values)
+    if not total:
+        return 128, 0.0
+    sum_all = sum(i * c for i, c in enumerate(hist))
+    mean = sum_all / total
+    spread = sum(c * (i - mean) ** 2 for i, c in enumerate(hist)) / total
+    best, threshold, w0, sum0 = -1.0, 128, 0, 0
+    for t in range(256):
+        w0 += hist[t]
+        if w0 == 0:
+            continue
+        w1 = total - w0
+        if w1 == 0:
+            break
+        sum0 += t * hist[t]
+        m0, m1 = sum0 / w0, (sum_all - sum0) / w1
+        between = w0 * w1 * (m0 - m1) ** 2
+        if between > best:
+            best, threshold = between, t
+    return threshold, ((best / total ** 2) / spread if spread else 0.0)
+
+
+def colour_distance(a, b):
+    return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2) ** 0.5
+
+
+def lightness(c):
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+
+def parts(cells, n):
+    """The connected parts (4-neighbour) of the pixel indices in `cells`."""
+    seen, found = set(), []
+    for start in cells:
+        if start in seen:
+            continue
+        part, q = [], deque([start])
+        seen.add(start)
+        while q:
+            i = q.popleft()
+            part.append(i)
+            x, y = i % n, i // n
+            for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                j = ny * n + nx
+                if 0 <= nx < n and 0 <= ny < n and j in cells and j not in seen:
+                    seen.add(j)
+                    q.append(j)
+        found.append(part)
+    return found
+
+
+def convert(pixels, n):
+    """Returns (coverage, how) for an icon drawn at n x n: coverage is each pixel's share of
+    ink (0..1), the logo cut out; how says which way it was found. Returns (None, reason)
+    when the icon doesn't make a clear shape."""
+    opaque = [p[3] >= 128 for p in pixels]
+    area = sum(opaque)
+    if area < n * n * 0.05:
+        return None, "nearly empty"
+    d = distance_to_edge(opaque, n)
+    lo, hi = EDGE_BAND[0] * n, EDGE_BAND[1] * n
+    band = [pixels[i] for i in range(n * n) if opaque[i] and lo <= d[i] <= hi]
+    plate = None
+    if band:
+        median = tuple(sorted(c[k] for c in band)[len(band) // 2] for k in range(3))
+        if sum(1 for c in band if colour_distance(c, median) < PLATE_NEAR) >= PLATE_SHARE * len(band):
+            plate = median
+    inner = [i for i in range(n * n) if opaque[i] and d[i] > 2]
+    if plate:
+        far = {i: colour_distance(pixels[i], plate) for i in inner}
+        threshold, _ = otsu(list(far.values()))
+        logo = {i for i, v in far.items() if int(v) > max(LOGO_FAR, threshold)}
+        how = "plate"
+    else:
+        light = {i: lightness(pixels[i]) for i in range(n * n) if opaque[i]}
+        threshold, effect = otsu(list(light.values()))
+        if effect < LEAST_CONTRAST:
+            return None, "no clear light and dark parts"
+        dark = {i for i, v in light.items() if int(v) <= threshold}
+        bright = set(light) - dark
+        logo = bright if len(bright) <= len(dark) else dark
+        how = "light and dark"
+    cut = set()
+    kept = 0
+    for part in parts(logo, n):
+        if len(part) < SPECK * area:
+            continue
+        if sum(1 for i in part if d[i] <= RIM * n) > RIM_SHARE * len(part):
+            continue
+        kept += 1
+        cut.update(part)
+    if kept == 0:
+        return None, "no logo inside the outline"
+    if kept > MAX_PARTS:
+        return None, "too many parts"
+    ink = [1 if opaque[i] and i not in cut else 0 for i in range(n * n)]
+    ink_area = sum(ink)
+    edge = 0
+    for i, v in enumerate(ink):
+        if v:
+            x, y = i % n, i // n
+            if (x == 0 or not ink[i - 1] or x == n - 1 or not ink[i + 1]
+                    or y == 0 or not ink[i - n] or y == n - 1 or not ink[i + n]):
+                edge += 1
+    if ink_area == 0 or edge / ink_area ** 0.5 > MOST_RAGGED:
+        return None, "too ragged"
+    # The outline keeps the icon's own smooth edge; cut-outs are whole pixels.
+    coverage = [0.0 if i in cut else pixels[i][3] / 255 for i in range(n * n)]
+    return coverage, how
+
+
+def shrink(coverage, n, factor):
+    """Box-filters an n x n coverage map down by `factor`."""
+    m = n // factor
+    out = [0.0] * (m * m)
+    area = factor * factor
+    for y in range(m):
+        for x in range(m):
+            total = 0.0
+            for j in range(factor):
+                row = (y * factor + j) * n + x * factor
+                total += sum(coverage[row:row + factor])
+            out[y * m + x] = total / area
+    return out
+
+
+# --- initials ------------------------------------------------------------------------------
+
+def kind_for(categories):
+    """The design's container for an app with these desktop entry categories."""
+    cats = set(categories)
+    for kind, names in KIND_BY_CATEGORY:
+        if cats & names:
+            return kind
+    return DEFAULT_KIND
+
+
+def initials(name):
+    """One or two capital letters for app `name`: the first letters of its first two words
+    (Elden Ring Nightreign: ER), or of its one word (Discord: D)."""
+    words = [w for w in re.split(r"[\s\-_.:]+", name) if any(ch.isalnum() for ch in w)]
+    letters = "".join(next(ch for ch in w if ch.isalnum()) for w in words[:2])
+    return letters.upper() or "?"
+
+
+def letters_svg(name, categories, style, ink):
+    """SVG of the initials cut out of the container for the app's kind, in `ink`."""
+    c = style["containers"][kind_for(categories)]
+    x, y, w, h = c["glyph"]
+    text = initials(name)
+    size = h * style["letterSize"][0 if len(text) == 1 else 1]
+    grid = style["grid"]
+    fill = "#%02X%02X%02X" % ink
+    font = style["font"].replace('"', "")
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {grid:g} {grid:g}">'
+            f'<mask id="m"><rect width="{grid:g}" height="{grid:g}" fill="white"/>'
+            f'<path d="{c["cut"]}" fill="black"/>'
+            f'<text x="{x + w / 2:g}" y="{y + h / 2:g}" text-anchor="middle" dominant-baseline="central" '
+            f'font-family="{font}" font-weight="{style["fontWeight"]}" font-size="{size:g}" fill="black">{text}</text>'
+            f'</mask><path d="{c["path"]}" fill="{fill}" mask="url(#m)"/></svg>')
+
+
+# --- requests ------------------------------------------------------------------------------
+
+def cache_name(path, request, style):
+    """The cache file stem for a request: what it was made from, and how."""
+    stat = path.stat() if path else None
+    basis = json.dumps([VERSION, str(path) if path else None, stat.st_mtime_ns if stat else None,
+                        request["name"], sorted(request["categories"]), request["letters"],
+                        style["size"], {t: list(v) for t, v in style["ink"].items()}, style["font"],
+                        style["fontWeight"], style["letterSize"], style["containers"], style["grid"]],
+                       sort_keys=True)
+    return hashlib.sha256(basis.encode("utf-8")).hexdigest()[:32]
+
+
+def check_request(obj):
+    """The request in `obj`, checked; RequestError otherwise."""
+    if not isinstance(obj, dict) or not isinstance(obj.get("key"), str) or not obj["key"]:
+        raise RequestError("a request needs a key")
+    source = obj.get("source", "")
+    name = obj.get("name", "")
+    cats = obj.get("categories", [])
+    if not isinstance(source, str) or not isinstance(name, str):
+        raise RequestError("source and name must be text")
+    if not isinstance(cats, list) or not all(isinstance(c, str) for c in cats):
+        raise RequestError("categories must be a list of text")
+    return {"key": obj["key"], "source": source, "name": name or obj["key"], "categories": cats,
+            "letters": obj.get("letters") is True}
+
+
+def serve(request, style, cache, index, tmp):
+    """Makes (or finds) the icon files for one checked request; returns its result."""
+    path = None if request["letters"] else resolve(request["source"], index)
+    stem = cache_name(path, request, style)
+    files = {t: cache / f"{stem}-{t}.png" for t in THEMES}
+    meta = cache / f"{stem}.how"
+    if all(f.is_file() for f in files.values()) and meta.is_file():
+        return {"key": request["key"], "files": {t: str(f) for t, f in files.items()}, "how": meta.read_text(encoding="utf-8").strip()}
+    size = style["size"]
+    how = None
+    if request["letters"]:
+        reason = "asked for"
+    elif path is None:
+        reason = "no icon file"
+    else:
+        n = size * OVERSAMPLE
+        pixels = rasterize(path, n, tmp)
+        if pixels is None:
+            reason = "unreadable icon file"
+        else:
+            coverage, how = convert(pixels, n)
+            reason = how
+            if coverage is not None:
+                small = shrink(coverage, n, OVERSAMPLE)
+                for t in THEMES:
+                    write_png(files[t], size, style["ink"][t], small)
+            else:
+                how = None
+    if how is None:
+        for t in THEMES:
+            svg = Path(tmp) / "letters.svg"
+            svg.write_text(letters_svg(request["name"], request["categories"], style, style["ink"][t]), encoding="utf-8")
+            if not run_rsvg(svg, size, Path(str(files[t]) + ".kiri-tmp")):
+                raise RequestError("rsvg-convert couldn't draw the initials")
+            os.replace(Path(str(files[t]) + ".kiri-tmp"), files[t])
+        how = f"initials ({reason})"
+    meta.write_text(how + "\n", encoding="utf-8")
+    return {"key": request["key"], "files": {t: str(f) for t, f in files.items()}, "how": how}
+
+
+def main(argv, stdin=sys.stdin, stdout=sys.stdout, env=None):
+    env = os.environ if env is None else env
+    args = list(argv)
+    if len(args) != 5 or args[0] != "render" or args[1] != "--cache" or args[3] != "--style":
+        print("Usage: kiri-icons render --cache DIR --style JSON  (requests on stdin)", file=sys.stderr)
+        return 2
+    cache = Path(args[2])
+    if not cache.is_absolute():
+        print("kiri-icons: error: --cache must be an absolute path", file=sys.stderr)
+        return 2
+    try:
+        style = parse_style(args[4])
+    except RequestError as e:
+        print(f"kiri-icons: error: {e}", file=sys.stderr)
+        return 2
+    if shutil.which("rsvg-convert") is None:
+        print("kiri-icons: error: rsvg-convert is not installed (package librsvg)", file=sys.stderr)
+        return 1
+    cache.mkdir(parents=True, exist_ok=True)
+    index = IconIndex(icon_roots(env))
+    failed = 0
+    with tempfile.TemporaryDirectory(prefix="kiri-icons-") as tmp:
+        for line in stdin:
+            if not line.strip():
+                continue
+            key = None
+            try:
+                obj = json.loads(line)
+                key = obj.get("key") if isinstance(obj, dict) else None
+                result = serve(check_request(obj), style, cache, index, tmp)
+            except (ValueError, RequestError, OSError) as e:
+                failed += 1
+                result = {"key": key, "error": str(e)}
+                print(f"kiri-icons: warning: {key or 'a request'}: {e}", file=sys.stderr)
+            stdout.write(json.dumps(result) + "\n")
+            stdout.flush()
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -171,6 +171,13 @@ if ! display_tests="$(python3 -B -m unittest discover -s "$REPO_ROOT/tests/displ
 	failed+=("display layout unit tests")
 fi
 
+# 4d. kiri-icons, which draws app logos in Kiri's style: its unit tests pass.
+info "app icons"
+if ! icon_tests="$(python3 -B -m unittest discover -s "$REPO_ROOT/tests/icons" 2>&1)"; then
+	printf '%s\n' "$icon_tests" >&2
+	failed+=("app icon unit tests")
+fi
+
 # 5. systemd unit files. verify exits 0 even when it reports a problem, so any output fails.
 mapfile -t unit_files < <(repo_files 'systemd/*.service' 'systemd/*.target')
 info "systemd units: ${#unit_files[@]} file(s)"
