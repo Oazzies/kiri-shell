@@ -30,7 +30,13 @@ WlSessionLockSurface {
             content.forceActiveFocus();
     }
 
-    onMainChanged: root.takeKeys()
+    // A surface that stops being main (its screen is no longer the leftmost) hides its field,
+    // so whatever was typed there goes.
+    onMainChanged: {
+        if (!root.main)
+            password.clearField();
+        root.takeKeys();
+    }
 
     color: Tokens.wallpaper
 
