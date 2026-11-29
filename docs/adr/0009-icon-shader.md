@@ -1,6 +1,6 @@
 # ADR 0009: a static shader skins app icons
 
-- Status: accepted (the owner, 2026-12-07)
+- Status: superseded by ADR 0010 (2026-12-08); accepted by the owner on 2026-12-07
 - Date: 2026-12-07
 
 ## Context
