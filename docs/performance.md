@@ -441,3 +441,31 @@ monitors has to be checked first. That's the owner's decision.
 
 **Still to do:** re-measure all three on an idle machine (nothing else running for the
 ten minutes `scripts/measure` takes three times), with `--src` for each tree.
+
+## Phase 9 (2026-12-08): the owner's requests
+
+Measured with `scripts/measure`, Phase 8's `src/` (`2ef95ca`, through `--src`) and Phase 9's
+back to back, twice, in opposite order. The first pair ran while other work started on the
+machine (load average 5 to 17), the second on a quieter one (2 to 5).
+
+| Metric | Phase 8, busy | Phase 9, busy (`253e09c`) | Phase 9, quiet (`72d2ea9`) | Phase 8, quiet |
+|---|---|---|---|---|
+| Start-up (median of 10) | 206 ms | 422 ms | 200 ms | 300 ms |
+| Start-up CPU (median of 10) | 235 ms | 415 ms | 235 ms | 325 ms |
+| Idle CPU over 60 s | 0.417 % | 0.283 % | 0.150 % | 0.367 % |
+| Wake-ups | 43.63 /s | 32.10 /s | 23.17 /s | 42.03 /s |
+| Threads | 14 | 12 | 12 | 14 |
+| Pss | 197 MiB | 158 MiB | 160 MiB | 201 MiB |
+
+**Start-up: no change read.** The two pairs point opposite ways by about 100 to 200 ms, each
+time the later run being the slower one, which is the load, not the code.
+
+**Idle CPU, wake-ups, threads and memory went down**, the same in both pairs: about 40 MiB
+less Pss, two fewer threads, a quarter to a half fewer wake-ups. The second screen has no
+bar or dock any more (main screen only), so two windows, their render threads and GL
+contexts are gone (B-014's per-window cost), and the per-second network figures redraw one
+bar instead of two. The other screen's desktop window stays, without its clock and sun.
+
+Not measured by `scripts/measure`, and reasoning only: the icon skin's shader runs when an
+icon is drawn, not while idle (ADR 0009); the dock starts empty, so it draws fewer icons at
+start than Phase 8's 11 pins; Dusk changes no work while idle.
