@@ -60,9 +60,9 @@ version. Breakage would show up in `scripts/check`, the smoke test or the real-s
 | wtype | 0.4-2.2 | Sends keys into the headless session for `scripts/smoke` and `scripts/test-ui` |
 | grim | 1.5.0-2.1 | Screenshots in `scripts/smoke --screenshot` and `scripts/test-ui` |
 | python | 3.14.10-3 | `scripts/lib/png.py` and JSON parsing in `scripts/test-ui` (standard library only) |
-| kate | 26.08.3-1.1 | Kate and KWrite: the dock's Code and Notes defaults, and the apps `scripts/test-ui` drives |
-| wlr-randr | 0.5.0-1.1 | Optional: the hot-plug and output size checks in `scripts/test-ui` |
-| ghostty | 1.4.0-2.1 | The terminal (chosen with the owner, Phase 7): Super+Return, the dock's Terminal pin and "Update now" |
+| kate | 26.08.3-1.1 | Kate and KWrite: the apps `scripts/test-ui` drives (until Phase 9 also the dock's Code and Notes pins) |
+| wlr-randr | 0.5.0-1.1 | `kiri-displays save` reads the screens with `wlr-randr --json` (Phase 9); `scripts/test-ui` swaps, unplugs and resizes the test outputs with it (required since Phase 9) |
+| ghostty | 1.4.0-2.1 | The terminal (chosen with the owner, Phase 7): Super+Return and "Update now" (until Phase 9 also the dock's Terminal pin) |
 
 ## Used but not pinned (Phase 4b)
 
@@ -103,6 +103,14 @@ it, its part of quick settings hides and the shell logs one line (see `docs/desi
 | breeze-cursors | 6.8.4-1.1 | The pointer in the Kiri session |
 | librsvg | 2:2.63.4-1.1 | `rsvg-convert` in `scripts/check`, which renders every generated icon |
 | python-gobject | 3.58.1-1 | Also `scripts/lib/gtk-css-check`, which loads the generated GTK themes in GTK 3 and 4 |
+
+## Used but not pinned (Phase 9)
+
+| Package | Installed | What Kiri uses |
+|---|---|---|
+| qt6-shadertools | 6.12.1-1.1 | `qsb --qt6`, which compiles `src/components/shaders/duotone.frag` to the committed `.qsb`; `scripts/check` rebuilds it and compares. Not needed at run time |
+| kanshi | not installed (1.9.0-1 in extra; its man pages read from the signed package) | Optional: applies the layout `kiri-displays save` writes (`kiri-displays.service`). The unit is skipped without it |
+| wdisplays | not installed (1.3.0-1 in extra) | Optional: arranging the screens before saving the layout |
 
 ## Used by the tests only (Phase 4d)
 

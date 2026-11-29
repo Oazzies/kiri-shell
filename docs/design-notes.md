@@ -158,7 +158,7 @@ The clock matches the design within antialiasing: compared with Firefox's render
 | The "Notifications" heading | On the popup's transparent background, as drawn | **Open question:** over a dark window the heading and "Clear all" are hard to read. A popup-coloured strip behind them would fix it, but changes the look. |
 | Several notifications from one app | The newest card, then a "+N more" button that opens the rest ("Show less" closes them) | The plan's grouping; the design doesn't draw it |
 | Clicks on a card | Left: the notification's default action, if it has one. Right or middle: dismiss. | The design has no close button on cards |
-| Toasts | At most 3 at once, top right of the screen with the focused window. 5 s unless the sender asks otherwise; the pointer resting on a toast restarts its time. | The design draws one toast; the rest is the notification spec's usual behaviour |
+| Toasts | At most 3 at once, top right of the main screen (until Phase 9, the screen with the focused window). 5 s unless the sender asks otherwise; the pointer resting on a toast restarts its time. | The design draws one toast; the rest is the notification spec's usual behaviour |
 | Critical notifications | Stay until dismissed | Notification spec |
 | Do Not Disturb (manual) | Only critical notifications show; the rest go straight to the history. Switched from quick settings (Phase 4b). | Plan |
 | A fullscreen window | Every new notification is held, critical ones too. When it ends, the newest 3 of those Do Not Disturb would show appear; the rest are in the history | Nothing may cover a game |
@@ -207,7 +207,7 @@ What can't be built as drawn: nothing in 4a. The design's toast has a media butt
 |---|---|---|
 | Muted volume | The speaker with a cross where its waves are (`volumeMuted`), on the bar and the pill. The pill's bar and value, and the slider's label ("Muted") and value, turn soft ink. | The design draws no muted state |
 | How long the pill stays | 1.5 s after the last change, then fades like a popup (200 ms in, 140 ms out) | Not in the design. Motion.dc.html has no pill motion. |
-| Where the pill shows | The screen with the focused window, else the first. Never on a screen with a fullscreen window. Clicks pass through it. | Like the toasts |
+| Where the pill shows | The main screen (until Phase 9, the screen with the focused window). Never on a screen with a fullscreen window. Clicks pass through it. | Like the toasts |
 | Scroll on the volume icon | 5 % a notch, the same step as the volume keys (`Tokens.volumeStep`). It shows the pill. | Common, and harmless |
 | The volume keys' limit | `wpctl -l 1`: never above 100 %. They replace labwc's default keybinds, which used `pactl` with no limit. | Hearing safety |
 | Microphone mute key | Toggles the default input's mute, without a pill | The design has no input pill |
@@ -336,7 +336,7 @@ until the lock screen (Phase 6); with nothing typed the apps are listed A to Z.
 
 | What | Choice | Why |
 |---|---|---|
-| Screen | The one with the focused window, else the first. A Super tap while it's open closes it | Where the user is working |
+| Screen | The main screen (until Phase 9, the one with the focused window). A Super tap while it's open closes it | Where the user is working |
 | Place and size | 780 × 660, 12 px from the dock and from the bar, as drawn. On a smaller screen it shrinks to fit | The design's numbers |
 | Motion | Scales from 0.94 and fades in over the base duration (280 ms); the exit takes 0.7 of that | `Motion.dc.html`'s launcher |
 | Apps listed | Every desktop entry not marked `NoDisplay` | Quickshell 0.3.2 exposes no `OnlyShowIn`, so a few apps meant only for KDE may show |
@@ -400,7 +400,7 @@ generated from the tokens by `scripts/gen-themes`.
 | Left out | The generic file icons (`text-x-generic`, `image-x-generic`, `package-x-generic`): GTK tries every name of a lookup in one theme before its parent, so they would replace Breeze's icon for every kind of text, image and archive file. So the design's Image and Archive icons aren't used | Seen in System Settings with the first version; the file icons found by the review |
 | Cursor | `breeze_cursors` at 24 px (tokens `cursorTheme`, `cursorSize`) in the Kiri session, as in Plasma | Not in the design; the pointer looks the same in both sessions |
 | Fonts | Unchanged: Plasma already uses Noto Sans; JetBrains Mono is Ghostty's own default; Montserrat stays the shell's | A font in the Ghostty theme would come before the user's own |
-| Terminal | Ghostty with a `Kiri` theme: the 16 colours, background, text, cursor and selection from `design/Terminal.dc.html`. The user's own Ghostty settings (font, size, padding) stay; only the `theme` line changes, in whichever of `config.ghostty` and `config` Ghostty reads last with one. Super+Return, the dock's Terminal pin and "Update now" open Ghostty | |
+| Terminal | Ghostty with a `Kiri` theme: the 16 colours, background, text, cursor and selection from `design/Terminal.dc.html`. The user's own Ghostty settings (font, size, padding) stay; only the `theme` line changes, in whichever of `config.ghostty` and `config` Ghostty reads last with one. Super+Return and "Update now" open Ghostty (and, until Phase 9, the dock's Terminal pin) | |
 | In Plasma | Plasma's GTK settings module (kded) reacts to a new colour scheme or icon theme by rewriting GTK's settings itself. It agrees with Kiri's values, but if it changes one after the install, uninstall takes that setting as changed by the user and leaves it; re-applying Breeze Dark in System Settings fixes it | Reasoned, not tested: the tests run without kded |
 
 **The Files window (`design/Window.dc.html`) against Dolphin**, the closest real app. Only
@@ -414,3 +414,19 @@ colours, icons and fonts come from Kiri; the rest is Dolphin's and Breeze's:
 - Dolphin's places panel has its own groups (Places, Remote, Recent, Devices). Places with a
   Kiri icon (Home, Documents, Downloads, Pictures, Trash) use it; the others use Breeze's.
 - KDE's 10 pt body text is 13.3 px at 96 dpi; the design uses 13 px.
+
+## Phase 9: the dock's pins, the icon skin, Dusk, the main screen and the display layout (2026-12-08)
+
+The owner asked for all five after Phase 8, and chose the answers marked "the owner".
+
+| What | Choice | Why |
+|---|---|---|
+| Pinned apps | None to begin with: the dock shows the apps with windows open. "Pin to dock" and "Unpin from dock" in an app's right-click menu, for apps with a desktop entry. Pins go at the end, in the state file (`pinnedApps`, at most 30), not the config, which the shell never writes. Config version 2 drops `dock.pinned`, with a warning naming it | The owner. Reordering pins isn't asked for (B-042) |
+| App icons | Every app icon the shell draws (dock, launcher, notifications and toasts, tray) is the app's own icon through a duotone skin: its lightness mapped from `iconSkinDark` to `iconSkinLight` through a smooth curve between 0.2 and 0.8, keeping the icon's own shape. Kiri's 11 hand-drawn app icons are gone; a sender's own picture in a notification (a contact photo, album art) is shown as it is | The owner chose "duotone, own shape" and a live shader over a skin made once (ADR 0009, the exception to "no shaders"). The ends are a step in from the surfaces (Kiri: `ink` to `hover`; Dusk: `border` to `text`), so an icon's darkest and lightest parts still show on the dock and popups. The fixed curve can't stretch the contrast of each icon as the prototype did, so a mostly dark icon looks flatter (B-044) |
+| Dusk | A dark version of every colour token, approved by the owner on 2026-12-07 (the values are in `Tokens.qml`). The sun red, the danger fill and its text stay. Switched with a "Kiri \| Dusk" segmented row in quick settings, below the power profiles, as the design's theme control (`Controls.dc.html`) without Auto, which isn't designed (B-002). Kept in the state file | The owner chose the place, the palette and the labels |
+| Dusk in apps | The same switch runs `kiri-appearance`, which switches the settings Phase 7 set and that still hold Kiri's values: the KDE scheme and icons to `KiriDusk` (Breeze Dark behind them), GTK to `KiriDusk` on adw-gtk3-dark with the dark preference, libadwaita to `prefer-dark`, and labwc's window theme to `KiriDusk` (reloaded at once). Ghostty's line is `light:Kiri,dark:KiriDusk`, so it follows the dark preference itself. A failure shows a toast; the shell switches anyway. It runs again at the start of each session, since Plasma shares those settings | One switch for the whole desktop. Settings the user changed themselves stay |
+| The main screen | The only screen with the bar, dock, clock and sun, the popups, launcher, OSD and toasts, and the lock screen's clock, password and chips. The others show the wallpaper colour only, locked too. It's the screen `screens.main` names (a connector or a model), else the leftmost; when it's unplugged, the leftmost left takes over until it's back | The owner: the other screens are "extensions of screen space" |
+| Keys on a locked screen without the password | labwc gives the keyboard to one lock surface of its own choosing. A surface without the field passes the keys it gets to the main screen's field (Enter, Escape, Backspace and typed text; not shortcuts) | Without it, typing could go nowhere and the session couldn't be unlocked. Tested headless both ways: without the relay, typing on the other screen left it locked |
+| What stays on every screen | The wallpaper, the dim before idle lock, the click-catcher that closes a popup, and the share picker's cards (they exist to pick a screen) | |
+| Display layout | labwc has no layout setting and KDE's display page needs KWin. kanshi applies a saved layout at login and on hotplug, in the Kiri session only (`kiri-displays.service`); wdisplays arranges; "Save display layout" in the launcher (`kiri-displays save`) keeps one layout per set of monitors, matched by make, model and serial, and writes kanshi's config from them. It never replaces a kanshi config Kiri didn't write. Adaptive sync is left to labwc | The owner's displays couldn't be arranged; kanshi and wdisplays are labwc's own suggestions (`labwc-config(5)`) |
+| The login screen | SDDM's greeter, before login, isn't Kiri's and still draws on every screen | A system theme, out of scope (B-043) |
