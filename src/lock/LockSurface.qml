@@ -20,6 +20,9 @@ WlSessionLockSurface {
     required property KeyRelay relay
     /// Whether this surface is on the main screen and shows the clock, password and chips.
     readonly property bool main: Screens.isMain(root.screen)
+    /// Internal: whether the clock and sun are made, which is `main` one event-loop turn
+    /// later (settleScene).
+    property bool sceneWanted: false
 
     // Gives the keyboard, while this surface has it, to the field on the main screen, or to
     // the relay elsewhere.
@@ -30,9 +33,18 @@ WlSessionLockSurface {
             content.forceActiveFocus();
     }
 
+    // A surface can start on the main screen and move to its own a moment later (seen in
+    // Quickshell 0.3.2 with two screens); deciding a turn later never builds a scene that's
+    // torn down at once, whose clock would still run its queued placement.
+    function settleScene(): void {
+        root.sceneWanted = root.main;
+    }
+
+    Component.onCompleted: Qt.callLater(root.settleScene)
     // A surface that stops being main (its screen is no longer the leftmost) hides its field,
     // so whatever was typed there goes.
     onMainChanged: {
+        Qt.callLater(root.settleScene);
         if (!root.main)
             password.clearField();
         root.takeKeys();
@@ -63,7 +75,7 @@ WlSessionLockSurface {
             readonly property var layout: (scene.item as DesktopScene)?.layout ?? null
 
             anchors.fill: parent
-            active: root.main
+            active: root.sceneWanted
             sourceComponent: DesktopScene {}
         }
 
