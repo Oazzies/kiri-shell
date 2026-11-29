@@ -67,6 +67,24 @@ class Layout(unittest.TestCase):
             with self.assertRaises(kd.DisplayError):
                 kd.layout_from_randr(bad)
 
+    def test_odd_shapes_are_reported_not_raised(self):
+        # Each would raise something other than DisplayError if read as it is, which the
+        # launcher entry (no terminal) would show nobody.
+        odd = [
+            dict(output("DP-1"), modes=[{"current": True}]),
+            dict(output("DP-1"), modes=["2560x1440"]),
+            dict(output("DP-1"), position={"x": "left"}),
+            dict(output("DP-1"), scale="big"),
+        ]
+        for bad in odd:
+            with self.assertRaises(kd.DisplayError):
+                kd.layout_from_randr([bad])
+
+    def test_null_modes_and_position_read_as_none(self):
+        layout = kd.layout_from_randr([dict(output("DP-1"), modes=None, position=None)])
+        self.assertIsNone(layout[0]["mode"])
+        self.assertEqual(layout[0]["position"], [0, 0])
+
 
 class Render(unittest.TestCase):
     def test_profile(self):

@@ -61,25 +61,35 @@ def layout_from_randr(randr):
     for output in randr:
         if not isinstance(output, dict) or not isinstance(output.get("name"), str):
             raise DisplayError("wlr-randr gave an output without a name")
-        mode = None
-        if output.get("enabled"):
-            current = [m for m in output.get("modes", []) if m.get("current")]
-            if current:
-                m = current[0]
-                mode = f"{m['width']}x{m['height']}"
-                if m.get("refresh"):
-                    mode += f"@{m['refresh']:.3f}Hz"
-        layout.append({
-            "criteria": criteria(output),
-            "enabled": bool(output.get("enabled")),
-            "mode": mode,
-            "position": [int(output.get("position", {}).get("x", 0)), int(output.get("position", {}).get("y", 0))],
-            "scale": float(output.get("scale") or 1.0),
-            "transform": str(output.get("transform") or "normal"),
-        })
+        try:
+            layout.append(output_layout(output))
+        except (KeyError, TypeError, AttributeError, ValueError) as e:
+            raise DisplayError(f"wlr-randr gave {output['name']} in a form this doesn't read ({e!r})") from e
     if not layout:
         raise DisplayError("no monitors are connected")
     return sorted(layout, key=lambda o: o["criteria"])
+
+
+def output_layout(output):
+    """Returns the layout entry of one wlr-randr output. Raises KeyError, TypeError,
+    AttributeError or ValueError for data in another shape."""
+    mode = None
+    if output.get("enabled"):
+        current = [m for m in output.get("modes") or [] if m.get("current")]
+        if current:
+            m = current[0]
+            mode = f"{int(m['width'])}x{int(m['height'])}"
+            if m.get("refresh"):
+                mode += f"@{float(m['refresh']):.3f}Hz"
+    position = output.get("position") or {}
+    return {
+        "criteria": criteria(output),
+        "enabled": bool(output.get("enabled")),
+        "mode": mode,
+        "position": [int(position.get("x", 0)), int(position.get("y", 0))],
+        "scale": float(output.get("scale") or 1.0),
+        "transform": str(output.get("transform") or "normal"),
+    }
 
 
 def layout_key(layout):
