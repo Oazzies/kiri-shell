@@ -65,6 +65,8 @@ SPECK = 0.002                    # parts smaller than this share of the icon are
 MAX_PARTS = 25                   # more cut-outs than this is noise, not a logo
 LEAST_CONTRAST = 0.55            # Otsu's effectiveness below which light/dark is no split
 MOST_RAGGED = 20.0               # outline length per sqrt(ink area) beyond which it's noise
+MOST_RAGGED_CUT = 18.0           # the same for the cut-outs: cover art cuts into shreds
+MOST_SPECKS = 0.025              # share of the logo lost as specks beyond which it's texture
 RSVG_TIMEOUT = 20
 # Design rule 1's container for an app's kind, by its desktop entry categories: the most
 # specific first.
@@ -388,8 +390,10 @@ def convert(pixels, n):
         how = "light and dark"
     cut = set()
     kept = 0
+    specks = 0
     for part in parts(logo, n):
         if len(part) < SPECK * area:
+            specks += len(part)
             continue
         if sum(1 for i in part if d[i] <= RIM * n) > RIM_SHARE * len(part):
             continue
@@ -399,6 +403,11 @@ def convert(pixels, n):
         return None, "no logo inside the outline"
     if kept > MAX_PARTS:
         return None, "too many parts"
+    if specks > MOST_SPECKS * len(logo):
+        return None, "too much fine detail"
+    cut_edge = sum(1 for i in cut if i - 1 not in cut or i + 1 not in cut or i - n not in cut or i + n not in cut)
+    if cut_edge / len(cut) ** 0.5 > MOST_RAGGED_CUT:
+        return None, "logo too ragged"
     ink = [1 if opaque[i] and i not in cut else 0 for i in range(n * n)]
     ink_area = sum(ink)
     edge = 0
