@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""icon-sheet: shows how kiri-icons draws every installed app, for judging the conversion.
+
+  scripts/icon-sheet [OUT.png]     (default .dev/icon-sheet.png)
+
+For each app the launcher lists (desktop entries in the XDG data folders, the ones shown in
+menus), it draws the app's own icon, Kiri's version on the Kiri panel and on the Dusk panel,
+the app's name and how the icon was made (a plate, light and dark parts, or initials and
+why). Icons are converted fresh each run into .dev/icon-sheet-cache, with the style the
+shell passes (read from src/theme/Tokens.qml), so tuning kiri-icons shows at once. Nothing
+outside the repo's .dev folder is written. A development tool: not installed.
+"""
+
+import base64
+import html
+import importlib.machinery
+import importlib.util
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def load(name, path):
+    loader = importlib.machinery.SourceFileLoader(name, str(path))
+    spec = importlib.util.spec_from_loader(name, loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+ki = load("kiri_icons", REPO_ROOT / "scripts/kiri-icons")
+gen = load("gen_themes", REPO_ROOT / "scripts/gen-themes")
+
+CELL = 64      # px per icon on the sheet
+GAP = 8
+PER_ROW = 5
+
+
+def style_from_tokens():
+    """The --style AppIcons.qml builds, from Tokens.qml."""
+    text = (REPO_ROOT / "src/theme/Tokens.qml").read_text(encoding="utf-8")
+    kiri = gen.parse_tokens(text, "Kiri")
+    dusk = gen.parse_tokens(text, "Dusk")
+    t = kiri
+
+    def box(name):
+        return gen.token(t, name)
+    style = {
+        "size": box("appIconFileSize"), "grid": box("appIconGrid"),
+        "ink": {"Kiri": gen.token(kiri, "ink"), "Dusk": gen.token(dusk, "ink")},
+        "font": box("fontUi"), "fontWeight": box("appIconLetterWeight"),
+        "letterSize": [box("appIconLetterOne"), box("appIconLetterTwo")],
+        "containers": {
+            "circle": {"path": box("appIconCircle"), "glyph": box("appIconCircleGlyph")},
+            "screen": {"path": box("appIconScreen"), "glyph": box("appIconScreenGlyph")},
+            "page": {"path": box("appIconPage"), "cut": box("appIconPageFold"), "glyph": box("appIconPageGlyph")},
+            "tool": {"path": box("appIconTool"), "glyph": box("appIconToolGlyph")},
+        },
+    }
+    panels = {"Kiri": gen.token(kiri, "panel"), "Dusk": gen.token(dusk, "panel"), "wallpaper": gen.token(kiri, "wallpaper"),
+              "text": gen.token(kiri, "text")}
+    return style, panels
+
+
+def desktop_entries(env):
+    """[(id, name, icon, categories)] of the apps menus show, first desktop ID wins."""
+    home = env.get("HOME", "")
+    data_home = env.get("XDG_DATA_HOME") or home + "/.local/share"
+    dirs = [data_home] + [d for d in (env.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") if d]
+    seen, apps = set(), []
+    for base in dirs:
+        root = Path(base) / "applications"
+        if not root.is_dir():
+            continue
+        for path in sorted(root.rglob("*.desktop")):
+            app_id = str(path.relative_to(root)).replace("/", "-")
+            if app_id in seen:
+                continue
+            seen.add(app_id)
+            entry = read_entry(path)
+            if (entry.get("Type") != "Application" or entry.get("NoDisplay") == "true" or entry.get("Hidden") == "true"
+                    or "OnlyShowIn" in entry):
+                continue
+            apps.append((app_id, entry.get("Name", app_id), entry.get("Icon", ""),
+                         [c for c in entry.get("Categories", "").split(";") if c]))
+    return sorted(apps, key=lambda a: a[1].lower())
+
+
+def read_entry(path):
+    entry, inside = {}, False
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return {}
+    for line in lines:
+        line = line.strip()
+        if line.startswith("["):
+            inside = line == "[Desktop Entry]"
+        elif inside and "=" in line:
+            key, value = line.split("=", 1)
+            entry.setdefault(key.strip(), value.strip())
+    return entry
+
+
+def data_uri(path):
+    return "data:image/png;base64," + base64.b64encode(Path(path).read_bytes()).decode("ascii")
+
+
+def original_uri(path, tmp):
+    """The app's own icon as a PNG data URI at the cell size, or None."""
+    if path is None:
+        return None
+    pixels = ki.rasterize(path, CELL, tmp)
+    if pixels is None:
+        return None
+    out = Path(tmp) / "orig.png"
+    raw = bytearray()
+    for y in range(CELL):
+        raw.append(0)
+        for x in range(CELL):
+            raw += bytes(pixels[y * CELL + x])
+    import struct
+    import zlib
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+    out.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", CELL, CELL, 8, 6, 0, 0, 0))
+                    + chunk(b"IDAT", zlib.compress(bytes(raw))) + chunk(b"IEND", b""))
+    return data_uri(out)
+
+
+def main(argv):
+    out = Path(argv[0]).resolve() if argv else REPO_ROOT / ".dev/icon-sheet.png"
+    if shutil.which("rsvg-convert") is None:
+        print("icon-sheet: error: rsvg-convert is not installed", file=sys.stderr)
+        return 1
+    style, panels = style_from_tokens()
+    style = ki.parse_style(json.dumps(style))
+    cache = REPO_ROOT / ".dev/icon-sheet-cache"
+    shutil.rmtree(cache, ignore_errors=True)
+    cache.mkdir(parents=True)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    index = ki.IconIndex(ki.icon_roots(os.environ))
+    apps = desktop_entries(os.environ)
+    cell_w = 3 * CELL + 2 * GAP
+    row_h = CELL + 40
+    width = PER_ROW * (cell_w + 3 * GAP) + GAP
+    rows = (len(apps) + PER_ROW - 1) // PER_ROW
+    height = rows * row_h + 2 * GAP
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{width}" height="{height}">',
+             f'<rect width="{width}" height="{height}" fill="{panels["wallpaper"]}"/>']
+    counts = {}
+    with tempfile.TemporaryDirectory(prefix="icon-sheet-") as tmp:
+        for n, (app_id, name, icon, cats) in enumerate(apps):
+            request = ki.check_request({"key": app_id, "source": icon, "name": name, "categories": cats})
+            result = ki.serve(request, style, cache, index, tmp)
+            how = result["how"]
+            counts[how.split(" (")[0]] = counts.get(how.split(" (")[0], 0) + 1
+            print(f"{name} [{app_id}]: {how}")
+            x0 = GAP + (n % PER_ROW) * (cell_w + 3 * GAP)
+            y0 = GAP + (n // PER_ROW) * row_h
+            orig = original_uri(ki.resolve(icon, index) if icon else None, tmp)
+            parts.append(f'<rect x="{x0}" y="{y0}" width="{CELL}" height="{CELL}" fill="{panels["Kiri"]}"/>')
+            if orig:
+                parts.append(f'<image x="{x0}" y="{y0}" width="{CELL}" height="{CELL}" xlink:href="{orig}"/>')
+            for k, theme in enumerate(("Kiri", "Dusk")):
+                x = x0 + (k + 1) * (CELL + GAP)
+                parts.append(f'<rect x="{x}" y="{y0}" width="{CELL}" height="{CELL}" fill="{panels[theme]}"/>')
+                parts.append(f'<image x="{x + 8}" y="{y0 + 8}" width="{CELL - 16}" height="{CELL - 16}" '
+                             f'xlink:href="{data_uri(result["files"][theme])}"/>')
+            parts.append(f'<text x="{x0}" y="{y0 + CELL + 14}" font-family="Noto Sans" font-size="11" '
+                         f'fill="{panels["text"]}">{html.escape(name[:34])}</text>')
+            parts.append(f'<text x="{x0}" y="{y0 + CELL + 28}" font-family="Noto Sans" font-size="10" '
+                         f'fill="{panels["text"]}" opacity="0.7">{html.escape(how[:40])}</text>')
+        parts.append("</svg>")
+        svg = Path(tmp) / "sheet.svg"
+        svg.write_text("".join(parts), encoding="utf-8")
+        subprocess.run(["rsvg-convert", "-o", str(out), str(svg)], check=True)
+    print(f"{len(apps)} apps: " + ", ".join(f"{v} {k}" for k, v in sorted(counts.items())))
+    print(f"wrote {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
