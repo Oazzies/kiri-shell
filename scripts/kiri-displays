@@ -208,19 +208,19 @@ def save(paths, randr, dry_run, out, warn):
 def forget(paths, dry_run, out):
     """Removes kanshi's config if Kiri wrote it, and Kiri's layouts and checksum."""
     remove = [paths.store, paths.record]
-    if paths.config.exists():
-        if config_is_kiris(paths):
-            remove.insert(0, paths.config)
-        else:
-            out(f"leaving {paths.config}: it isn't the one Kiri wrote")
+    removes_config = paths.config.exists() and config_is_kiris(paths)
+    if removes_config:
+        remove.insert(0, paths.config)
+    elif paths.config.exists():
+        out(f"leaving {paths.config}: it isn't the one Kiri wrote")
     for path in remove:
         if path.exists():
             if dry_run:
                 out(f"would remove {path}")
             else:
                 path.unlink()
-    # kanshi's folder, if Kiri's config was all it held.
-    if not dry_run and paths.config.parent.is_dir() and not any(paths.config.parent.iterdir()):
+    # kanshi's folder, if Kiri's config was all it held; one the user keeps empty stays.
+    if removes_config and not dry_run and not any(paths.config.parent.iterdir()):
         paths.config.parent.rmdir()
 
 

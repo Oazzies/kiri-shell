@@ -172,6 +172,16 @@ class SaveAndForget(unittest.TestCase):
         self.assertFalse(self.paths.store.exists())
         self.assertFalse(self.paths.record.exists())
 
+    def test_forget_removes_the_folder_it_emptied(self):
+        self.save([DELL])
+        kd.forget(self.paths, False, self.lines.append)
+        self.assertFalse(self.paths.config.parent.exists())
+
+    def test_forget_keeps_an_empty_folder_of_the_users(self):
+        self.paths.config.parent.mkdir(parents=True)
+        kd.forget(self.paths, False, self.lines.append)
+        self.assertTrue(self.paths.config.parent.is_dir())
+
     def test_forget_keeps_the_users_config(self):
         self.save([DELL])
         self.paths.config.write_text("profile mine {}\n")
