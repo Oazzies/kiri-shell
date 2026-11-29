@@ -37,6 +37,8 @@ Singleton {
     readonly property list<string> pinnedApps: root.current.pinnedApps
     /// Internal: the state as a plain object (see StateModel.js). A var for that reason.
     property var current: StateModel.defaults()
+    /// The most apps the dock keeps pinned.
+    readonly property int pinnedLimit: StateModel.PINNED_LIMIT
     /// Internal: true once the file has been read (or found missing). A change made before
     /// then is written once it has, so the file's own values aren't lost to the defaults.
     property bool ready: false

@@ -114,6 +114,13 @@ Singleton {
     function pin(app: string): void {
         if (!root.entry(app) || root.isPinned(app))
             return;
+        // The state file keeps at most this many, so another would be dropped unseen. Pins of
+        // apps that are gone count too: they come back if the app is installed again.
+        if (ShellState.pinnedApps.length >= ShellState.pinnedLimit) {
+            console.info(Log.apps, "not pinned " + app + ": the dock is full");
+            Notifications.post(qsTr("%1 wasn't pinned").arg(root.entry(app).name), qsTr("The dock holds %1 pinned apps. Unpin one first.").arg(ShellState.pinnedLimit), "app");
+            return;
+        }
         console.info(Log.apps, "pinned " + app);
         ShellState.setPinnedApps(Array.from(ShellState.pinnedApps).concat([app]));
     }
