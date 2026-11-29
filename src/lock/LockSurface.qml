@@ -49,11 +49,16 @@ WlSessionLockSurface {
         }
         Component.onCompleted: root.takeKeys()
 
-        DesktopScene {
+        // Made only on the main screen, so the other screens' clocks don't tick unseen.
+        Loader {
             id: scene
 
+            /// The scene's layout (DesktopLayout.js), or null off the main screen.
+            readonly property var layout: (scene.item as DesktopScene)?.layout ?? null
+
             anchors.fill: parent
-            visible: root.main
+            active: root.main
+            sourceComponent: DesktopScene {}
         }
 
         Column {
