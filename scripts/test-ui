@@ -57,11 +57,15 @@
 #   or reload while locked is scripts/test-relock's);
 # - idle, with short timeouts from the test config: the screens dim, a key brightens them, a
 #   fullscreen window holds idle off, and then the screen locks;
-# - hot-plug: switching an output off removes its bar, dock and desktop, and closes a popup
-#   open on it, and on brings them back;
+# - hot-plug: switching the main output off closes a popup open on it and moves the bar and
+#   dock to the other, and on brings them back;
 # - the desktop at the design's own size (1920x1080), at 2560x1440, and at 3840x2160 shown at
 #   scale 1.45: the sun's box matches the design's numbers scaled, within antialiasing;
-# - (the last two need wlr-randr; they're skipped with a note if it's missing);
+# - the main screen: only HEADLESS-1, made the leftmost, has the bar, dock, clock, toasts,
+#   OSD and lock form; HEADLESS-2 shows only the wallpaper, locked too, and switching
+#   HEADLESS-1 off moves them over;
+# - the Dusk switch recolours the shell at once and asks kiri-appearance (a fake here) to
+#   switch the apps, with a toast if that fails;
 # - Do Not Disturb is written to the state file and comes back after a reload;
 # - the shell log stays free of warnings;
 # - last, Log out quits the shell cleanly and ends the test session's own labwc.
@@ -78,8 +82,8 @@ usage() {
 	cat <<EOF
 Usage: scripts/test-ui
 
-Needs kwrite and kate (pinned for the dock checks), wtype, wl-clipboard and cliphist;
-wlr-randr for the hot-plug check. Logs and screenshots are kept in .dev/test-ui/.
+Needs kwrite and kate (pinned for the dock checks), wtype, wl-clipboard, cliphist and
+wlr-randr. Logs and screenshots are kept in .dev/test-ui/.
 EOF
 }
 
@@ -95,7 +99,7 @@ case "${1:-}" in
 	;;
 esac
 
-require_cmd labwc qs dbus-run-session systemctl wtype grim python3 kwrite kate notify-send wl-copy wl-paste cliphist
+require_cmd labwc qs dbus-run-session systemctl wtype grim python3 kwrite kate notify-send wl-copy wl-paste cliphist wlr-randr
 check_quickshell_version
 
 run_dir="$DEV_DIR/test-ui"
@@ -133,6 +137,7 @@ readonly OUT_W=1280 OUT_H=720
 
 png() { python3 -I "$REPO_ROOT/scripts/lib/png.py" "$@"; }
 ipc() { QS_CONFIG_PATH="$REPO_ROOT/src" qs ipc call test "$@"; }
+pointer() { "$REPO_ROOT/scripts/lib/virtual-pointer" "$@"; }
 # Prints field $2 of the dock item with key $1 (from `ipc dock`), or "missing".
 dock_field() {
 	ipc dock | python3 -I -c 'import json,sys
@@ -212,6 +217,15 @@ shell_state() {
 	else
 		echo mixed
 	fi
+}
+# Prints "only" if output $1 shows nothing but the wallpaper, else where it doesn't.
+plain() {
+	shot "$1" "plain-$1"
+	png only "$shots/plain-$1.png" "$WALLPAPER"
+}
+# Prints the main screen's name, from the screens service.
+main_screen() {
+	ipc screens | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["main"])'
 }
 # Prints where src/desktop/DesktopLayout.js puts the sun and clock on an output of logical
 # size $1 x $2 shown at scale $3, in screenshot pixels: "sunX0 sunY0 sunX1 sunY1 centreX
@@ -297,6 +311,18 @@ WAYLAND_DISPLAY="$(<"$run_dir/wayland-display")"
 export KIRI_RUNTIME_DIR="$run_dir/runtime"
 sleep 1
 
+# The main screen is the leftmost (services/Screens.qml), and labwc puts HEADLESS-2 there. The
+# checks below look at HEADLESS-1, so the two swap places, which also moves the bar and dock
+# over live. New windows open on the screen with the pointer, so it goes to HEADLESS-1 too.
+expect HEADLESS-2 "the leftmost screen is the main one" main_screen
+wlr-randr --output HEADLESS-1 --pos 0,0 --output HEADLESS-2 --pos "$OUT_W,0"
+if python3 -I -c 'import pywayland' 2>/dev/null; then
+	pointer HEADLESS-1 $((OUT_W / 2)) $((OUT_H / 2))
+fi
+expect HEADLESS-1 "and stays so when the screens swap places" main_screen
+expect shown "the bar and dock move to it" shell_state HEADLESS-1
+expect only "the other screen shows only the wallpaper" plain HEADLESS-2
+
 # Pins. The dock starts with nothing pinned; the checks below click KWrite and Kate in the
 # dock before they run, so they're pinned first, as "Pin to dock" in a dock menu does.
 # Prints the dock's pinned keys, in order, separated by spaces.
@@ -318,13 +344,7 @@ expect "org.kde.kwrite" "and out of the state file" state_pins
 ipc pin org.kde.kate
 expect "org.kde.kwrite org.kde.kate" "pinned again, it goes at the end" dock_pinned
 
-# Docks and desktops.
-docks="$(grep -c 'kiri.dock: dock created on' "$run_dir/qs.log" || true)"
-if [[ "$docks" == 2 ]]; then
-	pass "one dock per output"
-else
-	fail "expected 2 docks, log shows $docks"
-fi
+# Desktops: one per output, though only the main one draws more than its colour.
 desktops="$(grep -c 'kiri.desktop: desktop created on' "$run_dir/qs.log" || true)"
 if [[ "$desktops" == 2 ]]; then
 	pass "one desktop per output"
@@ -335,7 +355,7 @@ fi
 # The desktop, and its live sun settings. The session's config file doesn't exist until
 # these checks write it; removing it again brings back the defaults.
 expect ok "the desktop on HEADLESS-1 matches the layout" desktop_matches HEADLESS-1 "$OUT_W" "$OUT_H" 1
-expect ok "and on HEADLESS-2" desktop_matches HEADLESS-2 "$OUT_W" "$OUT_H" 1
+expect only "HEADLESS-2 has no sun or clock" plain HEADLESS-2
 config="$run_dir/no-config.json"
 # Writes $1 as the config in one step: the shell watches the file, and a write in place could
 # be read while it's still empty, which the shell rightly warns about.
@@ -376,6 +396,7 @@ for o in HEADLESS-1 HEADLESS-2; do
 	[[ "$(frame "$o" "find-$o")" != none ]] && output="$o"
 done
 [[ -n "$output" ]] || die "can't find KWrite's window on either output"
+[[ "$output" == HEADLESS-1 ]] || die "KWrite opened on $output, not the main screen; the window checks need the bar and dock beside it"
 info "KWrite is on $output"
 
 # Window keybinds. The free area is right of the dock and below the bar; halves and quarters
@@ -416,11 +437,10 @@ other=HEADLESS-1
 ipc setFullscreen org.kde.kwrite true
 expect true "KWrite goes fullscreen" window_field org.kde.kwrite fullscreen
 expect covered "a fullscreen window covers the bar and dock" shell_state "$output"
-expect shown "the other output keeps its bar and dock" shell_state "$other"
+expect only "the other output stays plain" plain "$other"
 # Counts the desktop's log lines saying its clock roll $1 ("paused" or "resumed") on output $2.
 rolls() { grep -c "kiri.desktop: clock roll $1 on $2" "$run_dir/qs.log" || true; }
 expect 1 "the desktop under it pauses its clock's roll" rolls paused "$output"
-expect 0 "the other output's desktop doesn't" rolls paused "$other"
 ipc setFullscreen org.kde.kwrite false
 expect false "and leaves it" window_field org.kde.kwrite fullscreen
 expect shown "they come back when it leaves fullscreen" shell_state "$output"
@@ -496,7 +516,7 @@ toasts_leave() {
 	fi
 }
 
-# A toast shows on the output with the focused window. Kate goes out of the way (a dock click
+# A toast shows on the main screen. Kate goes out of the way (a dock click
 # on Kate focused minimises it) and KWrite, focused again, snaps to the left half, so the top
 # right of its output shows only the desktop. Kate gets the focus through Alt+Tab: a dock
 # click doesn't focus an open window here (B-018).
@@ -511,7 +531,7 @@ key Left
 notify-send -a kiri-test "Test toast" "A body"
 expect 1 "notify-send reaches the shell's notification server" notes history
 expect 1 "and shows a toast" notes toasts
-expect "$((OUT_W - EDGE - TOAST_W)) $((BAR_HEIGHT + OFFSET)) $((OUT_W - EDGE - 1))" "the toast sits at the top right of KWrite's output, under the bar" toast_box "$output"
+expect "$((OUT_W - EDGE - TOAST_W)) $((BAR_HEIGHT + OFFSET)) $((OUT_W - EDGE - 1))" "the toast sits at the top right of the main screen, under the bar" toast_box HEADLESS-1
 toasts_leave "the toast leaves after its time"
 expect 1 "and the notification stays in the history" notes history
 
@@ -598,7 +618,6 @@ DOCK_BUTTON="$(token dockButtonSize)"
 DOCK_GAP="$(token dockGap)"
 MENU_W="$(token menuWidth)"
 MENU_FILL="$(token popup)"
-pointer() { "$REPO_ROOT/scripts/lib/virtual-pointer" "$@"; }
 # Prints the middle of dock item $1's tile, top to bottom, as Dock.qml lays it out: the list
 # and the night light switch centred down the dock, which starts below the bar; a list too
 # tall for it scrolls and starts at its top. Prints "hidden" if the tile is scrolled away.
@@ -641,6 +660,19 @@ if python3 -I -c 'import pywayland' 2>/dev/null; then
 	expect shown "and once more" dock_menu "$output"
 	pointer "$output" $((OUT_W - 40)) $((OUT_H - 40)) left
 	expect hidden "a click outside closes it" dock_menu "$output"
+	# The pin entry is second from the end, above "Close window"; Up from no highlight
+	# starts at the end.
+	kwrite_menu
+	wtype -k Shift_L -s 300 -k Up -k Up -k Return
+	expect "org.kde.kate" "Unpin from dock in the menu unpins KWrite" dock_pinned
+	expect 1 "which stays in the dock while its window is open" dock_field org.kde.kwrite windows
+	# Running apps come after the pins, so its tile has moved down.
+	pointer "$output" $((DOCK_WIDTH / 2)) "$(dock_tile_y org.kde.kwrite)" right
+	wtype -k Shift_L -s 300 -k Up -k Up -k Return
+	expect "org.kde.kate org.kde.kwrite" "and Pin to dock pins it again, at the end" dock_pinned
+	# Back to the order the checks below expect.
+	ipc unpin org.kde.kate
+	ipc pin org.kde.kate
 	[[ "$(dock_field org.kde.kwrite focused)" == true ]] || ipc click org.kde.kwrite
 	expect true "KWrite has the focus again" dock_field org.kde.kwrite focused
 else
@@ -718,6 +750,11 @@ if command -v wpctl >/dev/null 2>&1 && wpctl get-volume @DEFAULT_AUDIO_SINK@ >/d
 	expect $((changes + 2)) "and so is putting it back" audio_field changes
 	expect true "the volume pill shows" osd_field shown
 	osd_output="$(osd_field screen | tr '[:lower:]' '[:upper:]')"
+	if [[ "$osd_output" == HEADLESS-1 ]]; then
+		pass "on the main screen"
+	else
+		fail "the pill shows on $osd_output, not the main screen"
+	fi
 	expect "$((OUT_H - OSD_BOTTOM - OSD_H)) $((OUT_H - OSD_BOTTOM - 1)) $((OUT_W - 1))" \
 		"centred $OSD_BOTTOM px above the bottom of $osd_output" osd_box "$osd_output"
 	expect false "and leaves by itself" osd_field shown
@@ -1222,6 +1259,7 @@ expect none "and closes the launcher" popup
 expect true "labwc confirms every output shows the lock" lock_field secure
 expect true "the state file remembers the lock" lock_field remembered
 expect "$WALLPAPER" "the lock covers the dock" lock_pixel
+expect only "the lock on the other screen is only the wallpaper" plain HEADLESS-2
 refusals() { grep -c 'kiri.lock: unlock refused' "$run_dir/qs.log" || true; }
 type_password wrong-password
 expect "wrong password" "a wrong password says so" lock_field problem
@@ -1233,8 +1271,13 @@ wtype -M ctrl -k z -m ctrl
 wtype -k Return
 sleep 1
 expect 1 "Ctrl+Z and Enter don't send it again" refusals
+# labwc gives the keyboard to one lock surface of its choosing, often the other screen's,
+# which has no field and passes the keys on (lock/KeyRelay.qml); a click there makes sure.
+if python3 -I -c 'import pywayland' 2>/dev/null; then
+	pointer HEADLESS-2 $((OUT_W / 2)) $((OUT_H / 2)) left
+fi
 type_password kiri-test-password
-expect false "the right password unlocks" lock_field locked
+expect false "the right password unlocks, typed with the other screen's surface in front" lock_field locked
 expect false "and the state file follows" lock_field remembered
 expect "" "with no problem left" lock_field problem
 
@@ -1258,38 +1301,56 @@ type_password kiri-test-password
 expect false "the password unlocks it" lock_field locked
 expect false "and the screens are bright" idle_field dimmed
 
-# Hot-plug.
-if command -v wlr-randr >/dev/null 2>&1; then
-	removed() { grep -c "$1 removed from HEADLESS-2" "$run_dir/qs.log" || true; }
-	created() { grep -c "$1 created on HEADLESS-2" "$run_dir/qs.log" || true; }
-	ipc clickClock HEADLESS-2
-	expect "calendar HEADLESS-2" "the calendar opens on HEADLESS-2" popup
-	wlr-randr --output HEADLESS-2 --off
-	expect none "switching HEADLESS-2 off closes the calendar on it" popup
-	expect 1 "switching HEADLESS-2 off removes its bar" removed "kiri.bar: bar"
-	expect 1 "and its dock" removed "kiri.dock: dock"
-	expect 1 "and its desktop" removed "kiri.desktop: desktop"
-	wlr-randr --output HEADLESS-2 --on
-	expect 2 "switching it on again recreates its bar" created "kiri.bar: bar"
-	expect 2 "and its dock" created "kiri.dock: dock"
-	expect 2 "and its desktop" created "kiri.desktop: desktop"
+# The Dusk switch. The session's kiri-appearance is scripts/lib/fake-appearance, which only
+# records what it's asked (in the runtime folder), so no app on the machine changes.
+appearance_calls() { tr '\n' ' ' <"$run_dir/runtime/appearance.log" 2>/dev/null | sed 's/ $//'; }
+bar_pixel() {
+	shot HEADLESS-1 bar
+	png pixel "$shots/bar.png" $((OUT_W / 4)) $((BAR_HEIGHT / 2))
+}
+expect Kiri "at start the apps are switched to the shell's theme, once" appearance_calls
+ipc setDusk true
+expect "$(token panel Dusk)" "Dusk recolours the bar at once" bar_pixel
+expect "Kiri Dusk" "and switches the apps" appearance_calls
+expect true "the state file keeps it" state_field dusk
+touch "$run_dir/runtime/appearance.fail"
+ipc setDusk false
+# The toast first: it's up for 5 s.
+expect 1 "a failed switch of the apps shows a toast" notes toasts
+expect "$PANEL" "switching back to Kiri recolours the bar" bar_pixel
+expect "Kiri Dusk Kiri" "and asks for the apps again" appearance_calls
+rm -f "$run_dir/runtime/appearance.fail"
+toasts_leave "the toast leaves"
+provoked+=("apps not fully switched to Kiri")
 
-	# Other output sizes and scales, with the windows minimised so the desktop shows.
-	# HEADLESS-2 is off, so nothing moves to it.
-	wlr-randr --output HEADLESS-2 --off
-	ipc showDesktop
-	expect true "show desktop clears the screen for the size checks" window_field org.kde.kwrite minimized
-	for mode in 1920x1080@1 2560x1440@1 3840x2160@1.45; do
-		size="${mode%@*}" scale="${mode#*@}"
-		wlr-randr --output HEADLESS-1 --custom-mode "$size" --scale "$scale"
-		# The logical size as wlroots works it out, truncated: 3840x2160 at 1.45 is 2648x1489
-		# (a 4K screenshot then comes out 2159 px tall).
-		read -r lw lh <<<"$(python3 -I -c 'import sys; w, h = map(int, sys.argv[1].split("x")); s = float(sys.argv[2]); print(int(w / s), int(h / s))' "$size" "$scale")"
-		expect ok "the desktop at $size, scale $scale, matches the layout" desktop_matches HEADLESS-1 "$lw" "$lh" "$scale"
-	done
-else
-	warn "SKIPPED: hot-plug and output size checks, wlr-randr is not installed"
-fi
+# Hot-plug.
+removed() { grep -c "$1 removed from HEADLESS-1" "$run_dir/qs.log" || true; }
+ipc clickClock HEADLESS-1
+expect "calendar HEADLESS-1" "the calendar opens on the main screen" popup
+wlr-randr --output HEADLESS-1 --off
+expect none "switching the main screen off closes the calendar on it" popup
+expect HEADLESS-2 "the other screen becomes the main one" main_screen
+expect shown "with the bar and dock" shell_state HEADLESS-2
+expect 1 "the main screen's desktop goes with it" removed "kiri.desktop: desktop"
+# labwc may place it anywhere when it comes back; it goes back to the left.
+wlr-randr --output HEADLESS-1 --on --pos 0,0 --output HEADLESS-2 --pos "$OUT_W,0"
+expect HEADLESS-1 "switched on again at the left, it's the main screen again" main_screen
+expect shown "with the bar and dock back" shell_state HEADLESS-1
+expect only "and the other screen plain again" plain HEADLESS-2
+
+# Other output sizes and scales, with the windows minimised so the desktop shows.
+# HEADLESS-2 is off, so nothing moves to it.
+wlr-randr --output HEADLESS-2 --off
+ipc showDesktop
+expect true "show desktop clears the screen for the size checks" window_field org.kde.kwrite minimized
+for mode in 1920x1080@1 2560x1440@1 3840x2160@1.45; do
+	size="${mode%@*}" scale="${mode#*@}"
+	wlr-randr --output HEADLESS-1 --custom-mode "$size" --scale "$scale"
+	# The logical size as wlroots works it out, truncated: 3840x2160 at 1.45 is 2648x1489
+	# (a 4K screenshot then comes out 2159 px tall).
+	read -r lw lh <<<"$(python3 -I -c 'import sys; w, h = map(int, sys.argv[1].split("x")); s = float(sys.argv[2]); print(int(w / s), int(h / s))' "$size" "$scale")"
+	expect ok "the desktop at $size, scale $scale, matches the layout" desktop_matches HEADLESS-1 "$lw" "$lh" "$scale"
+done
 
 # The state file: Do Not Disturb is written to it and read back after a reload, which starts
 # every service again. Last, because a reload recreates the bars the hot-plug checks count.

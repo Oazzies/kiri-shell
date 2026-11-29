@@ -45,6 +45,19 @@ Scope {
                     })));
         }
 
+        /// Returns the screens as JSON: { main, screens: [{ name, model, x, y }] }.
+        function screens(): string {
+            return JSON.stringify({
+                "main": Screens.main?.name ?? "",
+                "screens": Screens.list.map(s => ({
+                            "name": s.name,
+                            "model": s.model,
+                            "x": s.x,
+                            "y": s.y
+                        }))
+            });
+        }
+
         /// Pins the app with desktop entry ID `app`, as "Pin to dock" in its dock menu does.
         function pin(app: string): void {
             Apps.pin(app);

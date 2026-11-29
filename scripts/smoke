@@ -2,7 +2,7 @@
 # smoke: the start-up smoke test. It starts a headless labwc (no window) with virtual outputs
 # and runs the shell from src/. It then checks:
 # - the shell is alive;
-# - it created one bar and one dock per output;
+# - it created one bar and one dock, on the main screen, and one desktop per output;
 # - it owns the notification service name on the session's own bus;
 # - its log has no warnings or errors (apart from scripts/lib/known-warnings);
 # - it shuts down cleanly;
@@ -62,7 +62,7 @@ generate_labwc
 start_headless_session "$outputs" "$run_dir"
 
 if ! wait_for_shell_ready "$run_dir" "$outputs" 20; then
-	fail "shell did not report 'started' and $outputs bar(s) within 20 s"
+	fail "shell did not report 'started' and $outputs desktop(s) within 20 s"
 fi
 # Let start-up settle, so late warnings (bindings, async loads) are caught too.
 sleep 2
@@ -99,18 +99,20 @@ WAYLAND_DISPLAY="$(<"$run_dir/wayland-display")" wtype -P Super_L -M logo -k Lef
 sleep 1
 [[ "$(toggles)" -eq "$before" ]] || fail "Super+Left reached the launcher handler"
 
+# Only the main screen has a bar (services/Screens.qml).
 bars="$(grep -c 'kiri.bar: bar created on' "$run_dir/qs.log" 2>/dev/null || true)"
-if [[ "$bars" == "$outputs" ]]; then
-	info "$bars bar(s) for $outputs output(s)"
+if [[ "$bars" == 1 ]]; then
+	info "1 bar, on the main screen"
 else
-	fail "expected $outputs bar(s), log shows ${bars:-0}"
+	fail "expected 1 bar, log shows ${bars:-0}"
 fi
 
+# Only the main screen has a dock (services/Screens.qml).
 docks="$(grep -c 'kiri.dock: dock created on' "$run_dir/qs.log" 2>/dev/null || true)"
-if [[ "$docks" == "$outputs" ]]; then
-	info "$docks dock(s) for $outputs output(s)"
+if [[ "$docks" == 1 ]]; then
+	info "1 dock, on the main screen"
 else
-	fail "expected $outputs dock(s), log shows ${docks:-0}"
+	fail "expected 1 dock, log shows ${docks:-0}"
 fi
 
 desktops="$(grep -c 'kiri.desktop: desktop created on' "$run_dir/qs.log" 2>/dev/null || true)"

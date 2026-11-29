@@ -19,7 +19,7 @@ layers:
    private D-Bus bus, launches the shell with no user config and without the KDE platform
    theme (as `kiri-shell.service` starts it), and checks that:
    - the shell is alive;
-   - there's one bar, one dock and one desktop per output;
+   - there's one bar and one dock, on the main screen, and one desktop per output;
    - the shell owns `org.freedesktop.Notifications` on the session's bus (the bus reports
      the owning process);
    - `qs ipc call launcher toggle`, the Super key's command, reaches the shell;
@@ -34,21 +34,24 @@ layers:
 
    **UI test**: `scripts/test-ui` goes further than start-up. In a headless session with 2
    outputs, it drives the shell and checks what happens:
+   - the main screen: the leftmost is main (labwc puts HEADLESS-2 there), and when the two
+     swap places the bar and dock move to HEADLESS-1, which the rest of the test uses. The
+     other screen shows nothing but the wallpaper colour (every pixel checked), also while
+     a window is fullscreen and while locked;
    - the desktop draws the sun and the clock where the layout rule puts them (worked out
      again in the test from the tokens), and follows `desktop.sun.color` and
      `desktop.sun.visible` in the config file live;
-   - the dock's click flow on KWrite (the Notes slot): start, minimise, bring back;
+   - the dock's click flow on KWrite, pinned first: start, minimise, bring back;
    - the window keybinds: Super+arrows through halves and quarters, maximise, un-maximise
      back to the quarter, minimise, and the dock bringing a minimised window back;
-   - a fullscreen window covers the bar and dock on its output and not on the other, and
-     both come back afterwards. The desktop on that output pauses its clock's roll and the
-     other doesn't, seen in the desktop's own debug log lines (the test turns on
-     `kiri.desktop.debug`), and it resumes afterwards;
+   - a fullscreen window covers the bar and dock, and both come back afterwards. The
+     desktop under it pauses its clock's roll, seen in the desktop's own debug log lines
+     (the test turns on `kiri.desktop.debug`), and it resumes afterwards;
    - show desktop minimises KWrite and Kate and brings back the same windows, with Kate
      focused again;
    - Alt+Tab switches windows;
    - notifications: `notify-send`, on the session's private bus, reaches the shell's server
-     and shows a toast on the focused window's output, its border where the design puts it
+     and shows a toast on the main screen, its border where the design puts it
      (16 px from the right, 12 px under the bar). The toast leaves after its time and the
      notification stays in the history. At most 3 toasts show at once. A replaced
      notification (`notify-send -r`) toasts again without a second history entry. A card's
@@ -57,24 +60,31 @@ layers:
      notification with no toast, and it shows when fullscreen ends, unless Do Not Disturb
      is on;
    - the calendar: with the history empty, its card's border sits centred under the clock,
-     14 px under the bar. The clock hook opens it on KWrite's output. Ctrl+Q sent while it's open
+     14 px under the bar. The clock hook opens it on the main screen. Ctrl+Q sent while it's open
      doesn't reach KWrite, which proves the popup holds the keyboard. Escape closes it, and
      Ctrl+Q then quits KWrite, which proves the keyboard went back. Super+Escape (labwc's
      keybind), a second clock click and a window going fullscreen each close it;
-   - hot-plug: `wlr-randr` switching an output off removes its bar, dock and desktop and
-     closes the calendar open on it, and switching it on recreates them;
+   - hot-plug: `wlr-randr` switching the main output off closes the calendar open on it and
+     moves the bar and dock to the other output, which becomes main; switched on again at
+     the left, it takes them back and the other output is plain again;
    - the desktop's layout at 1920×1080, 2560×1440 and 3840×2160 at scale 1.45: the sun's
      edges within 1 px of the design's numbers scaled (measured halfway between the sun and
      wallpaper colours, since a fractional scale softens edges), and the clock centred on
      the sun inside its line-height block. The centre allows 5 % of the font size, because
      the ink is off the advance centre by up to 0.04 em, depending on the digits;
-   - the last two are skipped, with a note, if `wlr-randr` isn't installed;
    - the lock screen and idle (Phase 6), with a made-up password through a PAM file in the
      run's own folder: `pam_exec` runs `scripts/lib/fake-password`, anything else falls
      through to `pam_deny`, which fails the way a wrong password does with the real `login`
      service. Super+L over an open popup, the lock covering the dock, a wrong then a right
-     password, the state file; then idle with 1 s and 3 s timeouts: dim, a key brightens, a
-     fullscreen window holds idle off, then the lock;
+     password, the state file; the other output's lock shows only the wallpaper, and the
+     password, typed after a click on that output, still unlocks (its surface passes the
+     keys on, `lock/KeyRelay.qml`); then idle with 1 s and 3 s timeouts: dim, a key
+     brightens, a fullscreen window holds idle off, then the lock;
+   - Dusk: the switch recolours the bar at once, back too, and asks `kiri-appearance` to
+     switch the apps (here `scripts/lib/fake-appearance`, which only records it); a failed
+     switch shows a toast; the state file keeps the choice;
+   - pins: the dock starts empty, pinning and unpinning through the test hooks, the state
+     file, and the pins coming back after a reload;
    - the log stays free of warnings.
 
    **Relock test**: `scripts/test-relock` checks the crash safety `recovery.md` relies on.
@@ -108,9 +118,10 @@ layers:
    - a config file that isn't JSON, one with wrong types (one line per bad key), a folder in
      its place, an empty one (no settings, no warning), then a good one, all while running;
    - a state file that isn't JSON, read again by a reload;
-   - an output unplugged with quick settings open on it, then every output: nothing is drawn
-     on Qt's placeholder screen, Super has nowhere to open the launcher, and plugging the
-     outputs back recreates the bar, dock and desktop;
+   - the main output unplugged with quick settings open on it, then every output: nothing
+     is drawn on Qt's placeholder screen, Super has nowhere to open the launcher, and
+     plugging the outputs back gives the main screen its bar and dock, and each output its
+     desktop;
    - an output unplugged and plugged in again while locked: the lock stays, the new output
      shows it, and the test password unlocks. With Qt's threaded render loop the unplug
      sometimes ends the shell (backlog B-039); the test then reports a known failure, which

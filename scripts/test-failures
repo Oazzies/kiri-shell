@@ -233,14 +233,16 @@ expect 1 "and the reloaded shell starts" since_mark "kiri.shell: started"
 expect yes "and keeps running" alive
 expect false "with the state's defaults" hook_field lock remembered
 
-# Outputs unplugged: one with a popup on it, then every output.
+# Outputs unplugged: the main one (HEADLESS-2, at the left) with a popup on it, then every
+# output. Only the main screen has a bar and dock, so they move to HEADLESS-1 first.
 mark
 ipc clickQuickSettings HEADLESS-2
 expect "quicksettings HEADLESS-2" "quick settings opens on HEADLESS-2" popup
 wlr-randr --output HEADLESS-2 --off
 expect none "unplugging HEADLESS-2 closes it" popup
+expect 1 "and moves the bar to HEADLESS-1" since_mark "kiri.bar: bar created on HEADLESS-1"
 wlr-randr --output HEADLESS-1 --off
-expect 1 "unplugging every output removes every bar" since_mark "kiri.bar: bar removed from HEADLESS-1"
+expect 1 "unplugging every output removes the bar" since_mark "kiri.bar: bar removed from HEADLESS-1"
 sleep 1
 expect 0 "with no output, nothing is drawn on Qt's placeholder screen" sh -c "tail -n +$((mark_line + 1)) '$run_dir/qs.log' | grep -cE 'created on \$' || true"
 QS_CONFIG_PATH="$REPO_ROOT/src" qs ipc call launcher toggle >/dev/null
@@ -249,9 +251,12 @@ expect yes "and the shell keeps running" alive
 mark
 wlr-randr --output HEADLESS-1 --on
 wlr-randr --output HEADLESS-2 --on
-expect 2 "plugging both back recreates both bars" since_mark "kiri.bar: bar created on HEADLESS-"
-expect 2 "and both docks" since_mark "kiri.dock: dock created on HEADLESS-"
-expect 2 "and both desktops" since_mark "kiri.desktop: desktop created on HEADLESS-"
+# Prints how many $1s (bar or dock) were made since the mark and are still there. Which
+# output ends up main depends on where labwc puts them back, and the bar can move once.
+made_since_mark() { echo $(($(since_mark "kiri.$1: $1 created on HEADLESS-") - $(since_mark "kiri.$1: $1 removed from HEADLESS-"))); }
+expect 2 "plugging both back recreates both desktops" since_mark "kiri.desktop: desktop created on HEADLESS-"
+expect 1 "and one bar, on the main screen" made_since_mark bar
+expect 1 "and one dock" made_since_mark dock
 
 # An output unplugged and plugged in again while locked: the lock stays, and the new output
 # shows it. The pixel is in the dock's column, which the lock covers with the wallpaper

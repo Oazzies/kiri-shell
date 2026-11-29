@@ -7,6 +7,8 @@
                                      default to the image's far corner, or "none"; with
                                      TOLERANCE, of the pixels whose every channel is within
                                      TOLERANCE of it (to find a soft, resampled edge)
+  png.py only IMAGE #RRGGBB          prints "only" if every pixel is that colour, else
+                                     "other X Y" with the first pixel that isn't
 
 IMAGE is a PNG or a binary PPM. grim writes 8-bit RGB or RGBA PNGs without interlacing, which
 is all this decodes. Decoding a PNG here takes seconds for a full HD screenshot, so large
@@ -127,6 +129,19 @@ def main(argv):
                 xs += [first // bpp, last // bpp]
                 ys.append(y)
         print(f"{min(xs)} {min(ys)} {max(xs)} {max(ys)}" if xs else "none")
+    elif len(argv) == 4 and argv[1] == "only":
+        width, _, bpp, rows = load(argv[2])
+        colour = bytes.fromhex(argv[3].lstrip("#"))
+        plain = colour * width if bpp == 3 else (colour + b"\xff") * width
+        for y, row in enumerate(rows):
+            data = bytes(row)
+            if data == plain:
+                continue
+            for x in range(width):
+                if data[x * bpp:x * bpp + 3] != colour:
+                    print(f"other {x} {y}")
+                    return
+        print("only")
     else:
         sys.exit(__doc__)
 
