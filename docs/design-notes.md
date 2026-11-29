@@ -430,3 +430,10 @@ The owner asked for all five after Phase 8, and chose the answers marked "the ow
 | What stays on every screen | The wallpaper, the dim before idle lock, the click-catcher that closes a popup, and the share picker's cards (they exist to pick a screen) | |
 | Display layout | labwc has no layout setting and KDE's display page needs KWin. kanshi applies a saved layout at login and on hotplug, in the Kiri session only (`kiri-displays.service`); wdisplays arranges; "Save display layout" in the launcher (`kiri-displays save`) keeps one layout per set of monitors, matched by make, model and serial, and writes kanshi's config from them. It never replaces a kanshi config Kiri didn't write. Adaptive sync is left to labwc | The owner's displays couldn't be arranged; kanshi and wdisplays are labwc's own suggestions (`labwc-config(5)`) |
 | The login screen | SDDM's greeter, before login, isn't Kiri's and still draws on every screen | A system theme, out of scope (B-043) |
+
+## Phase 10: app logos in Kiri's style (2026-12-08)
+
+| What | Choice | Why |
+|---|---|---|
+| The design's brand rule | Replaced in `design/Icons.dc.html`: brands keep their logo, drawn in Kiri's style, instead of "never copy a logo, use a metaphor" | The owner: "Steam should look like Steam". A design choice, not a legal one (ADR 0010) |
+
