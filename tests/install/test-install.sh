@@ -353,6 +353,25 @@ if command -v plasma-apply-colorscheme >/dev/null && command -v ghostty >/dev/nu
 	isolated "$set_home" "$appearance" Dusk >"$tmp/out.log" 2>&1 || fail "the second Dusk switch exited non-zero"
 	[[ "$(conf .config/gtk-4.0/settings.ini Settings gtk-icon-theme-name)" == Papirus ]] ||
 		fail "Dusk changed an icon theme the user picked"
+	# An install over Phase 7 or 8, whose Ghostty theme was Kiri alone, moves it to today's
+	# and keeps the theme from before the first install.
+	sed -i 's/^theme = .*$/theme = Kiri/' "$set_home/.config/ghostty/config"
+	run_in "$set_home" install --allow-dirty || fail "install over the old Ghostty theme exited non-zero: $(tail -n1 "$tmp/out.log")"
+	[[ "$(cat "$set_home/.config/ghostty/config")" == $'theme = light:Kiri,dark:KiriDusk\nfont-size = 12' ]] ||
+		fail "install didn't move the old Ghostty theme to today's: $(cat "$set_home/.config/ghostty/config")"
+	grep -qx $'setting\tghostty.theme\t=Catppuccin Mocha' "$set_home/.local/state/kiri-shell/install-manifest" ||
+		fail "install over the old Ghostty theme lost the user's own"
+	# A dark colour scheme picked in Plasma: its GTK sync sets the GTK theme and the dark
+	# preference, and switching to Kiri leaves both. Only with adw-gtk3, without which Kiri
+	# sets no GTK theme.
+	if [[ "$gtk_theme" == Kiri ]]; then
+		isolated "$set_home" "$appearance" Kiri >"$tmp/out.log" 2>&1 || fail "kiri-appearance Kiri exited non-zero"
+		isolated "$set_home" kwriteconfig6 --file "$set_home/.config/gtk-3.0/settings.ini" --group Settings --key gtk-theme-name Breeze
+		isolated "$set_home" kwriteconfig6 --file "$set_home/.config/gtk-3.0/settings.ini" --group Settings --key gtk-application-prefer-dark-theme true
+		isolated "$set_home" "$appearance" Kiri >"$tmp/out.log" 2>&1 || fail "kiri-appearance Kiri exited non-zero"
+		[[ "$(conf .config/gtk-3.0/settings.ini Settings gtk-application-prefer-dark-theme)" == true ]] ||
+			fail "switching to Kiri undid a dark preference that went with the user's own GTK theme"
+	fi
 
 	# The user picks another terminal theme after the install: uninstall leaves it.
 	sed -i 's/^theme = .*$/theme = Nord/' "$set_home/.config/ghostty/config"

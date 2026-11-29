@@ -261,7 +261,10 @@ for key in "${SETTING_KEYS[@]}"; do
 		settings_before["$key"]="$now"
 	fi
 	assert_setting "$key" "${settings_before[$key]}"
-	$kiris || settings_apply["$key"]="$target"
+	# An earlier Kiri's value (setting_is_old_kiris) is Kiri's, but moves to today's.
+	if ! $kiris || setting_is_old_kiris "$key" "$now"; then
+		settings_apply["$key"]="$target"
+	fi
 done
 
 # 2. Record what's about to happen, together with what earlier installs left, so uninstall

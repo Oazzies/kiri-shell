@@ -70,13 +70,52 @@ setting_target() {
 	esac
 }
 
-# Returns 0 if state $2 of setting $1 is what Kiri sets in one of its colour themes.
+# Prints the setting whose value shows whether setting $1 is still Kiri's, for a setting
+# whose own values aren't Kiri's alone: a light or dark preference, or an accent, which the
+# user can choose too. Prints nothing for the others. It's the same toolkit's theme, whose
+# names are Kiri's own and which Plasma's GTK sync changes along with the dark preference
+# when the user picks a colour scheme there; without adw-gtk3 Kiri doesn't set the theme, so
+# then it's the icon theme.
+setting_partner() {
+	local toolkit
+	case "$1" in
+	gtk3.preferDark | gtk4.preferDark)
+		toolkit="${1%%.*}"
+		if setting_ready "$toolkit.theme"; then
+			printf '%s.theme\n' "$toolkit"
+		else
+			printf '%s.iconTheme\n' "$toolkit"
+		fi
+		;;
+	gnome.colorScheme | gnome.accentColor)
+		if setting_ready gnome.gtkTheme; then
+			printf 'gnome.gtkTheme\n'
+		else
+			printf 'gnome.iconTheme\n'
+		fi
+		;;
+	esac
+}
+
+# Returns 0 if state $2 of setting $1 is one an earlier Kiri set and this one doesn't any
+# more: until Phase 9 Ghostty's theme was Kiri alone, before Dusk.
+setting_is_old_kiris() {
+	[[ "$1" == ghostty.theme && "$2" == "=$THEME_NAME" ]]
+}
+
+# Returns 0 if state $2 of setting $1 is what Kiri sets in one of its colour themes, or set
+# in an earlier version. A dark preference or an accent counts only while its partner
+# setting (setting_partner) is Kiri's too, so one the user chose stays theirs.
 setting_is_kiris() {
-	local colours
+	local colours partner matched=false
+	setting_is_old_kiris "$1" "$2" && return 0
 	for colours in "${COLOUR_THEMES[@]}"; do
-		[[ "$2" == "$(setting_target "$1" "$colours")" ]] && return 0
+		[[ "$2" == "$(setting_target "$1" "$colours")" ]] && matched=true && break
 	done
-	return 1
+	$matched || return 1
+	partner="$(setting_partner "$1")"
+	[[ -z "$partner" ]] && return 0
+	setting_ready "$partner" && setting_is_kiris "$partner" "$(setting_read "$partner")"
 }
 
 # Returns 0 if $1 is a setting Kiri manages.
