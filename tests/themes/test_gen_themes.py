@@ -39,6 +39,8 @@ class ParseTokens(unittest.TestCase):
             "    readonly property real amount: 0.5\n"
             '    readonly property string font: "Noto Sans"\n'
             '    readonly property list<color> pair: ["#000000", "#FFFFFF"]\n'
+            "    readonly property list<real> box: [7, 9, 26.5, -2]\n"
+            "    readonly property list<real> bad: [root.size]\n"
             "    readonly property color line: root.ink\n"
             "    readonly property color clear: Qt.rgba(root.ink.r, 0, 0, 0)\n"
         )
@@ -47,6 +49,8 @@ class ParseTokens(unittest.TestCase):
         self.assertEqual(tokens["amount"], 0.5)
         self.assertEqual(tokens["font"], "Noto Sans")
         self.assertEqual(tokens["pair"], ["#000000", "#ffffff"])
+        self.assertEqual(tokens["box"], [7.0, 9.0, 26.5, -2.0])
+        self.assertNotIn("bad", tokens)
         self.assertEqual(tokens["line"], "#3b3934")
         self.assertNotIn("clear", tokens)
 

@@ -121,6 +121,41 @@ Singleton {
     readonly property real iconSkinLow: 0.2
     /// Lightness at and above which a pixel takes the light end (0 to 1).
     readonly property real iconSkinHigh: 0.8
+    // App logos in Kiri's style (ADR 0010): the logo cut out of an ink shape, made once by
+    // scripts/kiri-icons. Containers and glyph boxes are design/Icons.dc.html's, on its 40 px
+    // grid; an app whose logo can't be converted shows its initials in the container for its
+    // kind (rule 1).
+
+    /// Size in px of the converted icon files, enough for the largest app icon (the dock's)
+    /// at a scale of 2.4.
+    readonly property int appIconFileSize: 96
+    /// The design's icon grid, in units (viewBox 0 0 40 40).
+    readonly property int appIconGrid: 40
+    /// Container for services, media, network and games: circle Ø36.
+    readonly property string appIconCircle: "M2 20a18 18 0 1 0 36 0a18 18 0 1 0 -36 0z"
+    /// Where the circle's glyph goes: x, y, width, height (inside r13).
+    readonly property list<real> appIconCircleGlyph: [7, 7, 26, 26]
+    /// Container for apps that are a window (terminal, editor, monitor): screen 36×32 r5.
+    readonly property string appIconScreen: "M7 4h26a5 5 0 0 1 5 5v22a5 5 0 0 1 -5 5h-26a5 5 0 0 1 -5 -5v-22a5 5 0 0 1 5 -5z"
+    /// Where the screen's glyph goes.
+    readonly property list<real> appIconScreenGlyph: [7, 9, 26, 22]
+    /// Container for documents: page 26×34 with a folded corner.
+    readonly property string appIconPage: "M7 3h18l8 8v23a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z"
+    /// The page's folded corner, cut out of it.
+    readonly property string appIconPageFold: "M25 3v8h8z"
+    /// Where the page's glyph goes.
+    readonly property list<real> appIconPageGlyph: [12, 14, 16, 18]
+    /// Container for utilities: tool 36×36 r6.
+    readonly property string appIconTool: "M8 2h24a6 6 0 0 1 6 6v24a6 6 0 0 1 -6 6h-24a6 6 0 0 1 -6 -6v-24a6 6 0 0 1 6 -6z"
+    /// Where the tool's glyph goes.
+    readonly property list<real> appIconToolGlyph: [7, 7, 26, 26]
+    /// Height of one initial as a share of its glyph box (not in the design; chosen in
+    /// Phase 10).
+    readonly property real appIconLetterOne: 0.75
+    /// Height of two initials as a share of their glyph box (not in the design).
+    readonly property real appIconLetterTwo: 0.6
+    /// Weight of the initials, in Noto Sans (not in the design: bold to survive the cut).
+    readonly property int appIconLetterWeight: 700
     /// Sun colour choices offered by the design (Main.dc.html wallpaper props).
     readonly property list<color> sunColorOptions: ["#E2473D", "#C9783E", "#3B3934", "#7B8A6E"]
 
