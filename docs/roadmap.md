@@ -229,6 +229,21 @@ supporting service started by a systemd user session.
   every other monitor shows only the wallpaper.
 - The monitors can be arranged under labwc, and the layout persists across logins.
 
+## Phase 10: App logos in Kiri's style
+
+**Goal:** every app the shell shows keeps its own logo, drawn the way the design draws
+icons: one ink shape with the logo cut out (ADR 0010).
+
+**Acceptance criteria**
+
+- Dock, launcher, notifications and tray show each app's logo converted to Kiri's style, in
+  Kiri and in Dusk, with no shader (the duotone skin of ADR 0009 is gone).
+- An icon that can't be converted (cover art, an unreadable file) shows the app's initials
+  cut out of the design's container for its category.
+- A config setting picks another source for an app's icon, or the initials.
+- Conversion happens once per icon and is cached; nothing runs while idle.
+- The owner has seen every installed app's result before the defaults are settled.
+
 ## Later, optional
 
 - A greetd greeter as the login screen. The owner decides whether to do it.
