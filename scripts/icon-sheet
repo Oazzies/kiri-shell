@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """icon-sheet: shows how kiri-icons draws every installed app, for judging the conversion.
 
-  scripts/icon-sheet [OUT.png]     (default .dev/icon-sheet.png)
+  scripts/icon-sheet [--only NAME,...] [--cell PX] [OUT.png]   (default .dev/icon-sheet.png)
+
+--only draws just the apps whose name contains one of the NAMEs (any case); --cell sets the
+size of each tile (default 64).
 
 For each app the launcher lists (desktop entries in the XDG data folders, the ones shown in
 menus), it draws the app's own icon, Kiri's version on the Kiri panel and on the Dusk panel,
@@ -37,7 +40,7 @@ def load(name, path):
 ki = load("kiri_icons", REPO_ROOT / "scripts/kiri-icons")
 gen = load("gen_themes", REPO_ROOT / "scripts/gen-themes")
 
-CELL = 64      # px per icon on the sheet
+CELL = 64      # px per icon on the sheet; --cell changes it
 GAP = 8
 PER_ROW = 5
 
@@ -136,7 +139,19 @@ def original_uri(path, tmp):
 
 
 def main(argv):
-    out = Path(argv[0]).resolve() if argv else REPO_ROOT / ".dev/icon-sheet.png"
+    global CELL
+    only = []
+    args = list(argv)
+    while args and args[0].startswith("--"):
+        flag = args.pop(0)
+        if flag == "--only" and args:
+            only = [w.lower() for w in args.pop(0).split(",") if w]
+        elif flag == "--cell" and args and args[0].isdigit():
+            CELL = int(args.pop(0))
+        else:
+            print(__doc__.strip(), file=sys.stderr)
+            return 2
+    out = Path(args[0]).resolve() if args else REPO_ROOT / ".dev/icon-sheet.png"
     if shutil.which("rsvg-convert") is None:
         print("icon-sheet: error: rsvg-convert is not installed", file=sys.stderr)
         return 1
@@ -147,7 +162,7 @@ def main(argv):
     cache.mkdir(parents=True)
     out.parent.mkdir(parents=True, exist_ok=True)
     index = ki.IconIndex(ki.icon_roots(os.environ))
-    apps = desktop_entries(os.environ)
+    apps = [a for a in desktop_entries(os.environ) if not only or any(w in a[1].lower() for w in only)]
     cell_w = 3 * CELL + 2 * GAP
     row_h = CELL + 40
     width = PER_ROW * (cell_w + 3 * GAP) + GAP
@@ -172,7 +187,8 @@ def main(argv):
             for k, theme in enumerate(("Kiri", "Dusk")):
                 x = x0 + (k + 1) * (CELL + GAP)
                 parts.append(f'<rect x="{x}" y="{y0}" width="{CELL}" height="{CELL}" fill="{panels[theme]}"/>')
-                parts.append(f'<image x="{x + 8}" y="{y0 + 8}" width="{CELL - 16}" height="{CELL - 16}" '
+                pad = CELL // 8
+                parts.append(f'<image x="{x + pad}" y="{y0 + pad}" width="{CELL - 2 * pad}" height="{CELL - 2 * pad}" '
                              f'xlink:href="{data_uri(result["files"][theme])}"/>')
             parts.append(f'<text x="{x0}" y="{y0 + CELL + 14}" font-family="Noto Sans" font-size="11" '
                          f'fill="{panels["text"]}">{html.escape(name[:34])}</text>')
