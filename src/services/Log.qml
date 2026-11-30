@@ -94,6 +94,12 @@ Singleton {
         defaultLogLevel: LoggingCategory.Info
     }
 
+    /// App icons in Kiri's style (kiri-icons).
+    readonly property LoggingCategory icons: LoggingCategory {
+        name: "kiri.services.icons"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
     /// The night light (wlsunset).
     readonly property LoggingCategory nightLight: LoggingCategory {
         name: "kiri.services.nightlight"

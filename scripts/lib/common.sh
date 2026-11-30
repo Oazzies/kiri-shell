@@ -79,9 +79,13 @@ require_nested_host() {
 # - KIRI_RUNTIME_DIR: where the screen-share picker's pipes go (services/ShareModel.js), so a
 #   development shell never answers, or clears away, a request in the real session's
 #   $XDG_RUNTIME_DIR/kiri-shell. Headless runs set their own, inside their run directory.
+# - KIRI_ICONS and KIRI_ICON_CACHE: the repo's icon converter, and a cache of converted icons
+#   under .dev/ that every development and test run shares (services/AppIcons.qml), so
+#   runs never read or fill ~/.cache/kiri-shell, and convert each app's icon once.
 # The backend is set separately by each caller (wayland for scripts/dev, headless for runs);
 # never the DRM backend.
-readonly NESTED_ENV=(LABWC_UPDATE_ACTIVATION_ENV=0 QT_NO_XDG_DESKTOP_PORTAL=1 KIRI_DEV=1 KIRI_RUNTIME_DIR="$DEV_DIR/runtime")
+readonly NESTED_ENV=(LABWC_UPDATE_ACTIVATION_ENV=0 QT_NO_XDG_DESKTOP_PORTAL=1 KIRI_DEV=1 KIRI_RUNTIME_DIR="$DEV_DIR/runtime"
+	KIRI_ICONS="$REPO_ROOT/scripts/kiri-icons" KIRI_ICON_CACHE="$DEV_DIR/icon-cache")
 # Variables removed for any nested labwc: the installed session's markers and commands
 # (scripts/install). A terminal in the installed session has them, and a nested session
 # started from it would otherwise inherit them and pass for the real one, or, through
