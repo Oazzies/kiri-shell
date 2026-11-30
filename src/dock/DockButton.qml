@@ -5,8 +5,8 @@ import qs.theme
 
 // DockButton: how one dock item looks (`.app` in design/Main.dc.html): a 48 px tile that
 // tints on hover, an icon that dips to 92 % while pressed, and the indicator bar left of it,
-// short for a running app and tall for the focused one. It shows the app's own icon in
-// Kiri's skin (AppIcon), or one of Kiri's icons for the dock's own buttons. It only draws and
+// short for a running app and tall for the focused one. It shows the app's logo in Kiri's
+// style (AppIcon), or one of Kiri's icons for the dock's own buttons. It only draws and
 // reports clicks; DockItem decides what they do.
 Item {
     id: root
@@ -23,6 +23,12 @@ Item {
     property string icon
     /// The app's icon name or path from its desktop entry, used when `icon` is empty.
     property string themeIcon
+    /// The app's desktop ID, so config icons.apps can fix its icon.
+    property string appId
+    /// The app's name, for the initials that stand in for an icon that can't be converted.
+    property string appName
+    /// The app's desktop entry categories, which pick the shape for its initials.
+    property list<string> appCategories
     /// The name shown in the tooltip and to screen readers.
     property string label
     /// Which indicator to draw (DockButton.Idle, Running or Focused).
@@ -89,6 +95,9 @@ Item {
                 anchors.fill: parent
                 visible: root.icon === ""
                 source: root.icon === "" ? root.themeIcon : ""
+                appId: root.icon === "" ? root.appId : ""
+                name: root.icon === "" ? root.appName : ""
+                categories: root.appCategories
                 available: root.available
             }
         }

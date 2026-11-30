@@ -83,6 +83,10 @@ DockButton {
     }
 
     themeIcon: root.entry?.icon ?? ""
+    appId: root.entry?.id ?? ""
+    // A window without a desktop entry gets the initials of its app ID, never of its title.
+    appName: root.entry?.name ?? (root.info?.app ?? "")
+    appCategories: root.entry?.categories ?? []
     label: root.entry?.name ?? root.windows[0]?.title ?? root.modelData
     indicator: root.focusedIndex >= 0 ? DockButton.Focused : root.windows.length > 0 ? DockButton.Running : DockButton.Idle
     onClicked: Apps.clickDockItem(root.modelData)
