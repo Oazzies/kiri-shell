@@ -63,6 +63,10 @@ const SCHEMA = {
     "screens.main": {
         "type": "screenName",
         "fallback": ""
+    },
+    "icons.apps": {
+        "type": "iconOverrides",
+        "fallback": {}
     }
 };
 
@@ -101,6 +105,9 @@ const CLIPBOARD_ITEMS_MIN = 10;
 const CLIPBOARD_ITEMS_MAX = 750;
 // Idle timeouts, in whole seconds; 0 turns that step off. At most a day.
 const IDLE_SECONDS_MAX = 86400;
+// An icon override: "letters", an icon theme name, or an absolute path to an SVG or PNG.
+const ICON_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._+-]*$/;
+const ICON_FILE_PATTERN = /^\/.+\.(?:svg|png)$/i;
 // Some editors save UTF-8 with a byte order mark, which JSON.parse rejects.
 const BYTE_ORDER_MARK = "\uFEFF";
 
@@ -152,6 +159,11 @@ function fromObject(raw) {
         const found = getPath(migrated, key);
         if (!found.present)
             continue;
+        if (SCHEMA[key].type === "iconOverrides") {
+            // Checked entry by entry, so one typo doesn't drop the others.
+            setPath(config, key, iconOverrides(key, found.value, warnings));
+            continue;
+        }
         const reason = check(SCHEMA[key].type, found.value);
         if (reason === "")
             setPath(config, key, copyValue(found.value));
@@ -238,9 +250,43 @@ function check(type, value) {
     }
 }
 
-/** Returns a copy of a list value, so callers can't change the shared fallback or the input. */
+/**
+ * Returns the valid entries of an icons.apps map, keyed by desktop ID without ".desktop",
+ * and appends a warning for each invalid one (or for a value that isn't a map).
+ */
+function iconOverrides(key, value, warnings) {
+    const out = {};
+    if (!isPlainObject(value)) {
+        warnings.push(warning(key, "expected a map of app IDs to \"letters\", an icon name or an SVG or PNG file, got " + describe(value) + ", using none"));
+        return out;
+    }
+    for (const app of Object.keys(value)) {
+        const id = app.endsWith(".desktop") ? app.slice(0, -".desktop".length) : app;
+        const icon = value[app];
+        let reason = "";
+        if (id === "")
+            reason = "needs an app ID";
+        else if (typeof icon !== "string" || !(icon === "letters" || ICON_NAME_PATTERN.test(icon) || ICON_FILE_PATTERN.test(icon)))
+            reason = "expected \"letters\", an icon name or the absolute path of an SVG or PNG file, got " + describe(icon);
+        if (reason !== "") {
+            warnings.push(warning(key + "[" + describe(app) + "]", reason + "; ignored"));
+            continue;
+        }
+        Object.defineProperty(out, id, {
+            "value": icon,
+            "writable": true,
+            "enumerable": true,
+            "configurable": true
+        });
+    }
+    return out;
+}
+
+/** Returns a copy of a list or map value, so callers can't change the shared fallback or the input. */
 function copyValue(value) {
-    return Array.isArray(value) ? value.slice() : value;
+    if (Array.isArray(value))
+        return value.slice();
+    return isPlainObject(value) ? copyOwn(value) : value;
 }
 
 /**

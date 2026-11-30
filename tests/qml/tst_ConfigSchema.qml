@@ -311,6 +311,36 @@ TestCase {
         compare(r.config.screens.main, "");
     }
 
+    function test_iconOverrides() {
+        compare(Schema.defaults().icons.apps, {});
+        let r = Schema.parse(JSON.stringify({
+            "version": 2,
+            "icons": {
+                "apps": {
+                    "firefox.desktop": "letters",
+                    "org.kde.dolphin": "system-file-manager",
+                    "steam": "/home/me/icons/steam.svg",
+                    "btop": "icons/x.png",
+                    "kate": 3,
+                    "": "letters",
+                    "vim": "../x"
+                }
+            }
+        }));
+        compare(r.config.icons.apps, {
+            "firefox": "letters",
+            "org.kde.dolphin": "system-file-manager",
+            "steam": "/home/me/icons/steam.svg"
+        });
+        compare(keysOf(r.warnings), ["icons.apps[\"btop\"]", "icons.apps[\"kate\"]", "icons.apps[\"\"]", "icons.apps[\"vim\"]"]);
+        r = Schema.parse("{\"version\":2,\"icons\":{\"apps\":[]}}");
+        compare(keysOf(r.warnings), ["icons.apps"]);
+        compare(r.config.icons.apps, {});
+        r = Schema.parse("{\"version\":2,\"icons\":{\"apps\":{\"__proto__\":\"letters\"}}}");
+        compare(r.config.icons.apps["__proto__"], "letters");
+        compare(Schema.defaults().icons.apps, {}, "the default map isn't shared");
+    }
+
     function test_nightLightDefaults() {
         const config = Schema.defaults();
         compare(config.nightLight, {

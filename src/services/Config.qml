@@ -41,6 +41,9 @@ Singleton {
     /// The screen that shows the bar, dock and the rest: a connector name or a monitor model,
     /// or "" for the leftmost screen (services/ScreenModel.js).
     readonly property string screensMain: root.current.screens.main
+    /// Icon fixes by desktop ID (without ".desktop"): "letters", an icon name or an
+    /// absolute SVG or PNG path (docs/config.md). A var: a map whose keys are app IDs.
+    readonly property var iconOverrides: root.current.icons.apps
     /// The validated config object (see docs/config.md). It's a var because it's a plain JS object from the schema.
     property var current: Schema.defaults()
 

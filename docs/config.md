@@ -51,6 +51,9 @@ User settings live in `$XDG_CONFIG_HOME/kiri-shell/config.json`, which by defaul
   },
   "screens": {
     "main": ""
+  },
+  "icons": {
+    "apps": {}
   }
 }
 ```
@@ -71,6 +74,34 @@ User settings live in `$XDG_CONFIG_HOME/kiri-shell/config.json`, which by defaul
 | `updates.interval` | whole number of hours, 1–24 | `2` | How often the shell checks for updates with `checkupdates`, after a first check shortly after start. |
 | `motion.reduced` | `true` / `false` | `false` | Reduced motion: every animation becomes a short fade (120 ms). Popups and notifications fade in place instead of sliding, the toggle knob jumps, and the clock's digits cross-fade instead of rolling. Hover and press colours still fade. Applies live. |
 | `screens.main` | string | `""` | The main screen: the only one with the bar, dock, clock and sun, the popups, launcher, OSD and toasts, and the lock screen's password. The other screens show only the wallpaper. A connector name such as `"DP-3"` or a monitor model such as `"DELL U2720Q"` (`wlr-randr` lists both), matched exactly. `""` means the leftmost screen. When the named screen isn't connected, the leftmost one takes over until it's back. Applies live. |
+| `icons.apps` | map of app ID to text | `{}` | Fixes for app icons the shell converts badly (see below). Applies live. |
+
+### App icons
+
+The dock, launcher, notifications and tray show each app's own logo, drawn in Kiri's style:
+one ink shape with the logo cut out ([ADR 0010](adr/0010-app-logos.md)). An icon that can't
+be converted shows the app's initials in a shape for its kind. When an app's result looks
+wrong, `icons.apps` gives it another source, keyed by its desktop ID (the desktop file's
+name, with or without `.desktop`: `firefox`, `org.kde.dolphin`):
+
+```json
+"icons": {
+  "apps": {
+    "btop": "letters",
+    "jconsole-java17-openjdk": "java",
+    "steam": "/home/me/Pictures/steam-logo.svg"
+  }
+}
+```
+
+- `"letters"`: the app's initials, in the shape for its kind.
+- an icon name from the icon themes (`java`, `utilities-terminal`): that icon, converted.
+- the absolute path of an SVG or PNG file: that file, converted. A simple, flat logo
+  converts best.
+
+An entry that's none of these is logged and skipped; the others still apply. Converted
+icons are kept in `~/.cache/kiri-shell/icons/`; deleting that folder makes them again.
+`scripts/icon-sheet` (in the source tree) draws every installed app's result on one sheet.
 
 The dock's pinned apps aren't set here. They're pinned and unpinned from the dock's
 right-click menu ("Pin to dock", "Unpin from dock"), and the shell keeps them in its state
