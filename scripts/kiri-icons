@@ -17,13 +17,18 @@ or {"key": "...", "error": "..."} for a request it can't serve. Exits 1 if any f
 bad arguments.
 
 How an icon is converted. It's drawn at twice the output size, then:
+- its shape is what's solid, without glows and shadows; the ink fills it;
+- it's split into flat parts along sharp colour edges, so shading and gradients stay
+  whole (Firefox's fox is one part, its globe another);
 - if the edge of the icon is one colour, that's its plate (Discord's circle, a rounded
-  square): the plate becomes ink, and what stands out from it is the logo, cut out;
-- otherwise its light and dark parts are split by a threshold of the icon's own (Otsu's),
-  the larger part becomes ink and the smaller is cut out (Steam's white mark on its blue);
-- only inner parts are cut, not rims along the outline, and no specks.
-An icon that doesn't come out as a clear shape (cover art, a missing or unreadable file)
-gets the app's initials cut out of the design's container for its kind instead: a circle
+  square): parts that stand out from the plate are the logo, cut out;
+- otherwise the parts are split into two groups of colours, lightness counting most: the
+  larger group is the shape, the smaller is cut out (Steam's white mark on its blue);
+- the cut-outs are simplified (fine detail goes), and only inner parts are cut, never the
+  outline, so the shape stays whole;
+- with nothing inside to cut, a distinctive outline is the logo (CMake's triangle).
+An icon that doesn't come out as a clear shape (a game's cover art, a plain disc with
+nothing inside, a missing or unreadable file) gets the app's initials cut out of the design's container for its kind instead: a circle
 for network, media and games, a screen for terminals, editors and monitors, a page for
 documents, the tool shape for the rest. `"letters": true` asks for the initials directly.
 
@@ -59,14 +64,24 @@ EDGE_BAND = (0.02, 0.0625)       # the strip inside the outline sampled for a pl
 PLATE_SHARE = 0.7                # how much of that strip must be one colour
 PLATE_NEAR = 70                  # colour distance within which a pixel is the plate colour
 LOGO_FAR = 45                    # least colour distance from the plate for the logo
+SOLID = 200                      # alpha from which a pixel is part of the shape, not a glow
+SEAM = 32                        # alpha from which a see-through pixel inside the shape is a seam
+FULL_BLEED = 0.97                # share of the square an icon without a margin fills
+ARTWORK_REGIONS = 100            # flat patches beyond which a full-square icon is artwork
+PLAIN_FILL = 0.85                # a shape filling this much of its box is a plain square
+PLAIN_DISC = 0.95                # a round shape filling this much of its circle is a plain disc
 RIM = 0.016                      # a part this close to the outline is a rim, not cut
 RIM_SHARE = 0.15                 # share of a part along the outline that makes it a rim
 SPECK = 0.002                    # parts smaller than this share of the icon are dropped
 MAX_PARTS = 25                   # more cut-outs than this is noise, not a logo
-LEAST_CONTRAST = 0.55            # Otsu's effectiveness below which light/dark is no split
 MOST_RAGGED = 20.0               # outline length per sqrt(ink area) beyond which it's noise
 MOST_RAGGED_CUT = 18.0           # the same for the cut-outs: cover art cuts into shreds
 MOST_SPECKS = 0.025              # share of the logo lost as specks beyond which it's texture
+EDGE_STEP = 40                   # colour change across EDGE_SPAN px that makes a sharp edge
+EDGE_SPAN = 2
+LIGHTNESS_WEIGHT = 2.0           # how much more lightness counts than hue when grouping
+MEANS_STARTS = 6                 # how many of the largest regions' colours seed the split
+SMOOTH = 0.012                   # radius of the majority filter that simplifies the cut-outs
 RSVG_TIMEOUT = 20
 # Design rule 1's container for an app's kind, by its desktop entry categories: the most
 # specific first.
@@ -274,14 +289,37 @@ def write_png(path, size, ink, coverage):
 
 # --- converting ----------------------------------------------------------------------------
 
-def distance_to_edge(opaque, n):
-    """Steps (4-neighbour) from each opaque pixel to the nearest transparent one or the
-    border; 0 for transparent pixels."""
+def outside_of(solid, n):
+    """Which pixels are the background around the icon: not solid, and reachable from the
+    image border without crossing a solid pixel. See-through pixels enclosed by the icon
+    (a hole, or a seam where two shapes meet) aren't outside."""
+    out = [False] * (n * n)
+    q = deque()
+    for i in range(n * n):
+        x, y = i % n, i // n
+        if (x in (0, n - 1) or y in (0, n - 1)) and not solid[i]:
+            out[i] = True
+            q.append(i)
+    while q:
+        i = q.popleft()
+        x, y = i % n, i // n
+        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if 0 <= nx < n and 0 <= ny < n:
+                j = ny * n + nx
+                if not out[j] and not solid[j]:
+                    out[j] = True
+                    q.append(j)
+    return out
+
+
+def distance_to_edge(outside, n):
+    """Steps (4-neighbour) from each pixel to the nearest outside one or the image border;
+    0 for outside pixels."""
     d = [-1] * (n * n)
     q = deque()
-    for i, o in enumerate(opaque):
+    for i, o in enumerate(outside):
         x, y = i % n, i // n
-        if not o:
+        if o:
             d[i] = 0
             q.append(i)
         elif x in (0, n - 1) or y in (0, n - 1):
@@ -329,7 +367,13 @@ def otsu(values):
 
 
 def colour_distance(a, b):
-    return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2) ** 0.5
+    return sum((x - y) ** 2 for x, y in zip(a, b)) ** 0.5
+
+
+def toned(c):
+    """A colour with its lightness added again, weighted: grouping colours by this keeps
+    light and dark apart before hues (a cyan and a pink background stay together)."""
+    return (c[0], c[1], c[2], LIGHTNESS_WEIGHT * lightness(c))
 
 
 def lightness(c):
@@ -361,11 +405,16 @@ def convert(pixels, n):
     """Returns (coverage, how) for an icon drawn at n x n: coverage is each pixel's share of
     ink (0..1), the logo cut out; how says which way it was found. Returns (None, reason)
     when the icon doesn't make a clear shape."""
-    opaque = [p[3] >= 128 for p in pixels]
+    solid = [p[3] >= SOLID for p in pixels]
+    outside = outside_of(solid, n)
+    # Inside the outline, a see-through seam where two shapes meet is part of the icon;
+    # only a clear hole stays a hole.
+    opaque = [solid[i] or (not outside[i] and pixels[i][3] >= SEAM) for i in range(n * n)]
+    holes = sum(1 for i in range(n * n) if not opaque[i] and not outside[i])
     area = sum(opaque)
     if area < n * n * 0.05:
         return None, "nearly empty"
-    d = distance_to_edge(opaque, n)
+    d = distance_to_edge(outside, n)
     lo, hi = EDGE_BAND[0] * n, EDGE_BAND[1] * n
     band = [pixels[i] for i in range(n * n) if opaque[i] and lo <= d[i] <= hi]
     plate = None
@@ -373,21 +422,51 @@ def convert(pixels, n):
         median = tuple(sorted(c[k] for c in band)[len(band) // 2] for k in range(3))
         if sum(1 for c in band if colour_distance(c, median) < PLATE_NEAR) >= PLATE_SHARE * len(band):
             plate = median
-    inner = [i for i in range(n * n) if opaque[i] and d[i] > 2]
+    regions, means, rest = flat_regions(pixels, opaque, n)
+    # Artwork (a game's cover) fills the whole square and is all small patches; a logo
+    # has a margin or a few flat parts.
+    if area >= FULL_BLEED * n * n and len(regions) > ARTWORK_REGIONS:
+        return None, "artwork, not a logo"
+    sizes = [len(r) for r in regions]
     if plate:
-        far = {i: colour_distance(pixels[i], plate) for i in inner}
-        threshold, _ = otsu(list(far.values()))
-        logo = {i for i, v in far.items() if int(v) > max(LOGO_FAR, threshold)}
+        far = [colour_distance(m, plate) for m in means]
+        threshold, _ = otsu([v for v, s in zip(far, sizes) for _ in range(max(1, s // 16))])
+        cut_class = [int(v) > max(LOGO_FAR, threshold) for v in far]
+        cut_centre = mean_colour([m for m, c in zip(means, cut_class) if c], [s for s, c in zip(sizes, cut_class) if c])
+        ink_centre = plate
         how = "plate"
     else:
-        light = {i: lightness(pixels[i]) for i in range(n * n) if opaque[i]}
-        threshold, effect = otsu(list(light.values()))
-        if effect < LEAST_CONTRAST:
-            return None, "no clear light and dark parts"
-        dark = {i for i, v in light.items() if int(v) <= threshold}
-        bright = set(light) - dark
-        logo = bright if len(bright) <= len(dark) else dark
-        how = "light and dark"
+        centres = two_means([toned(m) for m in means], sizes)
+        if centres is None:
+            return None, "no clear parts"
+        a, b = centres
+        if colour_distance(a, b) < LOGO_FAR:
+            return None, "no clear parts"
+        near_a = [colour_distance(toned(m), a) <= colour_distance(toned(m), b) for m in means]
+        # The larger colour is the shape, the smaller the logo cut out of it.
+        area_a = sum(s for s, na in zip(sizes, near_a) if na)
+        ink_is_a = area_a * 2 >= sum(sizes)
+        cut_class = [na != ink_is_a for na in near_a]
+        ink_centre = mean_colour([m for m, c in zip(means, cut_class) if not c], [s for s, c in zip(sizes, cut_class) if not c])
+        cut_centre = mean_colour([m for m, c in zip(means, cut_class) if c], [s for s, c in zip(sizes, cut_class) if c])
+        how = "colours"
+    logo = set()
+    for r, c in zip(regions, cut_class):
+        # A region along the outline stays ink, so the outline stays whole.
+        if c and sum(1 for i in r if d[i] <= RIM * n) <= RIM_SHARE * len(r):
+            logo.update(r)
+    # Edge pixels join a cut region they touch when they're nearer its colour.
+    if cut_centre is not None:
+        joins = {i for i in rest
+                 if d[i] > RIM * n and colour_distance(pixels[i], cut_centre) < colour_distance(pixels[i], ink_centre)}
+        queue = deque(i for i in joins if any(j in logo for j in (i - 1, i + 1, i - n, i + n)))
+        while queue:
+            i = queue.popleft()
+            if i in logo:
+                continue
+            logo.add(i)
+            queue.extend(j for j in (i - 1, i + 1, i - n, i + n) if j in joins and j not in logo)
+    logo = smooth(logo, opaque, n, max(1, round(SMOOTH * n)))
     cut = set()
     kept = 0
     specks = 0
@@ -400,13 +479,17 @@ def convert(pixels, n):
         kept += 1
         cut.update(part)
     if kept == 0:
-        return None, "no logo inside the outline"
-    if kept > MAX_PARTS:
+        # Nothing inside to cut: a distinctive outline (CMake's triangle, a K) is the logo
+        # itself; a plain disc or square says nothing.
+        if holes < SPECK * area and plain(opaque, area, n):
+            return None, "nothing inside a plain shape"
+        how = "outline"
+    elif kept > MAX_PARTS:
         return None, "too many parts"
-    if specks > MOST_SPECKS * len(logo):
+    if logo and specks > MOST_SPECKS * len(logo):
         return None, "too much fine detail"
     cut_edge = sum(1 for i in cut if i - 1 not in cut or i + 1 not in cut or i - n not in cut or i + n not in cut)
-    if cut_edge / len(cut) ** 0.5 > MOST_RAGGED_CUT:
+    if cut and cut_edge / len(cut) ** 0.5 > MOST_RAGGED_CUT:
         return None, "logo too ragged"
     ink = [1 if opaque[i] and i not in cut else 0 for i in range(n * n)]
     ink_area = sum(ink)
@@ -419,9 +502,119 @@ def convert(pixels, n):
                 edge += 1
     if ink_area == 0 or edge / ink_area ** 0.5 > MOST_RAGGED:
         return None, "too ragged"
-    # The outline keeps the icon's own smooth edge; cut-outs are whole pixels.
-    coverage = [0.0 if i in cut else pixels[i][3] / 255 for i in range(n * n)]
+    # The outline keeps the icon's own smooth edge, but a glow or shadow (see-through
+    # pixels away from the outline) is dropped and see-through parts inside become solid.
+    coverage = [0.0] * (n * n)
+    for i in range(n * n):
+        if i in cut:
+            continue
+        if opaque[i]:
+            coverage[i] = pixels[i][3] / 255 if d[i] == 1 else 1.0
+        elif pixels[i][3] and any(0 <= j < n * n and opaque[j] for j in (i - 1, i + 1, i - n, i + n)):
+            coverage[i] = pixels[i][3] / 255
     return coverage, how
+
+
+def plain(opaque, area, n):
+    """Whether the shape is a plain square or disc: it fills its bounding box, or it's as
+    wide as high and fills the circle in it."""
+    xs = [i % n for i in range(n * n) if opaque[i]]
+    ys = [i // n for i in range(n * n) if opaque[i]]
+    w, h = max(xs) - min(xs) + 1, max(ys) - min(ys) + 1
+    if area >= PLAIN_FILL * w * h:
+        return True
+    return abs(w - h) <= 0.05 * max(w, h) and area >= PLAIN_DISC * 3.14159 / 4 * w * h
+
+
+def smooth(cells, opaque, n, radius):
+    """`cells` (pixel indices) after a majority filter over a square of `radius`: details
+    thinner than the square go, gaps narrower than it close. Stays inside `opaque`."""
+    # summed-area table of membership
+    width = n + 1
+    table = [0] * (width * width)
+    for y in range(n):
+        row = 0
+        for x in range(n):
+            row += 1 if y * n + x in cells else 0
+            table[(y + 1) * width + x + 1] = table[y * width + x + 1] + row
+    out = set()
+    for i in range(n * n):
+        if not opaque[i]:
+            continue
+        x, y = i % n, i // n
+        x0, y0, x1, y1 = max(0, x - radius), max(0, y - radius), min(n, x + radius + 1), min(n, y + radius + 1)
+        inside = table[y1 * width + x1] - table[y0 * width + x1] - table[y1 * width + x0] + table[y0 * width + x0]
+        if inside * 2 > (x1 - x0) * (y1 - y0):
+            out.add(i)
+    return out
+
+
+def flat_regions(pixels, opaque, n):
+    """Splits the opaque pixels along sharp colour edges: returns (regions, their mean
+    colours, edge pixels). A gradient has no sharp edge, so it stays one region."""
+    limit = EDGE_STEP ** 2
+    step = EDGE_SPAN
+    edge = [False] * (n * n)
+    for i in range(n * n):
+        if not opaque[i]:
+            continue
+        x, y = i % n, i // n
+        p = pixels[i]
+        for nx, ny in ((x + step, y), (x, y + step)):
+            if nx < n and ny < n:
+                j = ny * n + nx
+                if opaque[j]:
+                    q = pixels[j]
+                    if (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2 > limit:
+                        # mark the pixels between the two as the edge
+                        for k in range(step + 1):
+                            edge[(y + (ny - y) * k // step) * n + x + (nx - x) * k // step] = True
+    flat = {i for i in range(n * n) if opaque[i] and not edge[i]}
+    regions = parts(flat, n)
+    means = [mean_colour([pixels[i][:3] for i in r], None) for r in regions]
+    rest = [i for i in range(n * n) if opaque[i] and edge[i]]
+    return regions, means, rest
+
+
+def mean_colour(colours, weights):
+    """The (weighted) mean of (r, g, b, ...) colours, or None for none."""
+    if not colours:
+        return None
+    weights = weights or [1] * len(colours)
+    total = sum(weights)
+    return tuple(sum(c[k] * w for c, w in zip(colours, weights)) / total for k in range(len(colours[0])))
+
+
+def two_means(colours, weights):
+    """Two colour centres that best split the weighted colours (k-means, k = 2), or None.
+    k-means can settle on a poor split, so it starts from each pair of the heaviest colours
+    and keeps the split with the least spread."""
+    if len(colours) < 2:
+        return None
+    heavy = sorted(range(len(colours)), key=lambda i: -weights[i])[:MEANS_STARTS]
+    best, best_spread = None, None
+    for x in range(len(heavy)):
+        for y in range(x + 1, len(heavy)):
+            a, b = colours[heavy[x]], colours[heavy[y]]
+            if a == b:
+                continue
+            for _ in range(12):
+                near_a = [colour_distance(c, a) <= colour_distance(c, b) for c in colours]
+                ca = mean_colour([c for c, na in zip(colours, near_a) if na], [w for w, na in zip(weights, near_a) if na])
+                cb = mean_colour([c for c, na in zip(colours, near_a) if not na], [w for w, na in zip(weights, near_a) if not na])
+                if ca is None or cb is None:
+                    break
+                if ca == a and cb == b:
+                    break
+                a, b = ca, cb
+            else:
+                pass
+            if ca is None or cb is None:
+                continue
+            spread = sum(w * min(colour_distance(c, a), colour_distance(c, b)) ** 2 for c, w in zip(colours, weights))
+            if best_spread is None or spread < best_spread:
+                best, best_spread = (a, b), spread
+    return best
 
 
 def shrink(coverage, n, factor):

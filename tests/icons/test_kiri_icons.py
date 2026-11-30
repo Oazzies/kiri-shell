@@ -50,6 +50,21 @@ RIM = svg('<circle cx="32" cy="32" r="30" fill="#222222"/><circle cx="32" cy="32
           '<circle cx="32" cy="32" r="8" fill="#EEEEEE"/>')
 
 
+# A disc shaded from blue to purple, with a white bar: only the bar is cut.
+GRADIENT = svg('<defs><linearGradient id="g"><stop offset="0" stop-color="#2050C0"/><stop offset="1" stop-color="#8030A0"/>'
+               '</linearGradient></defs><circle cx="32" cy="32" r="30" fill="url(#g)"/><rect x="26" y="16" width="12" height="32" fill="#FFFFFF"/>')
+# A disc with a hole, and a white bar drawn into the hole: they meet in a see-through seam.
+SEAM = svg('<path d="M2 32a30 30 0 1 0 60 0a30 30 0 1 0 -60 0zM24 16v32h16v-32z" fill="#303090" fill-rule="evenodd"/>'
+           '<rect x="24" y="16" width="16" height="32" fill="#FFFFFF"/>')
+# A disc with a soft, see-through glow around it, and a white bar.
+GLOW = svg('<circle cx="32" cy="32" r="31" fill="#FFAA00" opacity="0.6"/><circle cx="32" cy="32" r="26" fill="#303090"/>'
+           '<rect x="26" y="16" width="12" height="32" fill="#FFFFFF"/>')
+# One colour, a triangle: nothing to cut, but the outline says what it is.
+TRIANGLE = svg('<path d="M32 4L60 58H4z" fill="#2050C0"/>')
+# One colour, a plain disc: says nothing.
+DISC = svg('<circle cx="32" cy="32" r="30" fill="#2050C0"/>')
+
+
 def noise():
     rnd = random.Random(7)
     cells = "".join(f'<rect x="{x}" y="{y}" width="2" height="2" fill="#{rnd.randrange(0x1000000):06X}"/>'
@@ -98,9 +113,9 @@ class Convert(unittest.TestCase):
         self.assertEqual(self.colour(result["files"]["Dusk"], 16, 48), INK["Dusk"])
         self.assertEqual(self.alpha(kiri, 0, 0), 0, "outside the icon stays clear")
 
-    def test_light_and_dark_without_a_plate(self):
+    def test_colours_without_a_plate(self):
         result = self.serve(self.icon("tones.svg", TONES))
-        self.assertEqual(result["how"], "light and dark")
+        self.assertEqual(result["how"], "colours")
         self.assertEqual(self.alpha(result["files"]["Kiri"], 48, 48), 0)
         self.assertEqual(self.alpha(result["files"]["Kiri"], 9, 9), 255)
 
@@ -111,9 +126,36 @@ class Convert(unittest.TestCase):
         # The ring sits 0.6 to 1.4 units inside the edge: at 96 px, x = 3.9 to 5.1.
         self.assertGreater(self.alpha(kiri, 4, 48), 128, "the ring stays ink")
 
-    def test_noise_gets_initials(self):
+    def test_artwork_gets_initials(self):
         result = self.serve(self.icon("noise.svg", noise()), name="Elden Ring Nightreign", categories=["Game"])
-        self.assertTrue(result["how"].startswith("initials"), result["how"])
+        self.assertEqual(result["how"], "initials (artwork, not a logo)")
+
+    def test_a_gradient_is_not_cut(self):
+        result = self.serve(self.icon("gradient.svg", GRADIENT))
+        kiri = result["files"]["Kiri"]
+        self.assertEqual(self.alpha(kiri, 48, 48), 0, "the bar is cut out")
+        for x in (14, 30, 66, 82):
+            self.assertEqual(self.alpha(kiri, x, 20), 255, f"the gradient stays ink at x {x}")
+
+    def test_a_seam_does_not_stop_the_cut(self):
+        result = self.serve(self.icon("seam.svg", SEAM))
+        self.assertEqual(self.alpha(result["files"]["Kiri"], 48, 48), 0)
+
+    def test_a_glow_is_dropped(self):
+        kiri = self.serve(self.icon("glow.svg", GLOW))["files"]["Kiri"]
+        self.assertEqual(self.alpha(kiri, 4, 48), 0, "the glow around the disc is gone")
+        self.assertEqual(self.alpha(kiri, 24, 48), 255)
+
+    def test_a_distinctive_outline_is_the_logo(self):
+        result = self.serve(self.icon("triangle.svg", TRIANGLE))
+        self.assertEqual(result["how"], "outline")
+        kiri = result["files"]["Kiri"]
+        self.assertEqual(self.alpha(kiri, 48, 70), 255)
+        self.assertEqual(self.alpha(kiri, 10, 10), 0)
+
+    def test_a_plain_disc_gets_initials(self):
+        result = self.serve(self.icon("disc.svg", DISC), categories=["Game"])
+        self.assertEqual(result["how"], "initials (nothing inside a plain shape)")
 
     def test_unreadable_file_gets_initials(self):
         result = self.serve(self.icon("broken.png", "not a png"), name="Broken")
