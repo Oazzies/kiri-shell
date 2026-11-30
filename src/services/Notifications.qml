@@ -150,8 +150,9 @@ Singleton {
     }
 
     /// Returns how to draw `entry`'s icon: { image } with a URL for the sender's own picture
-    /// (shown as it is), { app } with the app's icon name, path or URL (shown in Kiri's skin,
-    /// components/AppIcon.qml), or { icon } with the name of one of Kiri's icons.
+    /// (shown as it is), { app, appId, name, categories } with the app's icon name, path or
+    /// URL and the app's details (shown in Kiri's style, components/AppIcon.qml), or { icon }
+    /// with the name of one of Kiri's icons.
     function iconFor(entry: var): var {
         const n = entry.notification;
         if (!n)
@@ -162,10 +163,16 @@ Singleton {
             return {
                 "image": n.image
             };
-        const name = n.appIcon;
+        // The app's desktop entry, named by the sender: its icon when the notification has
+        // none, and its name and categories for the initials.
+        const app = Apps.entry(n.desktopEntry);
+        const name = n.appIcon !== "" ? n.appIcon : (app?.icon ?? "");
         if (name.startsWith("/") || name.includes("://") || (name !== "" && Quickshell.hasThemeIcon(name)))
             return {
-                "app": name
+                "app": name,
+                "appId": app?.id ?? "",
+                "name": app?.name ?? n.appName,
+                "categories": Array.from(app?.categories ?? [])
             };
         return {
             "icon": "app"

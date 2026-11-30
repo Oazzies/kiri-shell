@@ -83,6 +83,9 @@ Rectangle {
                 anchors.fill: parent
                 visible: root.icon.app !== undefined
                 source: root.icon.app ?? ""
+                appId: root.icon.appId ?? ""
+                name: root.icon.name ?? ""
+                categories: root.icon.categories ?? []
             }
 
             Image {
