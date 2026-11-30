@@ -6,9 +6,9 @@ the logo cut out of it. This converts an app's colour icon into that once, as on
 colour theme (Kiri and Dusk ink, transparent where the logo is cut out), and caches them, so
 the shell (src/services/AppIcons.qml) only ever shows finished files.
 
-  kiri-icons render --cache DIR --style JSON
+  kiri-icons render --cache DIR --style JSON [REQUEST...]
 
-reads requests from stdin, one JSON object per line:
+takes requests as arguments, or with none, from stdin, one per line; each is a JSON object:
   {"key": "...", "source": "<icon name or absolute path>", "name": "<app name>",
    "categories": ["Game", ...], "letters": false}
 and answers each on stdout, one line each, as soon as it's done:
@@ -739,9 +739,10 @@ def serve(request, style, cache, index, tmp):
 def main(argv, stdin=sys.stdin, stdout=sys.stdout, env=None):
     env = os.environ if env is None else env
     args = list(argv)
-    if len(args) != 5 or args[0] != "render" or args[1] != "--cache" or args[3] != "--style":
-        print("Usage: kiri-icons render --cache DIR --style JSON  (requests on stdin)", file=sys.stderr)
+    if len(args) < 5 or args[0] != "render" or args[1] != "--cache" or args[3] != "--style":
+        print("Usage: kiri-icons render --cache DIR --style JSON [REQUEST...]  (or requests on stdin)", file=sys.stderr)
         return 2
+    requests = args[5:] if len(args) > 5 else stdin
     cache = Path(args[2])
     if not cache.is_absolute():
         print("kiri-icons: error: --cache must be an absolute path", file=sys.stderr)
@@ -758,7 +759,7 @@ def main(argv, stdin=sys.stdin, stdout=sys.stdout, env=None):
     index = IconIndex(icon_roots(env))
     failed = 0
     with tempfile.TemporaryDirectory(prefix="kiri-icons-") as tmp:
-        for line in stdin:
+        for line in requests:
             if not line.strip():
                 continue
             key = None

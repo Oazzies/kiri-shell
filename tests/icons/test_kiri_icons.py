@@ -286,6 +286,15 @@ class Requests(unittest.TestCase):
         self.assertEqual(results[2]["key"], "ok")
         self.assertEqual(results[2]["how"], "initials (asked for)")
 
+    @unittest.skipIf(shutil.which("rsvg-convert") is None, "rsvg-convert (librsvg) is not installed")
+    def test_requests_as_arguments(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            one = json.dumps({"key": "a", "letters": True, "name": "Ay"})
+            two = json.dumps({"key": "b", "letters": True, "name": "Bee"})
+            code, results = self.run_main(["render", "--cache", tmp, "--style", json.dumps(STYLE), one, two], "ignored\n")
+        self.assertEqual(code, 0)
+        self.assertEqual([r["key"] for r in results], ["a", "b"])
+
 
 if __name__ == "__main__":
     unittest.main()
