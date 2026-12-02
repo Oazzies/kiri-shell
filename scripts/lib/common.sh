@@ -124,7 +124,8 @@ ensure_tooling_ini() {
 # never the real session's folder. Sets LABWC_RUN_PID to the background pid, which is also
 # the id of the session's own process group. Installs traps so that an early exit (die, Ctrl+C) still
 # tears the session down. The shell comes from src/, or from SESSION_SRC if set (scripts/measure
-# --src, to measure an older tree with today's method).
+# --src, to measure an older tree with today's method). SESSION_ICONS, if set, replaces the
+# icon converter (scripts/test-failures names one that doesn't exist).
 start_headless_session() {
 	local outputs="$1" run_dir="$2" src="${SESSION_SRC:-$REPO_ROOT/src}"
 	[[ "$run_dir" == "$DEV_DIR"/?* ]] || die "run directory must be inside $DEV_DIR: '$run_dir'"
@@ -133,11 +134,12 @@ start_headless_session() {
 	# setsid gives the session its own process group, so teardown reaches dbus-run-session,
 	# labwc and qs together. A background job here isn't a group leader, so setsid doesn't
 	# fork and $! stays the group id.
-	local unset_args=() name
+	local unset_args=() icon_args=() name
 	for name in "${NESTED_UNSET[@]}"; do
 		unset_args+=(-u "$name")
 	done
-	setsid env "${unset_args[@]}" "${NESTED_ENV[@]}" WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS="$outputs" \
+	[[ -z "${SESSION_ICONS:-}" ]] || icon_args=(KIRI_ICONS="$SESSION_ICONS")
+	setsid env "${unset_args[@]}" "${NESTED_ENV[@]}" "${icon_args[@]}" WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS="$outputs" \
 		KIRI_CONFIG_FILE="$run_dir/no-config.json" KIRI_STATE_FILE="$run_dir/state.json" \
 		KIRI_CHECKUPDATES="$REPO_ROOT/scripts/lib/fake-checkupdates" KIRI_FAKE_UPDATES="$run_dir/updates.txt" \
 		KIRI_APPEARANCE="$REPO_ROOT/scripts/lib/fake-appearance" \

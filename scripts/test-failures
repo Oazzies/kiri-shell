@@ -10,7 +10,9 @@
 #   running and across a reload;
 # - outputs unplugged: one with a popup open on it, then every output at once, then back;
 # - an output unplugged and plugged in again while the screen is locked: the new output
-#   shows the lock, not the desktop.
+#   shows the lock, not the desktop;
+# - no icon converter (kiri-icons missing): app icons show as the apps' own, with one
+#   warning.
 # Nothing here touches the real session, its sound, its system services or its settings.
 # Logs and screenshots are kept in .dev/test-failures/.
 set -euo pipefail
@@ -50,7 +52,10 @@ pass() { info "ok: $*"; }
 
 DOCK_WIDTH="$(token dockWidth)"
 WALLPAPER="$(token wallpaper)"
-readonly DOCK_WIDTH WALLPAPER
+BAR_HEIGHT="$(token barHeight)"
+PANEL="$(token panel)"
+INK="$(token ink)"
+readonly DOCK_WIDTH WALLPAPER BAR_HEIGHT PANEL INK
 # wlroots' headless outputs are 1280x720.
 readonly OUT_H=720
 
@@ -171,7 +176,8 @@ mkdir -p "$shots"
 env_before="$(snapshot_user_env)"
 start_pipewire
 generate_labwc
-start_headless_session 2 "$run_dir"
+# A converter that isn't there, as after a broken install.
+SESSION_ICONS="$run_dir-missing/kiri-icons" start_headless_session 2 "$run_dir"
 # start_headless_session sets its own exit trap; this one also stops the bus and PipeWire.
 trap cleanup EXIT
 wait_for_shell_ready "$run_dir" 2 20 || die "the shell didn't start; see ${run_dir#"$REPO_ROOT"/}/qs.log"
@@ -199,6 +205,26 @@ for round in 1 2; do
 	warnings="$(since_mark "WARN kiri.services.audio")"
 	if ((warnings <= 1)); then pass "with at most one warning ($warnings)"; else fail "with at most one warning (got $warnings)"; fi
 done
+
+# No icon converter. Pinned apps ask for their icons: one warning, and the dock shows the
+# apps' own icons, in their colours, rather than nothing.
+mark
+ipc pin org.kde.kate
+expect 1 "with no icon converter, one warning says so" since_mark "kiri.services.icons: app icons can't be converted"
+# Prints "colour" if the dock, on the main screen, shows anything that isn't panel or ink.
+dock_in_colour() {
+	grim -o "$(ipc screens | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["main"])')" "$shots/dock-own-icons.png"
+	case "$(png between "$shots/dock-own-icons.png" 0 "$BAR_HEIGHT" $((DOCK_WIDTH - 2)) $((OUT_H - 1)) "$PANEL" "$INK" 16)" in
+	other*) echo colour ;;
+	*) echo ink ;;
+	esac
+}
+expect colour "and the dock shows Kate's own icon" dock_in_colour
+ipc pin org.kde.kwrite
+sleep 1
+expect 1 "another app's icon adds no warning" since_mark "kiri.services.icons: app icons can't be converted"
+ipc unpin org.kde.kate
+ipc unpin org.kde.kwrite
 
 # A broken config file, while running. The shell watches it and reloads on every change.
 mark
@@ -298,6 +324,7 @@ provoked=(
 	"kiri.services.config: "
 	"kiri.services.state: state file: not valid JSON"
 	"kiri.popups: can't open launcher without a screen"
+	"kiri.services.icons: app icons can't be converted"
 )
 # B-039's crash, only when it happened (the known failure above).
 if [[ ${#known[@]} -gt 0 ]]; then
