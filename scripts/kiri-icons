@@ -51,6 +51,8 @@ import struct
 from collections import deque
 from pathlib import Path
 
+# The installed copy must not write a bytecode cache into its own folder.
+sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
 import png  # noqa: E402  (scripts/lib/png.py)
 
