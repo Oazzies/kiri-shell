@@ -191,6 +191,10 @@ PopupSurface {
                         width: Tokens.barIconSize
                         height: Tokens.barIconSize
                         source: cell.modelData.icon
+                        // An icon the app draws itself (not a theme icon) gets the initials
+                        // of the app's tray name.
+                        appId: cell.modelData.id
+                        name: cell.modelData.title !== "" ? cell.modelData.title : cell.modelData.id
                         // Loaded on the main thread: Quickshell 0.3.2's icon provider warns
                         // about objects made on another thread when loaded asynchronously
                         // (seen in Phase 4d). These are a few 16 px theme icons, read only
