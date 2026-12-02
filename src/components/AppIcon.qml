@@ -53,5 +53,11 @@ Item {
         asynchronous: root.asynchronous
         visible: image.status === Image.Ready
         opacity: root.available ? 1 : Tokens.disabledOpacity
+        // A converted file that can't be loaded was removed from the cache while the shell
+        // ran: it's made again.
+        onStatusChanged: {
+            if (image.status === Image.Error && AppIcons.available && image.source.toString().startsWith("file://"))
+                AppIcons.reload(image.source.toString());
+        }
     }
 }

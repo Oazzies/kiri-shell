@@ -349,6 +349,11 @@ Singleton {
     /// How long after pacman last wrote its log the updates are checked again: an update
     /// run writes it many times. Not in the design.
     readonly property int updatesRecheckDelay: 30000
+    /// How long after the icon converter couldn't work it's checked again; each check that
+    /// fails doubles the wait, up to appIconRetryLast. Not in the design.
+    readonly property int appIconRetryFirst: 60000
+    /// The longest wait between checks of a converter that can't work. Not in the design.
+    readonly property int appIconRetryLast: 3600000
     /// How many packages the updates card names ("Includes linux-cachyos and mesa").
     readonly property int updatesCardNames: 2
     /// The clipboard watcher is restarted after it stops, unless it stopped again within

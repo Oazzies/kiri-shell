@@ -11,8 +11,10 @@ import qs.theme
 // time an icon is asked for, the request is queued and "" comes back, and the binding updates
 // when the converter answers. Requests are sent in batches, one run at a time, and nothing
 // runs while no new icon is asked for. config icons.apps (Config.iconOverrides) gives an app
-// another icon or its initials. Without a converter (KIRI_ICONS unset, or it can't run),
-// `available` is false and surfaces show the apps' own icons as they are.
+// another icon or its initials. Without a converter (KIRI_ICONS unset, or it can't work),
+// `available` is false and surfaces show the apps' own icons as they are; a converter that
+// couldn't work is checked again now and then, and icons are converted once it can. The
+// converter runs at the lowest CPU and disk priority, so a game never waits on it.
 Singleton {
     id: root
 
@@ -27,8 +29,12 @@ Singleton {
     /// Internal: the answers by request key: {Kiri, Dusk, how}, or {failed: true}. Replaced,
     /// never changed in place, so bindings that read it update.
     property var results: ({})
-    /// Internal: true once the converter couldn't run at all.
+    /// Internal: true while the converter can't work at all (see `retry`).
     property bool broken: false
+    /// Internal: how long until the converter is checked again, while it's broken.
+    property int retryDelay: Tokens.appIconRetryFirst
+    /// Internal: keys whose image couldn't be loaded and were asked for again, once each.
+    property var reloaded: ({})
     /// Internal: requests waiting to be sent, by key. Changed in place: nothing binds to it.
     property var queued: ({})
     /// Internal: every key ever queued, so a request is sent once.
@@ -88,7 +94,32 @@ Singleton {
         }
         if (answer.failed)
             return "";
-        return "file://" + (Tokens.dusk ? answer.Dusk : answer.Kiri);
+        return root.fileUrl(Tokens.dusk ? answer.Dusk : answer.Kiri);
+    }
+
+    /// Asks again for the icon shown at `url`, once, when its image can't be loaded: the
+    /// cache folder was emptied while the shell ran. AppIcon calls it on an image error.
+    function reload(url: string): void {
+        for (const key of Object.keys(root.results)) {
+            const answer = root.results[key];
+            if (answer.failed || (root.fileUrl(answer.Kiri) !== url && root.fileUrl(answer.Dusk) !== url))
+                continue;
+            if (root.reloaded[key])
+                return;
+            root.reloaded[key] = true;
+            const next = Object.assign({}, root.results);
+            delete next[key];
+            delete root.asked[key];
+            root.results = next;
+            console.info(Log.icons, "an icon file went missing; making it again");
+            return;
+        }
+    }
+
+    /// Returns the file URL for an absolute path, each part encoded (a # or % in a folder
+    /// name would otherwise end or garble the URL).
+    function fileUrl(path: string): string {
+        return "file://" + path.split("/").map(part => encodeURIComponent(part)).join("/");
     }
 
     /// Returns the converter's answer for an icon, as url() takes it: {Kiri, Dusk, how} with
@@ -101,11 +132,11 @@ Singleton {
 
     // Returns the key a request is known by: what it's made from.
     function keyOf(request: var): string {
-        return JSON.stringify([request.source, request.name, request.categories, request.letters]);
+        return JSON.stringify([request.source, request.dir, request.name, request.categories, request.letters]);
     }
 
-    /// Returns what to ask kiri-icons for: {source, name, categories, letters}, or null when
-    /// there's nothing to draw (no icon and no name).
+    /// Returns what to ask kiri-icons for: {source, dir, name, categories, letters}, or null
+    /// when there's nothing to draw (no icon and no name).
     function requestFor(source: string, appId: string, name: string, categories: var): var {
         const overrides = Config.iconOverrides;
         const fix = appId !== "" && Object.prototype.hasOwnProperty.call(overrides, appId) ? overrides[appId] : "";
@@ -115,6 +146,7 @@ Singleton {
             return null;
         return {
             "source": letters ? "" : icon,
+            "dir": letters || fix !== "" ? "" : root.folderOf(source),
             "name": name,
             "categories": categories,
             "letters": letters
@@ -127,13 +159,33 @@ Singleton {
         if (source.startsWith("image://icon/"))
             return source.slice("image://icon/".length).split("?")[0];
         if (source.startsWith("file://"))
-            return decodeURIComponent(source.slice("file://".length));
+            return root.decoded(source.slice("file://".length));
         return source.includes("://") ? "" : source;
     }
 
-    /// Returns `c` as "#rrggbb".
+    /// Returns the folder a tray icon name comes with (image://icon/NAME?path=DIR, from apps
+    /// that ship their icons in their own folder), or "".
+    function folderOf(source: string): string {
+        if (!source.startsWith("image://icon/"))
+            return "";
+        const query = source.split("?")[1] ?? "";
+        const pair = query.split("&").find(p => p.startsWith("path="));
+        return pair ? root.decoded(pair.slice("path=".length)) : "";
+    }
+
+    // Returns `text` URL-decoded, or "" if it isn't valid (an app can send any URL, and this
+    // runs inside AppIcon's binding, which must not throw).
+    function decoded(text: string): string {
+        try {
+            return decodeURIComponent(text);
+        } catch (e) {
+            return "";
+        }
+    }
+
+    /// Returns `c` as "#rrggbb", ignoring its alpha.
     function hex(c: color): string {
-        return c.toString().slice(0, 7);
+        return "#" + [c.r, c.g, c.b].map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join("");
     }
 
     /// Returns the cache folder: KIRI_ICON_CACHE, else $XDG_CACHE_HOME/kiri-shell/icons.
@@ -170,15 +222,34 @@ Singleton {
             return JSON.stringify({
                 "key": key,
                 "source": r.source,
+                "dir": r.dir,
                 "name": r.name,
                 "categories": r.categories,
                 "letters": r.letters
             });
         });
         runner.keys = keys;
-        // Through sh, so a missing converter is an exit code (127), not a start failure.
-        runner.command = ["sh", "-c", "[ -x \"$1\" ] || exit 127; exec \"$@\"", "sh", root.command, "render", "--cache", root.cache, "--style", root.style].concat(requests);
+        runner.command = root.wrapped([root.command, "render", "--cache", root.cache, "--style", root.style].concat(requests));
         runner.running = true;
+    }
+
+    // Returns `command` run through sh, so a missing converter is an exit code (127), not a
+    // start failure, at the lowest CPU and disk priority.
+    function wrapped(command: list<string>): list<string> {
+        return ["sh", "-c", "[ -x \"$1\" ] || exit 127; if command -v ionice >/dev/null; then set -- ionice -c 3 \"$@\"; fi; exec nice -n 19 \"$@\"", "sh"].concat(command);
+    }
+
+    // Asks again for every icon that has no answer yet, once the converter works again.
+    function recover(): void {
+        root.broken = false;
+        root.retryDelay = Tokens.appIconRetryFirst;
+        const asked = {};
+        for (const key of Object.keys(root.results))
+            asked[key] = true;
+        root.asked = asked;
+        // url() asks again as the bindings re-read `results`.
+        root.results = Object.assign({}, root.results);
+        console.info(Log.icons, "app icons can be converted again");
     }
 
     // Moves the answers read so far into `results` at once, so the icons that wait on them
@@ -230,17 +301,25 @@ Singleton {
         }
         onExited: code => {
             const answered = runner.keys.filter(key => Object.prototype.hasOwnProperty.call(root.answers, key) || Object.prototype.hasOwnProperty.call(root.results, key));
-            // An answer for none of the batch and a failed exit: the converter can't run at
-            // all (missing, or rsvg-convert missing). Apps show their own icons from now on.
-            if (code !== 0 && answered.length === 0) {
+            // 127: the converter (or python3) can't start; 2: it doesn't take these
+            // arguments (an older copy); 3: it can't work (kiri-icons' CANT_WORK: no
+            // rsvg-convert, or the cache can't be written). Apps show their own icons until
+            // a check passes. The batch's requests are asked again then.
+            if (code === 127 || code === 2 || code === 3) {
                 root.broken = true;
-                const reason = code === 127 ? "kiri-icons is missing (" + root.command + ")" : (errors.text.trim().split("\n").pop() || "kiri-icons exited (" + code + ")");
+                const reason = code === 127 ? "kiri-icons can't start (" + root.command + ")" : (errors.text.trim().split("\n").pop() || "kiri-icons exited (" + code + ")");
+                for (const key of runner.keys)
+                    delete root.asked[key];
                 console.warn(Log.icons, "app icons can't be converted, showing the apps' own: " + reason);
                 Notifications.post(qsTr("App icons can't be drawn in Kiri's style"), reason, "app");
+                retry.interval = root.retryDelay;
+                retry.start();
                 return;
             }
+            // Only a count: the converter's error lines are about the request, and the
+            // request names the app (a tray app's title).
             if (code !== 0)
-                console.warn(Log.icons, (runner.keys.length - answered.length) + " of " + runner.keys.length + " icon(s) not converted: " + (errors.text.trim().split("\n").pop() || "kiri-icons exited (" + code + ")"));
+                console.warn(Log.icons, (runner.keys.length - answered.length) + " of " + runner.keys.length + " icon(s) not converted (kiri-icons exited " + code + ")");
             for (const key of runner.keys)
                 if (!answered.includes(key))
                     root.answers[key] = {
@@ -248,6 +327,36 @@ Singleton {
                     };
             root.applyAnswers();
             root.send();
+        }
+    }
+
+    // While the converter can't work: checks it again after `retryDelay`, doubling the wait
+    // each time it still can't, so it recovers without a restart once rsvg-convert is back
+    // or the cache can be written. Stopped otherwise.
+    Timer {
+        id: retry
+
+        onTriggered: {
+            probe.command = root.wrapped([root.command, "check", "--cache", root.cache]);
+            probe.running = true;
+        }
+    }
+
+    Process {
+        id: probe
+
+        stderr: StdioCollector {
+            id: probeErrors
+        }
+        onExited: code => {
+            if (code === 0) {
+                root.recover();
+                return;
+            }
+            console.debug(Log.icons, "the converter still can't work (" + code + "): " + probeErrors.text.trim().split("\n").pop());
+            root.retryDelay = Math.min(root.retryDelay * 2, Tokens.appIconRetryLast);
+            retry.interval = root.retryDelay;
+            retry.start();
         }
     }
 }
