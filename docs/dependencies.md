@@ -101,7 +101,7 @@ it, its part of quick settings hides and the shell logs one line (see `docs/desi
 | glib2 | 2.90.2-1.1 | `gsettings`, for the GTK and libadwaita settings |
 | breeze-icons | 6.32.0-1.1 | The icons Kiri's icon theme doesn't draw (it inherits Breeze) |
 | breeze-cursors | 6.8.4-1.1 | The pointer in the Kiri session |
-| librsvg | 2:2.63.4-1.1 | `rsvg-convert` in `scripts/check`, which renders every generated icon |
+| librsvg | 2:2.63.4-1.1 | `rsvg-convert` in `scripts/check`, which renders every generated icon, and at run time in `kiri-icons` (Phase 10), which renders app icons and initials to convert them. A package dependency since Phase 10 |
 | python-gobject | 3.58.1-1 | Also `scripts/lib/gtk-css-check`, which loads the generated GTK themes in GTK 3 and 4 |
 
 ## Used but not pinned (Phase 9)
@@ -110,6 +110,12 @@ it, its part of quick settings hides and the shell logs one line (see `docs/desi
 |---|---|---|
 | kanshi | not installed (1.9.0-1 in extra; its man pages read from the signed package) | Optional: applies the layout `kiri-displays save` writes (`kiri-displays.service`). The unit is skipped without it |
 | wdisplays | not installed (1.3.0-1 in extra) | Optional: arranging the screens before saving the layout |
+
+## Used but not pinned (Phase 10)
+
+| Package | Installed | What Kiri uses |
+|---|---|---|
+| python | 3.14.10-3 | `kiri-icons` converts app icons with the standard library only (zlib, json, hashlib), at run time |
 
 ## Used by the tests only (Phase 4d)
 

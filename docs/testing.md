@@ -14,7 +14,12 @@ layers:
    - `tests/install/test-install.sh`, which runs install and uninstall against a throwaway
      `HOME`: dry run, backup and restore of a user's file, a repeat install, refusing a
      foreign folder, a clean uninstall that keeps the user's `config.json`;
-   - the unit tests.
+   - the unit tests, and the Python ones for the theme generator, `kiri-displays` and
+     `kiri-icons` (`tests/icons/`: a logo on a plate and one in two colours are cut out of
+     ink, a gradient stays whole, a see-through seam doesn't stop the cut, a glow is
+     dropped, a rim isn't cut, a distinctive outline is kept, a plain disc, artwork and an
+     unreadable file get initials in the container for the app's kind, the cache is reused
+     and renewed, bad requests are answered).
 3. **Smoke test**: `scripts/smoke` starts a headless labwc with 2 virtual outputs on a
    private D-Bus bus, launches the shell with no user config and without the KDE platform
    theme (as `kiri-shell.service` starts it), and checks that:
@@ -85,6 +90,11 @@ layers:
      switch shows a toast; the state file keeps the choice;
    - pins: the dock starts empty, pinning and unpinning through the test hooks, the state
      file, and the pins coming back after a reload;
+   - app icons (Phase 10): Kate's icon, pinned, is converted by the repo's `kiri-icons` into
+     `.dev/icon-cache` (dev and test runs never touch `~/.cache`); the dock draws only mixes
+     of the panel and ink (a colourful icon would fail); `icons.apps` in the config switches
+     Kate to its initials live and back; Dusk swaps the file to Dusk ink, and back; the tray
+     app's theme icon (by name, `image://icon/kate`) is converted, not initials;
    - the log stays free of warnings.
 
    **Relock test**: `scripts/test-relock` checks the crash safety `recovery.md` relies on.
@@ -126,6 +136,9 @@ layers:
      shows it, and the test password unlocks. With Qt's threaded render loop the unplug
      sometimes ends the shell (backlog B-039); the test then reports a known failure, which
      doesn't fail the run, and the lock checks after it don't run;
+   - no icon converter (the session's `KIRI_ICONS` names a file that isn't there): one
+     warning, the dock shows the apps' own colourful icons, and another app adds no
+     warning;
    - the log has no warnings beyond the ones the test provokes.
 4. **Manual checks** in the nested session (`scripts/dev`), using the checklists below. For
    visual changes, add a `grim` screenshot next to the design frame.
@@ -499,3 +512,23 @@ settings. `--screenshot DIR` takes headless screenshots instead.
       colours.
 - [ ] After the install (with the owner's go): the same in the Kiri session, and in Plasma,
       Dolphin and Firefox in Kiri's colours. `scripts/uninstall` brings Breeze Dark back.
+
+### App icons (Phase 10)
+
+`scripts/icon-sheet` draws every installed app's icon next to Kiri's version in both themes
+(`.dev/icon-sheet.png`; `--only firefox,steam --cell 128` for a closer look). In
+`scripts/dev`, or the installed session after the handover:
+
+- [ ] Dock, launcher, a notification (`notify-send -a Firefox -i firefox Hi`) and the tray
+      show each app's logo as one ink shape with the logo cut out; the panel shows through
+      the cut.
+- [ ] Dusk (quick settings): every icon turns Dusk's light ink at once.
+- [ ] An app that can't be converted (a Steam game's cover art) shows its initials, in a
+      circle for games, a screen for terminals and editors, a page for documents, the tool
+      shape otherwise.
+- [ ] `"icons": {"apps": {"btop": "letters"}}` in the config turns btop's icon into "B"
+      at once; removing it brings the logo back.
+- [ ] A new app (installed while the shell runs) shows the generic app glyph for a moment,
+      then its logo.
+- [ ] Fail-soft: with `KIRI_ICONS` unset (`scripts/dev` with the variable removed), the
+      apps' own icons show, and the log says so once.
