@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # fake-tray-item: a made-up tray app for scripts/test-ui. It publishes one StatusNotifierItem
-# ("Kiri Test", the kwrite icon) with a D-Bus menu: "Open Kiri Test", a checkbox, a
+# ("Kiri Test", the kate icon) with a D-Bus menu: "Open Kiri Test", a checkbox, a
 # disabled entry, a separator, a "More" submenu holding "Inner one", and "_Quit". It writes
 # every call it gets to the file named by $1, one per line ("item Activate", "menu clicked
 # 2"), and quits when "_Quit" is chosen. Run it only inside a test session: it registers
@@ -81,7 +81,7 @@ def item_property(_conn, _sender, _path, _iface, name):
     s = lambda x: GLib.Variant("s", x)  # noqa: E731
     return {
         "Category": s("ApplicationStatus"), "Id": s("kiri-test"), "Title": s("Kiri Test"),
-        "Status": s("Active"), "IconName": s("kwrite"),
+        "Status": s("Active"), "IconName": s("kate"),
         "ToolTip": GLib.Variant("(sa(iiay)ss)", ("", [], "Kiri Test", "A made-up tray app")),
         "Menu": GLib.Variant("o", "/Menu"), "ItemIsMenu": GLib.Variant("b", False),
     }[name]

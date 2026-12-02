@@ -35,14 +35,23 @@ Scope {
             });
         }
 
-        /// Returns the dock items as JSON: [{ key, pinned, windows, focused }].
+        /// Returns the dock items as JSON: [{ key, pinned, windows, focused, icon, iconHow }],
+        /// icon being the converted icon file shown in the current theme ("" while there's
+        /// none) and iconHow how kiri-icons made it.
         function dock(): string {
-            return JSON.stringify(Apps.dockItems.map(item => ({
-                        "key": item.key,
-                        "pinned": item.pinned,
-                        "windows": item.windows.length,
-                        "focused": item.windows.indexOf(Windows.active) >= 0
-                    })));
+            return JSON.stringify(Apps.dockItems.map(item => {
+                const e = Apps.entry(item.app);
+                // As DockItem asks for it.
+                const answer = AppIcons.answer(e?.icon ?? "", e?.id ?? "", e?.name ?? item.app, e?.categories ?? []);
+                return {
+                    "key": item.key,
+                    "pinned": item.pinned,
+                    "windows": item.windows.length,
+                    "focused": item.windows.indexOf(Windows.active) >= 0,
+                    "icon": answer && !answer.failed ? (Tokens.dusk ? answer.Dusk : answer.Kiri) : "",
+                    "iconHow": answer?.how ?? ""
+                };
+            }));
         }
 
         /// Returns the screens as JSON: { main, screens: [{ name, model, x, y }] }.
@@ -340,6 +349,8 @@ Scope {
             return JSON.stringify({
                 "available": Tray.available,
                 "items": Tray.items.map(i => Tray.tooltip(i)),
+                // How each item's icon was made, as TrayPopup asks for it.
+                "icons": Tray.items.map(i => AppIcons.answer(i.icon, i.id, i.title !== "" ? i.title : i.id, [])?.how ?? ""),
                 "menu": {
                     "open": Tray.menuOpen,
                     "labels": Tray.menuEntries.map(e => e.separator ? "---" : e.text),

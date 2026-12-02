@@ -9,6 +9,11 @@
                                      TOLERANCE of it (to find a soft, resampled edge)
   png.py only IMAGE #RRGGBB          prints "only" if every pixel is that colour, else
                                      "other X Y" with the first pixel that isn't
+  png.py between IMAGE X0 Y0 X1 Y1 #A #B TOLERANCE
+                                     prints "between" if every pixel in the box (inclusive)
+                                     is a mix of colours A and B, give or take TOLERANCE per
+                                     channel, else "other X Y #RRGGBB" with the first that
+                                     isn't
 
 IMAGE is a PNG or a binary PPM. grim writes 8-bit RGB or RGBA PNGs without interlacing, which
 is all this decodes. Decoding a PNG here takes seconds for a full HD screenshot, so large
@@ -129,6 +134,23 @@ def main(argv):
                 xs += [first // bpp, last // bpp]
                 ys.append(y)
         print(f"{min(xs)} {min(ys)} {max(xs)} {max(ys)}" if xs else "none")
+    elif len(argv) == 10 and argv[1] == "between":
+        width, height, bpp, rows = load(argv[2])
+        x0, y0, x1, y1 = (int(v) for v in argv[3:7])
+        a, b = bytes.fromhex(argv[7].lstrip("#")), bytes.fromhex(argv[8].lstrip("#"))
+        tolerance = int(argv[9])
+        span = [b[c] - a[c] for c in range(3)]
+        length = sum(s * s for s in span) or 1
+        for y in range(max(y0, 0), min(y1, height - 1) + 1):
+            row = rows[y]
+            for x in range(max(x0, 0), min(x1, width - 1) + 1):
+                p = row[x * bpp:x * bpp + 3]
+                # How far along A to B the pixel is, then how far it sits from that mix.
+                t = max(0.0, min(1.0, sum((p[c] - a[c]) * span[c] for c in range(3)) / length))
+                if any(abs(p[c] - (a[c] + t * span[c])) > tolerance for c in range(3)):
+                    print("other %d %d #%02X%02X%02X" % (x, y, p[0], p[1], p[2]))
+                    return
+        print("between")
     elif len(argv) == 4 and argv[1] == "only":
         width, _, bpp, rows = load(argv[2])
         colour = bytes.fromhex(argv[3].lstrip("#"))

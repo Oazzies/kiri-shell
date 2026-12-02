@@ -80,7 +80,7 @@ Singleton {
         const request = root.requestFor(source, appId, name, Array.from(categories));
         if (request === null)
             return "";
-        const key = JSON.stringify([request.source, request.name, request.categories, request.letters]);
+        const key = root.keyOf(request);
         const answer = root.results[key];
         if (answer === undefined) {
             root.ask(key, request);
@@ -89,6 +89,19 @@ Singleton {
         if (answer.failed)
             return "";
         return "file://" + (Tokens.dusk ? answer.Dusk : answer.Kiri);
+    }
+
+    /// Returns the converter's answer for an icon, as url() takes it: {Kiri, Dusk, how} with
+    /// the two files and how it was made, {failed: true}, or null when there's none yet.
+    /// Asks for nothing (the tests read it).
+    function answer(source: string, appId: string, name: string, categories: list<string>): var {
+        const request = root.requestFor(source, appId, name, Array.from(categories));
+        return request === null ? null : (root.results[root.keyOf(request)] ?? null);
+    }
+
+    // Returns the key a request is known by: what it's made from.
+    function keyOf(request: var): string {
+        return JSON.stringify([request.source, request.name, request.categories, request.letters]);
     }
 
     /// Returns what to ask kiri-icons for: {source, name, categories, letters}, or null when

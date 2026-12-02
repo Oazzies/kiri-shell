@@ -64,8 +64,11 @@
 # - the main screen: only HEADLESS-1, made the leftmost, has the bar, dock, clock, toasts,
 #   OSD and lock form; HEADLESS-2 shows only the wallpaper, locked too, and switching
 #   HEADLESS-1 off moves them over;
-# - the Dusk switch recolours the shell at once and asks kiri-appearance (a fake here) to
-#   switch the apps, with a toast if that fails;
+# - app icons in Kiri's style: a pinned app's icon is converted (into .dev/icon-cache, never
+#   ~/.cache), the dock draws only ink on its panel, config icons.apps switches an app to its
+#   initials live, and the tray app's icon is converted;
+# - the Dusk switch recolours the shell and its app icons at once and asks kiri-appearance (a
+#   fake here) to switch the apps, with a toast if that fails;
 # - Do Not Disturb is written to the state file and comes back after a reload;
 # - the shell log stays free of warnings;
 # - last, Log out quits the shell cleanly and ends the test session's own labwc.
@@ -344,6 +347,45 @@ expect "org.kde.kwrite" "and out of the state file" state_pins
 ipc pin org.kde.kate
 expect "org.kde.kwrite org.kde.kate" "pinned again, it goes at the end" dock_pinned
 
+# App icons in Kiri's style (ADR 0010), converted by the repo's kiri-icons into the shared
+# .dev/icon-cache (scripts/lib/common.sh).
+INK="$(token ink)"
+readonly INK
+# Prints "yes" if the dock's icon for app $1 is a converted file for theme $2 in the
+# development cache, else what it is.
+dock_icon_is() {
+	ipc dock | python3 -I -c 'import json,os,sys
+items={i["key"]:i for i in json.load(sys.stdin)}
+f=items.get(sys.argv[1],{}).get("icon","")
+ok=f.startswith(sys.argv[3]+"/") and f.endswith("-"+sys.argv[2]+".png") and os.path.isfile(f)
+print("yes" if ok else (f or "none"))' "$1" "$2" "$DEV_DIR/icon-cache"
+}
+# Prints "between" if the dock on HEADLESS-1, left of its edge, draws only mixes of the
+# panel and ink (icons, indicators and glyphs), else the first other pixel.
+dock_only_ink() {
+	shot HEADLESS-1 dock-icons
+	png between "$shots/dock-icons.png" 0 $((BAR_HEIGHT + 1)) $((DOCK_WIDTH - 2)) $((OUT_H - 1)) "$PANEL" "$INK" 16
+}
+expect yes "a pinned app's icon is converted for Kiri" dock_icon_is org.kde.kate Kiri
+expect between "the dock draws its icons in ink only" dock_only_ink
+config="$run_dir/no-config.json"
+# Writes $1 as the config in one step: the shell watches the file, and a write in place could
+# be read while it's still empty, which the shell rightly warns about.
+write_config() {
+	printf '%s\n' "$1" >"$config.tmp"
+	mv -f "$config.tmp" "$config"
+}
+write_config '{"version": 2, "icons": {"apps": {"org.kde.kate.desktop": "letters"}}}'
+expect "initials (asked for)" "config icons.apps switches an app to its initials, live" dock_field org.kde.kate iconHow
+rm -f "$config"
+# Prints "logo" if the dock shows Kate's own logo, converted, else how its icon was made.
+kate_logo() {
+	local how
+	how="$(dock_field org.kde.kate iconHow)"
+	[[ -n "$how" && "$how" != initials* ]] && echo logo || echo "$how"
+}
+expect logo "and back to its logo without it" kate_logo
+
 # Desktops: one per output, though only the main one draws more than its colour.
 desktops="$(grep -c 'kiri.desktop: desktop created on' "$run_dir/qs.log" || true)"
 if [[ "$desktops" == 2 ]]; then
@@ -352,17 +394,10 @@ else
 	fail "expected 2 desktops, log shows $desktops"
 fi
 
-# The desktop, and its live sun settings. The session's config file doesn't exist until
-# these checks write it; removing it again brings back the defaults.
+# The desktop, and its live sun settings. The session's config file doesn't exist here (the
+# icon checks above removed theirs); removing it again brings back the defaults.
 expect ok "the desktop on HEADLESS-1 matches the layout" desktop_matches HEADLESS-1 "$OUT_W" "$OUT_H" 1
 expect only "HEADLESS-2 has no sun or clock" plain HEADLESS-2
-config="$run_dir/no-config.json"
-# Writes $1 as the config in one step: the shell watches the file, and a write in place could
-# be read while it's still empty, which the shell rightly warns about.
-write_config() {
-	printf '%s\n' "$1" >"$config.tmp"
-	mv -f "$config.tmp" "$config"
-}
 write_config "{ \"version\": 1, \"desktop\": { \"sun\": { \"color\": \"$OTHER_SUN\" } } }"
 expect "$OTHER_SUN" "a sun colour in the config shows live" sun_colour
 write_config '{ "version": 1, "desktop": { "sun": { "visible": false } } }'
@@ -1091,6 +1126,9 @@ if python3 -I -c 'import gi; gi.require_version("Gio", "2.0")' 2>/dev/null; then
 	expect '["Kiri Test"]' "and is listed by its name" hook_field items tray
 	ipc clickHiddenIcons HEADLESS-1
 	expect "tray HEADLESS-1" "the arrow opens the hidden icons" popup
+	# Its icon is the kate theme icon, by name: converted once shown, not initials.
+	tray_icon_converted() { ipc tray | python3 -I -c 'import json,sys; h=json.load(sys.stdin)["icons"]; print("yes" if h and h[0] and not h[0].startswith("initials") else h)'; }
+	expect yes "its theme icon is converted" tray_icon_converted
 	wtype -k Shift_L -s 300 -k Return
 	expect none "Enter asks the app to show itself and closes them" popup
 	expect 1 "the app is asked" tray_said "item Activate"
@@ -1311,6 +1349,7 @@ bar_pixel() {
 expect Kiri "at start the apps are switched to the shell's theme, once" appearance_calls
 ipc setDusk true
 expect "$(token panel Dusk)" "Dusk recolours the bar at once" bar_pixel
+expect yes "and the dock's app icons" dock_icon_is org.kde.kate Dusk
 expect "Kiri Dusk" "and switches the apps" appearance_calls
 expect true "the state file keeps it" state_field dusk
 touch "$run_dir/runtime/appearance.fail"
@@ -1318,6 +1357,7 @@ ipc setDusk false
 # The toast first: it's up for 5 s.
 expect 1 "a failed switch of the apps shows a toast" notes toasts
 expect "$PANEL" "switching back to Kiri recolours the bar" bar_pixel
+expect yes "and the app icons" dock_icon_is org.kde.kate Kiri
 expect "Kiri Dusk Kiri" "and asks for the apps again" appearance_calls
 rm -f "$run_dir/runtime/appearance.fail"
 toasts_leave "the toast leaves"
