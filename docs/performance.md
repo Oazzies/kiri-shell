@@ -469,3 +469,31 @@ bar instead of two. The other screen's desktop window stays, without its clock a
 Not measured by `scripts/measure`, and reasoning only: the icon skin's shader runs when an
 icon is drawn, not while idle (ADR 0009); the dock starts empty, so it draws fewer icons at
 start than Phase 8's 11 pins; Dusk changes no work while idle.
+
+## Phase 10 (2026-12-08): app logos in Kiri's style
+
+Measured with `scripts/measure`, Phase 9's `src/` (tag `phase-9`, through `--src`) and Phase
+10's (`1d8cb9f`), in three pairs, the second in the opposite order. The machine settled
+during the runs (load average 2.5 at the start, 0.8 by the third pair).
+
+| Metric | Phase 9, 1 | Phase 10, 1 | Phase 10, 2 | Phase 9, 2 | Phase 9, 3 | Phase 10, 3 |
+|---|---|---|---|---|---|---|
+| Start-up (median of 10) | 235 ms | 238 ms | 235 ms | 196 ms | 194 ms | 197 ms |
+| Start-up CPU (median of 10) | 250 ms | 260 ms | 250 ms | 220 ms | 220 ms | 220 ms |
+| Idle CPU over 60 s | 0.233 % | 0.183 % | 0.200 % | 0.133 % | 0.133 % | 0.150 % |
+| Wake-ups | 25.90 /s | 26.10 /s | 29.95 /s | 25.90 /s | 25.35 /s | 24.28 /s |
+| Threads | 12 | 12 | 12 | 12 | 12 | 12 |
+| Pss | 184 MiB | 178 MiB | 184 MiB | 184 MiB | 186 MiB | 184 MiB |
+
+**No change read.** The 40 ms between the second pair's runs follows the load (the third
+pair, on a quiet machine, is 3 ms apart), and every other figure moves both ways between
+pairs. The measured session starts with an empty dock and a closed launcher, so it asks
+for no icons; the shader it no longer has ran only when an icon was drawn.
+
+Converting, measured outside the shell: `scripts/icon-sheet` converts all 62 of the
+owner's apps from nothing in 10.7 s (10.0 s CPU, one core), and that includes drawing each
+app's original and the sheet itself, so it's an upper bound. The shell does the same once,
+in the background, in runs of 24, the first time the launcher opens; after that each
+icon is read from the cache. The cache for those 62 apps is 744 KiB (two 96 px PNGs and a
+note per icon). At start, the icons already in the cache take one run of `kiri-icons`
+(B-048). Nothing runs while idle.
