@@ -9,12 +9,17 @@ the shell (src/services/AppIcons.qml) only ever shows finished files.
   kiri-icons render --cache DIR --style JSON [REQUEST...]
 
 takes requests as arguments, or with none, from stdin, one per line; each is a JSON object:
-  {"key": "...", "source": "<icon name or absolute path>", "name": "<app name>",
-   "categories": ["Game", ...], "letters": false}
+  {"key": "...", "source": "<icon name or absolute path>", "dir": "<folder to look in
+   first, optional>", "name": "<app name>", "categories": ["Game", ...], "letters": false}
 and answers each on stdout, one line each, as soon as it's done:
   {"key": "...", "files": {"Kiri": "/path.png", "Dusk": "/path.png"}, "how": "..."}
 or {"key": "...", "error": "..."} for a request it can't serve. Exits 1 if any failed, 2 on
-bad arguments.
+bad arguments, 3 if it can't work at all (no rsvg-convert, or the cache can't be written).
+
+  kiri-icons check --cache DIR
+
+exits 0 if render could work, else 3 with the reason on stderr (the shell asks this before
+it tries again after a 3).
 
 How an icon is converted. It's drawn at twice the output size, then:
 - its shape is what's solid, without glows and shadows; the ink fills it;
@@ -56,8 +61,13 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
 import png  # noqa: E402  (scripts/lib/png.py)
 
-# Bump when the conversion changes, so cached icons are made again.
-VERSION = 1
+# The converter's own code (this file and png.py), part of every cache name, so a changed
+# converter makes its icons again instead of serving old ones.
+CODE = hashlib.sha256(Path(__file__).read_bytes() + Path(png.__file__).read_bytes()).hexdigest()[:16]
+# Exit code: the converter can't work at all (AppIcons.qml stops asking until `check` passes).
+CANT_WORK = 3
+# The largest icon file read: an app can name any file as its icon.
+MOST_BYTES = 8 * 1024 * 1024
 # Drawn at this many times the output size, so edges can be smoothed on the way down.
 OVERSAMPLE = 2
 # The converter's own tuning, as fractions of the working size or plain ratios. Not design
@@ -169,15 +179,17 @@ def icon_roots(env):
     return roots
 
 
-def size_of(path):
-    """How large an icon file is drawn: scalable counts as largest, else the size folder."""
-    if path.suffix == ".svg":
-        return 100000
+def rank(path):
+    """How good an icon file is to convert, as a sort key: a scalable one first, then the
+    largest size folder (an SVG in apps/16 is a simplified 16 px drawing), then an SVG over
+    a PNG of the same size."""
+    size = 48
     for part in reversed(path.parts):
         m = re.fullmatch(r"(\d+)(?:x\d+)?(?:@(\d+))?", part)
         if m:
-            return int(m.group(1)) * int(m.group(2) or 1)
-    return 48
+            size = int(m.group(1)) * int(m.group(2) or 1)
+            break
+    return ("scalable" in path.parts, size, path.suffix == ".svg")
 
 
 class IconIndex:
@@ -191,7 +203,8 @@ class IconIndex:
         if root not in self.by_root:
             found = {}
             for dirpath, _, names in os.walk(root):
-                if "symbolic" in dirpath:
+                # Inside the root only: a home folder named "symbolic" isn't a symbolic icon.
+                if "symbolic" in os.path.relpath(dirpath, root):
                     continue
                 for name in names:
                     stem, ext = os.path.splitext(name)
@@ -205,12 +218,14 @@ class IconIndex:
         for root in self.roots:
             paths = self.files(root).get(name)
             if paths:
-                return max(paths, key=lambda p: (size_of(p), p.suffix == ".svg"))
+                return max(paths, key=rank)
         return None
 
 
-def resolve(source, index):
-    """The icon file for `source`, an absolute path or an icon name, or None."""
+def resolve(source, index, folder=""):
+    """The icon file for `source`, an absolute path or an icon name, or None. A name is
+    looked up first in `folder`, an absolute path, if given (a tray app that ships its icons
+    in its own folder), then in the themes."""
     if source.startswith("/"):
         p = Path(source)
         return p if p.is_file() else None
@@ -218,8 +233,13 @@ def resolve(source, index):
     for ext in ICON_EXTS:
         if name.endswith(ext):
             name = name[: -len(ext)]
-    if not name or "/" in name:
+    if not name or "/" in name or name in (".", ".."):
         return None
+    if folder.startswith("/"):
+        for ext in ICON_EXTS:
+            p = Path(folder) / (name + ext)
+            if p.is_file():
+                return p
     return index.find(name)
 
 
@@ -235,16 +255,43 @@ def run_rsvg(svg_or_path, size, out):
     return done.returncode == 0 and Path(out).is_file()
 
 
+def temp_beside(path):
+    """A new, empty file next to `path` with a name no other run uses: what's written into
+    the cache goes there first and is then renamed over `path`, so two runs on one cache
+    (two shells, or a dev and a test session) never meet half-written files."""
+    fd, name = tempfile.mkstemp(dir=path.parent, prefix="." + path.name + ".", suffix=".tmp")
+    os.close(fd)
+    return Path(name)
+
+
+def write_atomically(path, data):
+    """Writes bytes `data` to `path` in one step (see temp_beside)."""
+    tmp = temp_beside(path)
+    try:
+        tmp.write_bytes(data)
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def read_png(path):
+    """The bytes of PNG file `path`, or None if it isn't one or is too large to be an icon."""
+    try:
+        with open(path, "rb") as f:
+            if f.read(len(PNG_SIGNATURE)) != PNG_SIGNATURE or os.fstat(f.fileno()).st_size > MOST_BYTES:
+                return None
+            return PNG_SIGNATURE + f.read()
+    except OSError:
+        return None
+
+
 def rasterize(path, size, tmp):
     """The icon at `path` drawn at size x size, centred, as a flat list of (r, g, b, a), or
     None if it can't be read. PNGs go through a wrapping SVG, so every kind of PNG is read
     the same way and scaled smoothly."""
-    if path.suffix == ".png":
-        try:
-            raw = path.read_bytes()
-        except OSError:
-            return None
-        if not raw.startswith(PNG_SIGNATURE):
+    if path.suffix.lower() == ".png":
+        raw = read_png(path)
+        if raw is None:
             return None
         data = base64.b64encode(raw).decode("ascii")
         wrapper = Path(tmp) / "wrap.svg"
@@ -253,6 +300,11 @@ def rasterize(path, size, tmp):
                            f'xlink:href="data:image/png;base64,{data}"/></svg>', encoding="ascii")
         src = wrapper
     else:
+        try:
+            if path.stat().st_size > MOST_BYTES:
+                return None
+        except OSError:
+            return None
         src = path
     out = Path(tmp) / "icon.png"
     if not run_rsvg(src, size, out):
@@ -284,9 +336,7 @@ def write_png(path, size, ink, coverage):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
     data = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0))
             + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b""))
-    tmp = Path(str(path) + ".kiri-tmp")
-    tmp.write_bytes(data)
-    os.replace(tmp, path)
+    write_atomically(path, data)
 
 
 # --- converting ----------------------------------------------------------------------------
@@ -672,15 +722,33 @@ def letters_svg(name, categories, style, ink):
 
 # --- requests ------------------------------------------------------------------------------
 
-def cache_name(path, request, style):
-    """The cache file stem for a request: what it was made from, and how."""
-    stat = path.stat() if path else None
-    basis = json.dumps([VERSION, str(path) if path else None, stat.st_mtime_ns if stat else None,
-                        request["name"], sorted(request["categories"]), request["letters"],
-                        style["size"], {t: list(v) for t, v in style["ink"].items()}, style["font"],
-                        style["fontWeight"], style["letterSize"], style["containers"], style["grid"]],
-                       sort_keys=True)
+def stem_of(*parts):
+    """A cache file stem for what an icon is made from: the converter's code, then `parts`."""
+    basis = json.dumps([CODE, *parts], sort_keys=True)
     return hashlib.sha256(basis.encode("utf-8")).hexdigest()[:32]
+
+
+def logo_stem(path, style):
+    """The cache stem of a logo converted from icon file `path`. It doesn't depend on the
+    app's name, so a tray app whose title changes doesn't make its icon again."""
+    stat = path.stat()
+    return stem_of("logo", str(path), stat.st_mtime_ns, stat.st_size, style["size"], {t: list(v) for t, v in style["ink"].items()})
+
+
+def letters_stem(name, categories, style):
+    """The cache stem of initials: by the letters and the container, not the whole name, so
+    apps with the same initials and kind share the files."""
+    return stem_of("letters", initials(name), kind_for(categories), style["size"], {t: list(v) for t, v in style["ink"].items()},
+                   style["font"], style["fontWeight"], style["letterSize"], style["containers"], style["grid"])
+
+
+def cached(files):
+    """True if every file in `files` is there and not empty (an empty one is what a crash
+    while writing can leave)."""
+    try:
+        return all(f.stat().st_size > 0 for f in files)
+    except OSError:
+        return False
 
 
 def check_request(obj):
@@ -690,59 +758,111 @@ def check_request(obj):
     source = obj.get("source", "")
     name = obj.get("name", "")
     cats = obj.get("categories", [])
-    if not isinstance(source, str) or not isinstance(name, str):
-        raise RequestError("source and name must be text")
+    folder = obj.get("dir", "")
+    if not isinstance(source, str) or not isinstance(name, str) or not isinstance(folder, str):
+        raise RequestError("source, dir and name must be text")
     if not isinstance(cats, list) or not all(isinstance(c, str) for c in cats):
         raise RequestError("categories must be a list of text")
-    return {"key": obj["key"], "source": source, "name": name or obj["key"], "categories": cats,
+    return {"key": obj["key"], "source": source, "dir": folder, "name": name, "categories": cats,
             "letters": obj.get("letters") is True}
 
 
 def serve(request, style, cache, index, tmp):
-    """Makes (or finds) the icon files for one checked request; returns its result."""
-    path = None if request["letters"] else resolve(request["source"], index)
-    stem = cache_name(path, request, style)
+    """Makes (or finds) the icon files for one checked request; returns its result.
+
+    A logo is kept under its file's stem with a note of how it was made. A logo that can't
+    be converted keeps only the note ("initials (why)"), and the initials are kept under
+    their own stem, shared by every app with the same letters and kind."""
+    if request["letters"]:
+        return serve_letters(request, style, cache, "asked for")
+    path = resolve(request["source"], index, request["dir"])
+    if path is None:
+        return serve_letters(request, style, cache, "no icon file")
+    try:
+        stem = logo_stem(path, style)
+    except OSError:
+        return serve_letters(request, style, cache, "unreadable icon file")
     files = {t: cache / f"{stem}-{t}.png" for t in THEMES}
     meta = cache / f"{stem}.how"
-    if all(f.is_file() for f in files.values()) and meta.is_file():
-        return {"key": request["key"], "files": {t: str(f) for t, f in files.items()}, "how": meta.read_text(encoding="utf-8").strip()}
-    size = style["size"]
-    how = None
-    if request["letters"]:
-        reason = "asked for"
-    elif path is None:
-        reason = "no icon file"
+    try:
+        how = meta.read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeDecodeError):
+        how = ""
+    if how.startswith("initials (") and how.endswith(")"):
+        return serve_letters(request, style, cache, how[len("initials ("):-1])
+    if how and cached(files.values()):
+        return answer(request, files, how)
+    n = style["size"] * OVERSAMPLE
+    pixels = rasterize(path, n, tmp)
+    if pixels is None:
+        how, coverage = "initials (unreadable icon file)", None
     else:
-        n = size * OVERSAMPLE
-        pixels = rasterize(path, n, tmp)
-        if pixels is None:
-            reason = "unreadable icon file"
+        coverage, how = convert(pixels, n)
+        if coverage is None:
+            how = f"initials ({how})"
         else:
-            coverage, how = convert(pixels, n)
-            reason = how
-            if coverage is not None:
-                small = shrink(coverage, n, OVERSAMPLE)
-                for t in THEMES:
-                    write_png(files[t], size, style["ink"][t], small)
-            else:
-                how = None
-    if how is None:
+            small = shrink(coverage, n, OVERSAMPLE)
+            for t in THEMES:
+                write_png(files[t], style["size"], style["ink"][t], small)
+    write_atomically(meta, (how + "\n").encode("utf-8"))
+    if coverage is None:
+        return serve_letters(request, style, cache, how[len("initials ("):-1])
+    return answer(request, files, how)
+
+
+def serve_letters(request, style, cache, reason):
+    """Makes (or finds) the initials for a request; returns its result."""
+    stem = letters_stem(request["name"], request["categories"], style)
+    files = {t: cache / f"{stem}-{t}.png" for t in THEMES}
+    if not cached(files.values()):
         for t in THEMES:
-            svg = Path(tmp) / "letters.svg"
-            svg.write_text(letters_svg(request["name"], request["categories"], style, style["ink"][t]), encoding="utf-8")
-            if not run_rsvg(svg, size, Path(str(files[t]) + ".kiri-tmp")):
-                raise RequestError("rsvg-convert couldn't draw the initials")
-            os.replace(Path(str(files[t]) + ".kiri-tmp"), files[t])
-        how = f"initials ({reason})"
-    meta.write_text(how + "\n", encoding="utf-8")
+            fd, name = tempfile.mkstemp(dir=cache, suffix=".svg")
+            os.close(fd)
+            svg = Path(name)
+            out = temp_beside(files[t])
+            try:
+                svg.write_text(letters_svg(request["name"], request["categories"], style, style["ink"][t]), encoding="utf-8")
+                if not run_rsvg(svg, style["size"], out):
+                    raise RequestError("rsvg-convert couldn't draw the initials")
+                os.replace(out, files[t])
+            finally:
+                svg.unlink(missing_ok=True)
+                out.unlink(missing_ok=True)
+    return answer(request, files, f"initials ({reason})")
+
+
+def answer(request, files, how):
+    """The answer line for a request served from `files`."""
     return {"key": request["key"], "files": {t: str(f) for t, f in files.items()}, "how": how}
+
+
+def cant_work(cache):
+    """Why render can't work with `cache` at all, or "" if it can."""
+    if shutil.which("rsvg-convert") is None:
+        return "rsvg-convert is not installed (package librsvg)"
+    try:
+        cache.mkdir(parents=True, exist_ok=True)
+        temp_beside(cache / "probe").unlink()
+    except OSError as e:
+        return f"the cache folder can't be written: {e.strerror or e}"
+    return ""
 
 
 def main(argv, stdin=sys.stdin, stdout=sys.stdout, env=None):
     env = os.environ if env is None else env
     args = list(argv)
+    if len(args) == 3 and args[0] == "check" and args[1] == "--cache":
+        if not Path(args[2]).is_absolute():
+            print("kiri-icons: error: --cache must be an absolute path", file=sys.stderr)
+            return 2
+        problem = cant_work(Path(args[2]))
+        if problem:
+            print(f"kiri-icons: error: {problem}", file=sys.stderr)
+            return CANT_WORK
+        return 0
     if len(args) < 5 or args[0] != "render" or args[1] != "--cache" or args[3] != "--style":
-        print("Usage: kiri-icons render --cache DIR --style JSON [REQUEST...]  (or requests on stdin)", file=sys.stderr)
+        print("Usage: kiri-icons render --cache DIR --style JSON [REQUEST...]  (or requests on stdin)\n"
+              "       kiri-icons check --cache DIR", file=sys.stderr)
         return 2
     requests = args[5:] if len(args) > 5 else stdin
     cache = Path(args[2])
@@ -754,10 +874,10 @@ def main(argv, stdin=sys.stdin, stdout=sys.stdout, env=None):
     except RequestError as e:
         print(f"kiri-icons: error: {e}", file=sys.stderr)
         return 2
-    if shutil.which("rsvg-convert") is None:
-        print("kiri-icons: error: rsvg-convert is not installed (package librsvg)", file=sys.stderr)
-        return 1
-    cache.mkdir(parents=True, exist_ok=True)
+    problem = cant_work(cache)
+    if problem:
+        print(f"kiri-icons: error: {problem}", file=sys.stderr)
+        return CANT_WORK
     index = IconIndex(icon_roots(env))
     failed = 0
     with tempfile.TemporaryDirectory(prefix="kiri-icons-") as tmp:
@@ -772,7 +892,8 @@ def main(argv, stdin=sys.stdin, stdout=sys.stdout, env=None):
             except (ValueError, RequestError, OSError) as e:
                 failed += 1
                 result = {"key": key, "error": str(e)}
-                print(f"kiri-icons: warning: {key or 'a request'}: {e}", file=sys.stderr)
+                # Not the key: it holds the app's name, which for a tray app is its title.
+                print(f"kiri-icons: warning: a request failed: {e}", file=sys.stderr)
             stdout.write(json.dumps(result) + "\n")
             stdout.flush()
     return 1 if failed else 0

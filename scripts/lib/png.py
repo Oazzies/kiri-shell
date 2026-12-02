@@ -27,7 +27,8 @@ import zlib
 def load(path):
     """Returns (width, height, bytes per pixel, rows) of a non-interlaced 8-bit PNG or a
     binary PPM."""
-    data = open(path, "rb").read()
+    with open(path, "rb") as f:
+        data = f.read()
     if data.startswith(b"P6"):
         return load_ppm(data)
     pos = 8

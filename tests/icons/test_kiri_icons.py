@@ -2,7 +2,8 @@
 cut out of ink, a rim along the outline isn't, noise and unreadable files get the app's
 initials in the container for its kind, lookup prefers a scalable icon, results are cached,
 and bad requests are answered, not fatal. Icons are drawn here as SVG; rendering needs
-rsvg-convert. Run by scripts/check."""
+rsvg-convert, which the shell needs too: without it these fail rather than skip. Run by
+scripts/check."""
 
 import contextlib
 import importlib.machinery
@@ -12,6 +13,8 @@ import json
 import os
 import random
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -72,7 +75,6 @@ def noise():
     return svg(cells)
 
 
-@unittest.skipIf(shutil.which("rsvg-convert") is None, "rsvg-convert (librsvg) is not installed")
 class Convert(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -188,6 +190,57 @@ class Convert(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(os.stat(second["files"]["Kiri"]).st_mtime_ns, stamp)
 
+    def test_upper_case_png_is_read(self):
+        source = self.icon("plate.svg", PLATE)
+        png_file = self.dir / "Plate.PNG"
+        self.assertTrue(ki.run_rsvg(source, 64, png_file))
+        self.assertNotRegex(self.serve(str(png_file))["how"], "^initials")
+
+    def test_a_logo_does_not_depend_on_the_name(self):
+        source = self.icon("plate.svg", PLATE)
+        self.assertEqual(self.serve(source, name="One")["files"], self.serve(source, name="Two")["files"])
+
+    def test_same_initials_share_files(self):
+        one = self.serve("", name="Kiri Test", letters=True)
+        two = self.serve("", name="Kiri Tray", letters=True)
+        self.assertEqual(one["files"], two["files"])
+        self.assertNotEqual(one["files"], self.serve("", name="Other", letters=True)["files"])
+
+    def test_a_logo_that_needs_initials_keeps_the_reason(self):
+        source = self.icon("disc.svg", DISC)
+        first = self.serve(source, name="Disc")
+        self.assertEqual(first["how"], "initials (nothing inside a plain shape)")
+        again = self.serve(source, name="Disc")
+        self.assertEqual(again, first)
+        self.assertEqual(self.serve("", name="Disc", letters=True)["files"], first["files"])
+
+    def test_an_empty_cached_file_is_made_again(self):
+        source = self.icon("plate.svg", PLATE)
+        first = self.serve(source)
+        Path(first["files"]["Kiri"]).write_bytes(b"")
+        self.assertGreater(os.stat(self.serve(source)["files"]["Kiri"]).st_size, 0)
+
+    def test_an_empty_name_gets_a_question_mark(self):
+        request = ki.check_request({"key": "k", "name": "", "letters": True})
+        self.assertEqual(ki.initials(request["name"]), "?")
+
+    def test_runs_at_once_share_the_cache(self):
+        # Eight converters on one cache, all making the same files: every answer is whole.
+        source = self.icon("plate.svg", PLATE)
+        reqs = [json.dumps({"key": f"k{i}", "source": source, "name": "App"}) for i in range(3)]
+        reqs.append(json.dumps({"key": "l", "letters": True, "name": "Letters"}))
+        runs = [subprocess.Popen([sys.executable, "-I", str(REPO_ROOT / "scripts/kiri-icons"), "render", "--cache", str(self.cache),
+                                  "--style", json.dumps(STYLE), *reqs], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                for _ in range(8)]
+        for run in runs:
+            out, err = run.communicate(timeout=120)
+            self.assertEqual(run.returncode, 0, err)
+            for line in out.splitlines():
+                result = json.loads(line)
+                self.assertNotIn("error", result)
+                self.assertTrue(all(os.stat(f).st_size > 0 for f in result["files"].values()))
+        self.assertEqual([p for p in os.listdir(self.cache) if p.endswith(".tmp") or p.endswith(".svg")], [])
+
     def test_a_changed_icon_is_made_again(self):
         source = self.icon("plate.svg", PLATE)
         first = self.serve(source)
@@ -220,6 +273,31 @@ class Lookup(unittest.TestCase):
         self.assertEqual(ki.resolve("foo.png", index), svg_file)
         self.assertIsNone(ki.resolve("bar", index))
         self.assertIsNone(ki.resolve("../foo", index))
+
+    def test_largest_svg_folder(self):
+        data = ".local/share/icons/hicolor"
+        self.put(f"{data}/16x16/apps/foo.svg")
+        big = self.put(f"{data}/64x64/apps/foo.svg")
+        self.put(f"{data}/32x32/apps/foo.png")
+        index = ki.IconIndex(ki.icon_roots({"HOME": str(self.home), "XDG_DATA_DIRS": str(self.home / "none")}))
+        self.assertEqual(ki.resolve("foo", index), big)
+
+    def test_symbolic_only_inside_the_root(self):
+        home = self.home / "symbolic"
+        p = home / ".local/share/icons/hicolor/48x48/apps/foo.png"
+        p.parent.mkdir(parents=True)
+        p.write_text("x")
+        index = ki.IconIndex(ki.icon_roots({"HOME": str(home), "XDG_DATA_DIRS": str(self.home / "none")}))
+        self.assertEqual(ki.resolve("foo", index), p)
+
+    def test_own_folder_first(self):
+        data = ".local/share/icons/hicolor"
+        self.put(f"{data}/scalable/apps/foo.svg")
+        own = self.put("app/icons/foo.png")
+        index = ki.IconIndex(ki.icon_roots({"HOME": str(self.home), "XDG_DATA_DIRS": str(self.home / "none")}))
+        self.assertEqual(ki.resolve("foo", index, str(own.parent)), own)
+        self.assertNotEqual(ki.resolve("foo", index, "relative"), own)
+        self.assertIsNone(ki.resolve("..", index, str(own.parent)))
 
     def test_largest_png(self):
         data = ".local/share/icons/hicolor"
@@ -265,6 +343,19 @@ class Requests(unittest.TestCase):
         self.assertEqual(self.run_main(["render", "--cache", "relative", "--style", json.dumps(STYLE)])[0], 2)
         self.assertEqual(self.run_main(["render", "--cache", "/tmp/x", "--style", "{}"])[0], 2)
 
+    def test_rsvg_convert_is_installed(self):
+        self.assertIsNotNone(shutil.which("rsvg-convert"), "rsvg-convert (librsvg) is needed by kiri-icons")
+
+    def test_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(self.run_main(["check", "--cache", tmp + "/icons"])[0], 0)
+            blocked = Path(tmp) / "file"
+            blocked.write_text("x")
+            self.assertEqual(self.run_main(["check", "--cache", str(blocked / "icons")])[0], ki.CANT_WORK)
+            self.assertEqual(self.run_main(["render", "--cache", str(blocked / "icons"), "--style", json.dumps(STYLE), "{}"])[0],
+                             ki.CANT_WORK)
+            self.assertEqual(self.run_main(["check", "--cache", "relative"])[0], 2)
+
     def test_bad_style_values(self):
         bad = dict(STYLE, ink={"Kiri": "red", "Dusk": "#000000"})
         with self.assertRaises(ki.RequestError):
@@ -274,7 +365,6 @@ class Requests(unittest.TestCase):
         with self.assertRaises(ki.RequestError):
             ki.parse_style(json.dumps(bad))
 
-    @unittest.skipIf(shutil.which("rsvg-convert") is None, "rsvg-convert (librsvg) is not installed")
     def test_bad_requests_are_answered(self):
         with tempfile.TemporaryDirectory() as tmp:
             lines = "not json\n" + json.dumps({"source": "x"}) + "\n" + json.dumps({"key": "ok", "letters": True, "name": "Ok"}) + "\n"
@@ -286,7 +376,6 @@ class Requests(unittest.TestCase):
         self.assertEqual(results[2]["key"], "ok")
         self.assertEqual(results[2]["how"], "initials (asked for)")
 
-    @unittest.skipIf(shutil.which("rsvg-convert") is None, "rsvg-convert (librsvg) is not installed")
     def test_requests_as_arguments(self):
         with tempfile.TemporaryDirectory() as tmp:
             one = json.dumps({"key": "a", "letters": True, "name": "Ay"})
