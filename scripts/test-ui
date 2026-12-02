@@ -368,6 +368,15 @@ dock_only_ink() {
 }
 expect yes "a pinned app's icon is converted for Kiri" dock_icon_is org.kde.kate Kiri
 expect between "the dock draws its icons in ink only" dock_only_ink
+# Prints a hash of what the dock on HEADLESS-1 draws: a logo, initials and the generic glyph
+# a missing image falls back to all differ, so a change proves the converted files show.
+dock_digest() {
+	shot HEADLESS-1 dock-digest
+	png digest "$shots/dock-digest.png" 0 $((BAR_HEIGHT + 1)) $((DOCK_WIDTH - 2)) $((OUT_H - 1))
+}
+# Prints "same" if the dock looks as it did with Kate's logo, else "changed".
+dock_vs_logo() { [[ "$(dock_digest)" == "$logo_digest" ]] && echo same || echo changed; }
+logo_digest="$(dock_digest)"
 config="$run_dir/no-config.json"
 # Writes $1 as the config in one step: the shell watches the file, and a write in place could
 # be read while it's still empty, which the shell rightly warns about.
@@ -377,6 +386,7 @@ write_config() {
 }
 write_config '{"version": 2, "icons": {"apps": {"org.kde.kate.desktop": "letters"}}}'
 expect "initials (asked for)" "config icons.apps switches an app to its initials, live" dock_field org.kde.kate iconHow
+expect changed "and the dock shows them" dock_vs_logo
 rm -f "$config"
 # Prints "logo" if the dock shows Kate's own logo, converted, else how its icon was made.
 kate_logo() {
@@ -385,6 +395,7 @@ kate_logo() {
 	[[ -n "$how" && "$how" != initials* ]] && echo logo || echo "$how"
 }
 expect logo "and back to its logo without it" kate_logo
+expect same "which the dock shows again" dock_vs_logo
 
 # Desktops: one per output, though only the main one draws more than its colour.
 desktops="$(grep -c 'kiri.desktop: desktop created on' "$run_dir/qs.log" || true)"
@@ -1347,9 +1358,12 @@ bar_pixel() {
 	png pixel "$shots/bar.png" $((OUT_W / 4)) $((BAR_HEIGHT / 2))
 }
 expect Kiri "at start the apps are switched to the shell's theme, once" appearance_calls
+# Kate's Dusk file goes first, as if the cache were emptied: the dock must make it again.
+rm -f "$(ipc dock | python3 -I -c 'import json,sys; print([i for i in json.load(sys.stdin) if i["key"]=="org.kde.kate"][0]["icon"].replace("-Kiri.png","-Dusk.png"))')"
 ipc setDusk true
 expect "$(token panel Dusk)" "Dusk recolours the bar at once" bar_pixel
-expect yes "and the dock's app icons" dock_icon_is org.kde.kate Dusk
+expect yes "and the dock's app icons, making a deleted one again" dock_icon_is org.kde.kate Dusk
+provoked+=("Cannot open: file://$DEV_DIR/icon-cache/")
 expect "Kiri Dusk" "and switches the apps" appearance_calls
 expect true "the state file keeps it" state_field dusk
 touch "$run_dir/runtime/appearance.fail"

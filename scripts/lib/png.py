@@ -9,6 +9,8 @@
                                      TOLERANCE of it (to find a soft, resampled edge)
   png.py only IMAGE #RRGGBB          prints "only" if every pixel is that colour, else
                                      "other X Y" with the first pixel that isn't
+  png.py digest IMAGE X0 Y0 X1 Y1    prints a hash of the pixels in the box (inclusive), to
+                                     tell whether what's drawn there changed
   png.py between IMAGE X0 Y0 X1 Y1 #A #B TOLERANCE
                                      prints "between" if every pixel in the box (inclusive)
                                      is a mix of colours A and B, give or take TOLERANCE per
@@ -19,6 +21,7 @@ IMAGE is a PNG or a binary PPM. grim writes 8-bit RGB or RGBA PNGs without inter
 is all this decodes. Decoding a PNG here takes seconds for a full HD screenshot, so large
 shots are taken as PPM (`grim -t ppm`), which is raw pixels.
 """
+import hashlib
 import struct
 import sys
 import zlib
@@ -135,6 +138,13 @@ def main(argv):
                 xs += [first // bpp, last // bpp]
                 ys.append(y)
         print(f"{min(xs)} {min(ys)} {max(xs)} {max(ys)}" if xs else "none")
+    elif len(argv) == 7 and argv[1] == "digest":
+        width, height, bpp, rows = load(argv[2])
+        x0, y0, x1, y1 = (int(v) for v in argv[3:7])
+        h = hashlib.sha256()
+        for y in range(max(y0, 0), min(y1, height - 1) + 1):
+            h.update(bytes(rows[y][max(x0, 0) * bpp:(min(x1, width - 1) + 1) * bpp]))
+        print(h.hexdigest()[:16])
     elif len(argv) == 10 and argv[1] == "between":
         width, height, bpp, rows = load(argv[2])
         x0, y0, x1, y1 = (int(v) for v in argv[3:7])
