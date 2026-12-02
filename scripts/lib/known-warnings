@@ -7,3 +7,8 @@ Ignoring unexpected wl_keyboard.leave event
 # B-033: on the second lock in a session Qt still holds the first lock's destroyed password
 # field as the text-input focus, so it doesn't enable input methods there; typing works.
 QWaylandTextInputv3::enableSurface(wl_surface*) Trying to enable
+# B-049: a network device that comes and goes within moments on the real NetworkManager (a
+# container's veth link) is removed before Quickshell's backend has registered it, and the
+# backend says so; the device was never shown, nothing changes.
+quickshell.network.networkmanager: Sent removal signal for
+quickshell.network.networkmanager: Failed to get device type: QDBusError("org.freedesktop.DBus.Error.UnknownMethod", "Object does not exist at path
