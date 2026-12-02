@@ -13,8 +13,8 @@
 # so an interrupted install can still be undone or finished.
 
 # Sets CONFIG_HOME, DATA_HOME, STATE_HOME, SHELL_DIR, SHARE_PICKER, THEME_NAME, THEME_DIR,
-# ICON_DIR, their DUSK_ twins, SCRIPTS_DIR, MANIFEST, INSTALL_FILES and INSTALL_PARENTS
-# from HOME and the XDG base directory variables.
+# ICON_DIR, their DUSK_ twins, SCRIPTS_DIR, MANIFEST, ICON_CACHE, INSTALL_FILES and
+# INSTALL_PARENTS from HOME and the XDG base directory variables.
 # The variables it sets are read by the scripts that source this file, which shellcheck
 # can't see when it checks this file on its own.
 # shellcheck disable=SC2034
@@ -38,6 +38,11 @@ resolve_install_paths() {
 	# display layout) and the libraries they use.
 	SCRIPTS_DIR="$DATA_HOME/kiri-shell/scripts"
 	MANIFEST="$STATE_HOME/kiri-shell/install-manifest"
+	# Where the shell keeps app icons converted by kiri-icons (src/services/AppIcons.qml,
+	# which also ignores a relative XDG_CACHE_HOME). Written at run time, not installed.
+	local cache_home="${XDG_CACHE_HOME:-}"
+	[[ "$cache_home" == /* ]] || cache_home="$HOME/.cache"
+	ICON_CACHE="$cache_home/kiri-shell/icons"
 	# Every file an install has ever written. The manifest may name only these, so a damaged
 	# manifest can't make uninstall delete anything else. A file a later version stops
 	# shipping stays in this list, so the next install can still remove it.

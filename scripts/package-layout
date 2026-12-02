@@ -38,8 +38,8 @@ trap 'rm -rf "${work:?}"' EXIT
 # The repo's runtime parts. In a git checkout only tracked files go in, so editor files and
 # local runs stay out.
 runtime=(src labwc portals systemd session scripts/install scripts/uninstall scripts/gen-labwc
-	scripts/gen-themes scripts/kiri-appearance scripts/kiri-displays scripts/lib/common.sh scripts/lib/install.sh
-	scripts/lib/settings.sh VERSION)
+	scripts/gen-themes scripts/kiri-appearance scripts/kiri-displays scripts/kiri-icons scripts/lib/common.sh
+	scripts/lib/install.sh scripts/lib/settings.sh scripts/lib/png.py VERSION)
 if git -C "$REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1; then
 	mapfile -d '' -t paths < <(git -C "$REPO_ROOT" ls-files -z -- "${runtime[@]}")
 else

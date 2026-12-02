@@ -112,7 +112,9 @@ expected=(
 	.config/ghostty/themes/KiriDusk
 	.local/share/kiri-shell/scripts/kiri-appearance
 	.local/share/kiri-shell/scripts/kiri-displays
+	.local/share/kiri-shell/scripts/kiri-icons
 	.local/share/kiri-shell/scripts/lib/settings.sh
+	.local/share/kiri-shell/scripts/lib/png.py
 	.local/state/kiri-shell/install-manifest
 )
 
@@ -162,6 +164,18 @@ if grep -qE '@[A-Za-z][A-Za-z0-9]*@' "$fake_home/.config/labwc/rc.xml"; then
 	fail "installed rc.xml still has placeholders"
 fi
 
+# The shell is told where the installed kiri-icons is, and that copy runs: it finds the
+# library it imports next to it.
+icons="$fake_home/.local/share/kiri-shell/scripts/kiri-icons"
+grep -qx "KIRI_ICONS=$icons" "$fake_home/.config/labwc/environment" ||
+	fail "the installed environment doesn't point KIRI_ICONS at the installed kiri-icons"
+icon_style='{"size":16,"grid":40,"ink":{"Kiri":"#000000","Dusk":"#FFFFFF"},"font":"Noto Sans","fontWeight":700,"letterSize":[0.75,0.6],"containers":{"circle":{"path":"M2 20h36z","glyph":[7,7,26,26]},"screen":{"path":"M2 20h36z","glyph":[7,7,26,26]},"page":{"path":"M2 20h36z","glyph":[7,7,26,26]},"tool":{"path":"M2 20h36z","glyph":[7,7,26,26]}}}'
+if ! isolated "$fake_home" "$icons" render --cache "$tmp/icon-cache" --style "$icon_style" '{"key":"k","letters":true,"name":"Kiri"}' >"$tmp/out.log" 2>&1 ||
+	! grep -q '"how": "initials (asked for)"' "$tmp/out.log"; then
+	fail "the installed kiri-icons doesn't run: $(tail -n1 "$tmp/out.log")"
+fi
+rm -rf "${tmp:?}/icon-cache"
+
 # The launcher entry runs the installed kiri-displays.
 grep -qx "Exec=\"$fake_home/.local/share/kiri-shell/scripts/kiri-displays\" save" "$fake_home/.local/share/applications/kiri-display-layout.desktop" ||
 	fail "the display layout entry doesn't run the installed kiri-displays"
@@ -186,15 +200,20 @@ $(snapshot "$other_home")"
 
 # 5. Uninstall removes everything and restores the user's file. A user's config.json is
 # never touched. A layout kiri-displays saved goes too: kanshi's config as Kiri wrote it
-# (its checksum matches the record) and the layouts.
+# (its checksum matches the record) and the layouts, and so do the app icons the shell
+# converted; the rest of the cache folder stays.
 mkdir -p "$fake_home/.config/kiri-shell" "$fake_home/.config/kanshi"
 echo '{"version": 1}' >"$fake_home/.config/kiri-shell/config.json"
 printf 'profile kiri-1 {\n}\n' >"$fake_home/.config/kanshi/config"
 sha256sum <"$fake_home/.config/kanshi/config" | cut -d' ' -f1 >"$fake_home/.local/state/kiri-shell/kanshi-config.sha256"
 echo '{"version": 1, "layouts": {}}' >"$fake_home/.local/state/kiri-shell/displays.json"
+mkdir -p "$fake_home/.cache/kiri-shell/icons" "$fake_home/.cache/other"
+echo icon >"$fake_home/.cache/kiri-shell/icons/a-Kiri.png"
 run uninstall || fail "uninstall exited non-zero: $(tail -n1 "$tmp/out.log")"
 left="$(snapshot | grep -vE "$settings_left" | grep -vE "$settings_dirs")"
-[[ "$left" == "./.config/
+[[ "$left" == "./.cache/
+./.cache/other/
+./.config/
 ./.config/kiri-shell/
 ./.config/kiri-shell/config.json $(echo '{"version": 1}' | sha256sum | cut -c1-16)
 ./.config/labwc/
@@ -440,6 +459,7 @@ for f in usr/bin/kiri usr/share/kiri-shell/src/shell.qml usr/share/kiri-shell/sc
 	usr/share/licenses/kiri-shell/LICENSE usr/share/themes/KiriDusk/labwc/themerc usr/share/themes/KiriDusk/gtk-3.0/gtk.css \
 	usr/share/icons/KiriDusk/index.theme usr/share/color-schemes/KiriDusk.colors usr/share/ghostty/themes/KiriDusk \
 	usr/share/kiri-shell/scripts/kiri-appearance usr/share/kiri-shell/scripts/kiri-displays \
+	usr/share/kiri-shell/scripts/kiri-icons usr/share/kiri-shell/scripts/lib/png.py \
 	usr/lib/systemd/user/kiri-displays.service usr/share/applications/kiri-display-layout.desktop; do
 	[[ -f "$pkg/$f" ]] || fail "the package lacks /$f"
 done
@@ -477,6 +497,8 @@ grep -qx "QS_CONFIG_PATH=$pkg_root/src" "$pkg_home/.config/labwc/environment" ||
 	fail "kiri setup's environment doesn't point QS_CONFIG_PATH at the package's shell"
 grep -qx "KIRI_APPEARANCE=$pkg_root/scripts/kiri-appearance" "$pkg_home/.config/labwc/environment" ||
 	fail "kiri setup's environment doesn't point KIRI_APPEARANCE at the package's script"
+grep -qx "KIRI_ICONS=$pkg_root/scripts/kiri-icons" "$pkg_home/.config/labwc/environment" ||
+	fail "kiri setup's environment doesn't point KIRI_ICONS at the package's script"
 grep -qx "chooser_cmd=$pkg_root/portals/kiri-share-picker" "$pkg_home/.config/xdg-desktop-portal-wlr/labwc" ||
 	fail "kiri setup's portal config doesn't use the package's share picker"
 if command -v plasma-apply-colorscheme >/dev/null; then

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # uninstall: removes everything scripts/install wrote, as listed in its manifest, and puts
 # back any file the install had backed up and every app setting it changed (unless the user
-# has changed that setting since), and the display layouts kiri-displays kept. Directories
+# has changed that setting since), the display layouts kiri-displays kept and the app icons
+# the shell converted. Directories
 # the install created are removed if they're empty; nothing else is touched. It also undoes an install that stopped halfway.
 set -euo pipefail
 
@@ -85,6 +86,16 @@ displays_args=(forget)
 $dry_run && displays_args+=(--dry-run)
 "$(dirname "${BASH_SOURCE[0]}")/kiri-displays" "${displays_args[@]}" ||
 	warn "couldn't remove the display layouts; run kiri-displays forget to retry"
+
+# The app icons the shell converted (kiri-icons), also written at run time. Only Kiri's own
+# folder, and its parent if that's left empty.
+if [[ -d "$ICON_CACHE" && ! -L "$ICON_CACHE" ]]; then
+	info "removing the converted app icons in $ICON_CACHE"
+	act rm -rf "${ICON_CACHE:?}"
+	if ! $dry_run && [[ -d "${ICON_CACHE%/*}" && -z "$(ls -A "${ICON_CACHE%/*}")" ]]; then
+		act rmdir "${ICON_CACHE%/*}"
+	fi
+fi
 
 for path in "${!PREV_FILES[@]}"; do
 	# A file whose backup was planned but never made is still the user's original: the

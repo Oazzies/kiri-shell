@@ -14,7 +14,7 @@ license=('GPL-3.0-or-later')
 # Quickshell's QML API changes between releases, so the shell is pinned to one (ADR 0002).
 depends=(
 	'quickshell>=0.3.2' 'quickshell<0.3.3'
-	'labwc' 'uwsm' 'bash' 'python' 'systemd'
+	'labwc' 'uwsm' 'bash' 'python' 'systemd' 'librsvg'
 	'pipewire' 'wireplumber'
 	'xdg-desktop-portal' 'xdg-desktop-portal-wlr' 'xdg-desktop-portal-gtk'
 	'wl-clipboard' 'cliphist'

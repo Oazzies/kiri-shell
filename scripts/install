@@ -44,7 +44,7 @@ Installs:
 * ~/.config/xdg-desktop-portal-wlr/labwc
   ~/.config/systemd/user/               kiri-session.target, kiri-shell.service,
                                         kiri-displays.service
-  ~/.local/share/kiri-shell/scripts/        kiri-appearance, kiri-displays
+  ~/.local/share/kiri-shell/scripts/        kiri-appearance, kiri-displays, kiri-icons
   ~/.local/share/applications/kiri-display-layout.desktop   "Save display layout"
 * ~/.config/kiri-shell/                     created empty if missing, for the user's config.json
 The manifest goes to ~/.local/state/kiri-shell/install-manifest.
@@ -83,11 +83,13 @@ resolve_install_paths
 read_manifest
 undo="scripts/uninstall"
 appearance="$SCRIPTS_DIR/kiri-appearance"
+icons="$SCRIPTS_DIR/kiri-icons"
 if $packaged; then
 	# The package's own copies, under REPO_ROOT (/usr/share/kiri-shell).
 	SHELL_DIR="$REPO_ROOT/src"
 	SHARE_PICKER="$REPO_ROOT/portals/kiri-share-picker"
 	appearance="$REPO_ROOT/scripts/kiri-appearance"
+	icons="$REPO_ROOT/scripts/kiri-icons"
 	undo="kiri reset"
 	[[ -f "$SHELL_DIR/shell.qml" ]] || die "no shell at $SHELL_DIR; is the kiri-shell package installed?"
 else
@@ -98,7 +100,7 @@ else
 	# the package's copy of the scripts (that's --packaged, `kiri setup`).
 	git -C "$REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1 ||
 		die "$REPO_ROOT isn't a git checkout; with the kiri-shell package, run \`kiri setup\` instead"
-	sources=(src labwc systemd portals session scripts/gen-labwc scripts/gen-themes scripts/kiri-appearance scripts/kiri-displays scripts/lib)
+	sources=(src labwc systemd portals session scripts/gen-labwc scripts/gen-themes scripts/kiri-appearance scripts/kiri-displays scripts/kiri-icons scripts/lib)
 	if ! $allow_dirty && [[ -n "$(git -C "$REPO_ROOT" status --porcelain -- "${sources[@]}")" ]]; then
 		die "${sources[*]} have uncommitted changes; commit them or pass --allow-dirty"
 	fi
@@ -121,6 +123,9 @@ KIRI_SESSION=uwsm
 # Switches the apps between the Kiri and Dusk themes when the shell does
 # (src/services/Appearance.qml).
 KIRI_APPEARANCE=$appearance
+# Draws app icons in Kiri's style, for the dock, launcher, notifications and tray
+# (src/services/AppIcons.qml).
+KIRI_ICONS=$icons
 EOF
 "$REPO_ROOT/scripts/gen-themes" "$work/themes" || die "generating the app themes failed; run scripts/gen-themes to see why"
 cat "$work/themes/session/environment" >>"$work/environment"
@@ -155,12 +160,14 @@ if ! $packaged; then
 		"$work/themes/data/color-schemes/$DUSK_THEME_NAME.colors|$DATA_HOME/color-schemes/$DUSK_THEME_NAME.colors|0644"
 		"$work/themes/config/ghostty/themes/$DUSK_THEME_NAME|$CONFIG_HOME/ghostty/themes/$DUSK_THEME_NAME|0644"
 	)
-	# kiri-appearance, kiri-displays and the libraries they source, laid out as in the repo.
+	# kiri-appearance, kiri-displays, kiri-icons and the libraries they use, laid out as in
+	# the repo.
 	mkdir -p "$work/appearance/lib"
-	cp -p "$REPO_ROOT/scripts/kiri-appearance" "$REPO_ROOT/scripts/kiri-displays" "$work/appearance/"
+	cp -p "$REPO_ROOT/scripts/kiri-appearance" "$REPO_ROOT/scripts/kiri-displays" "$REPO_ROOT/scripts/kiri-icons" "$work/appearance/"
 	# The launcher entry runs the installed copy; Exec needs its absolute path.
 	sed "s|@kiriDisplays@|\"$SCRIPTS_DIR/kiri-displays\"|" "$REPO_ROOT/session/kiri-display-layout.desktop" >"$work/kiri-display-layout.desktop"
-	cp -p "$REPO_ROOT/scripts/lib/common.sh" "$REPO_ROOT/scripts/lib/install.sh" "$REPO_ROOT/scripts/lib/settings.sh" "$work/appearance/lib/"
+	cp -p "$REPO_ROOT/scripts/lib/common.sh" "$REPO_ROOT/scripts/lib/install.sh" "$REPO_ROOT/scripts/lib/settings.sh" \
+		"$REPO_ROOT/scripts/lib/png.py" "$work/appearance/lib/"
 	# The shell: the tracked files of src/, so editor files and local junk stay out.
 	mkdir -p "$work/shell"
 	while IFS= read -r -d '' f; do
