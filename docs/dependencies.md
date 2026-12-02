@@ -108,7 +108,6 @@ it, its part of quick settings hides and the shell logs one line (see `docs/desi
 
 | Package | Installed | What Kiri uses |
 |---|---|---|
-| qt6-shadertools | 6.12.1-1.1 | `qsb --qt6`, which compiles `src/components/shaders/duotone.frag` to the committed `.qsb`; `scripts/check` rebuilds it and compares. Not needed at run time |
 | kanshi | not installed (1.9.0-1 in extra; its man pages read from the signed package) | Optional: applies the layout `kiri-displays save` writes (`kiri-displays.service`). The unit is skipped without it |
 | wdisplays | not installed (1.3.0-1 in extra) | Optional: arranging the screens before saving the layout |
 
