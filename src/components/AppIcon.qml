@@ -7,8 +7,9 @@ import qs.theme
 // the logo cut out, or its initials in the shape for its kind when the logo can't be
 // converted. AppIcons makes the image once per icon and colour theme; this only shows it, so
 // switching to Dusk swaps the file. It shows nothing while the image is being made or can't
-// be: `missing` tells the caller to draw the generic app glyph. In a session without the
-// converter it shows the app's own icon as it is.
+// be: `missing` tells the caller to draw the generic app glyph. With the app icon style
+// switched to the apps' own, or in a session without the converter, it shows the app's own
+// icon as it is.
 Item {
     id: root
 
@@ -25,7 +26,7 @@ Item {
     /// Loads the image off the main thread. The tray turns it off (see TrayPopup.qml).
     property bool asynchronous: true
     /// The image URL shown, or "" while there's none.
-    readonly property string url: AppIcons.available ? AppIcons.url(root.source, root.appId, root.name, root.categories) : root.ownUrl()
+    readonly property string url: AppIcons.converting ? AppIcons.url(root.source, root.appId, root.name, root.categories) : root.ownUrl()
     /// True when there's no image to show, so the caller draws its fallback.
     readonly property bool missing: root.url === "" || image.status === Image.Error
 
@@ -52,7 +53,7 @@ Item {
         // at scale 1.5 a 40 px icon covers 60 pixels, and an image loaded at 40 is
         // stretched, blurred. A converted file is loaded whole (it's made larger than any
         // icon is drawn), an app's own icon at a multiple of its size.
-        sourceSize: AppIcons.available ? Qt.size(Tokens.appIconFileSize, Tokens.appIconFileSize) : Qt.size(root.width * Tokens.appIconLoadScale, root.height * Tokens.appIconLoadScale)
+        sourceSize: AppIcons.converting ? Qt.size(Tokens.appIconFileSize, Tokens.appIconFileSize) : Qt.size(root.width * Tokens.appIconLoadScale, root.height * Tokens.appIconLoadScale)
         // Drawn smaller than it was loaded: mipmaps keep the edges smooth, not jagged.
         mipmap: true
         fillMode: Image.PreserveAspectFit
@@ -62,7 +63,7 @@ Item {
         // A converted file that can't be loaded was removed from the cache while the shell
         // ran: it's made again.
         onStatusChanged: {
-            if (image.status === Image.Error && AppIcons.available && image.source.toString().startsWith("file://"))
+            if (image.status === Image.Error && AppIcons.converting && image.source.toString().startsWith("file://"))
                 AppIcons.reload(image.source.toString());
         }
     }

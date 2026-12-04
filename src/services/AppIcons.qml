@@ -11,10 +11,12 @@ import qs.theme
 // time an icon is asked for, the request is queued and "" comes back, and the binding updates
 // when the converter answers. Requests are sent in batches, one run at a time, and nothing
 // runs while no new icon is asked for. config icons.apps (Config.iconOverrides) gives an app
-// another icon or its initials. Without a converter (KIRI_ICONS unset, or it can't work),
-// `available` is false and surfaces show the apps' own icons as they are; a converter that
-// couldn't work is checked again now and then, and icons are converted once it can. The
-// converter runs at the lowest CPU and disk priority, so a game never waits on it.
+// another icon or its initials. The app icon style (the quick settings switch, else config
+// icons.style) can show the apps' own icons instead, and then nothing is converted. Without
+// a converter (KIRI_ICONS unset, or it can't work), `available` is false and surfaces show
+// the apps' own icons as they are; a converter that couldn't work is checked again now and
+// then, and icons are converted once it can. The converter runs at the lowest CPU and disk
+// priority, so a game never waits on it.
 Singleton {
     id: root
 
@@ -24,11 +26,20 @@ Singleton {
     /// The folder converted icons are kept in: KIRI_ICON_CACHE, else
     /// $XDG_CACHE_HOME/kiri-shell/icons.
     readonly property string cache: root.resolveCache()
-    /// True while icons can be converted; false shows the apps' own icons instead.
+    /// True while icons can be converted.
     readonly property bool available: root.command !== "" && !root.broken
+    /// True while surfaces show converted icons: Kiri's style is chosen and icons can be
+    /// converted. False shows the apps' own icons, and nothing is converted.
+    readonly property bool converting: root.available && root.kiriStyle
+    /// True while Kiri's icon style is chosen (the quick settings switch, else config
+    /// icons.style), false for the apps' own icons.
+    readonly property bool kiriStyle: (ShellState.appIconStyle !== "" ? ShellState.appIconStyle : Config.iconStyle) === "kiri"
     /// Internal: the answers by request key: {Kiri, Dusk, how}, or {failed: true}. Replaced,
     /// never changed in place, so bindings that read it update.
     property var results: ({})
+    /// Internal: config icons.style as last read, so a change to it (the file edited) wins
+    /// over the quick settings switch; "" before the first read.
+    property string seenConfigStyle: ""
     /// Internal: true while the converter can't work at all (see `retry`).
     property bool broken: false
     /// Internal: how long until the converter is checked again, while it's broken.
@@ -95,6 +106,13 @@ Singleton {
         if (answer.failed)
             return "";
         return root.fileUrl(Tokens.dusk ? answer.Dusk : answer.Kiri);
+    }
+
+    /// Chooses the app icon style, "kiri" or "apps", and remembers it (the quick settings
+    /// switch). It applies until config icons.style changes.
+    function setStyle(style: string): void {
+        ShellState.setAppIconStyle(style);
+        console.info(Log.icons, "app icon style: " + style);
     }
 
     /// Asks again for the icon shown at `url`, once, when its image can't be loaded: the
@@ -263,6 +281,18 @@ Singleton {
             next[key] = root.answers[key];
         root.answers = {};
         root.results = next;
+    }
+
+    Connections {
+        target: Config
+
+        function onReloaded(): void {
+            if (root.seenConfigStyle !== "" && Config.iconStyle !== root.seenConfigStyle) {
+                console.info(Log.icons, "app icon style from the config: " + Config.iconStyle);
+                ShellState.setAppIconStyle("");
+            }
+            root.seenConfigStyle = Config.iconStyle;
+        }
     }
 
     Component.onCompleted: {
