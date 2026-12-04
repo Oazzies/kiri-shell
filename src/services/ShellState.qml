@@ -24,6 +24,9 @@ Singleton {
     readonly property bool nightLight: root.current.nightLight
     /// The theme switch: on shows Dusk, off the design's Kiri theme (services/Appearance.qml).
     readonly property bool dusk: root.current.dusk
+    /// The app icon style switch: "kiri", "apps", or "" to follow config icons.style
+    /// (services/AppIcons.qml).
+    readonly property string appIconStyle: root.current.appIconStyle
     /// Whether the screen was locked when last written: a shell that starts while this is true
     /// locks again (services/Lock.qml).
     readonly property bool locked: root.current.locked
@@ -70,6 +73,12 @@ Singleton {
     /// Turns the Dusk theme on or off and remembers it.
     function setDusk(on: bool): void {
         root.change("dusk", on);
+    }
+
+    /// Sets the app icon style switch ("kiri", "apps", or "" to follow the config) and
+    /// remembers it.
+    function setAppIconStyle(style: string): void {
+        root.change("appIconStyle", style);
     }
 
     /// Remembers whether the screen is locked, and in which boot (`boot`, "" if unknown).

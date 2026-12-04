@@ -10,11 +10,20 @@ TestCase {
             "doNotDisturb": false,
             "nightLight": false,
             "dusk": false,
+            "appIconStyle": "",
             "locked": false,
             "lockedBoot": "",
             "recentApps": [],
             "pinnedApps": []
         });
+    }
+
+    function test_appIconStyleSwitch() {
+        compare(StateModel.parse('{ "version": 1, "appIconStyle": "apps" }').state.appIconStyle, "apps");
+        const bad = StateModel.parse('{ "appIconStyle": "own" }');
+        compare(bad.state.appIconStyle, "", "a bad value follows the config");
+        compare(bad.warnings.length, 1);
+        compare(bad.warnings[0].key, "appIconStyle");
     }
 
     function test_duskSwitch() {
@@ -30,6 +39,7 @@ TestCase {
             "doNotDisturb": true,
             "nightLight": false,
             "dusk": true,
+            "appIconStyle": "kiri",
             "locked": true,
             "lockedBoot": "0c2d9f8e-1b6a-4c4e-9a53-2f1e7d6c5b4a",
             "recentApps": ["org.example.Two", "org.example.One"],
