@@ -82,7 +82,9 @@ The dock, launcher, notifications and tray show each app's own logo, drawn in Ki
 one ink shape with the logo cut out ([ADR 0010](adr/0010-app-logos.md)). An icon that can't
 be converted shows the app's initials in a shape for its kind. When an app's result looks
 wrong, `icons.apps` gives it another source, keyed by its desktop ID (the desktop file's
-name, with or without `.desktop`: `firefox`, `org.kde.dolphin`):
+name, with or without `.desktop`: `firefox`, `org.kde.dolphin`). A tray icon is keyed by the
+tray app's own ID instead (the StatusNotifierItem ID the app gives itself), which is often,
+but not always, the same:
 
 ```json
 "icons": {
@@ -100,7 +102,8 @@ name, with or without `.desktop`: `firefox`, `org.kde.dolphin`):
   converts best.
 
 An entry that's none of these is logged and skipped; the others still apply. Converted
-icons are kept in `~/.cache/kiri-shell/icons/`; deleting that folder makes them again.
+icons are kept in `~/.cache/kiri-shell/icons/`; deleting that folder makes them again, also
+while the shell runs. A newer `kiri-icons` makes its icons again by itself.
 `scripts/icon-sheet` (in the source tree) draws every installed app's result on one sheet.
 
 The dock's pinned apps aren't set here. They're pinned and unpinned from the dock's
