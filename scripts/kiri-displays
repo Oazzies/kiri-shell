@@ -7,6 +7,9 @@ plugged in (systemd/kiri-displays.service runs it in the Kiri session only). Arr
 screens with wdisplays (or wlr-randr), then save:
 
   kiri-displays save [--dry-run]    remember the current layout and apply it from now on
+  kiri-displays save --auto         the same, as the shell runs it after the screens are
+                                    arranged: says nothing if the layout is already kept,
+                                    and leaves failures to the shell to show
   kiri-displays forget [--dry-run]  remove the kanshi config Kiri wrote, and its record
 
 One layout is kept per set of connected monitors, so a laptop alone and the laptop at its
@@ -187,6 +190,19 @@ def write_atomic(path, text):
     os.replace(tmp, path)
 
 
+def is_saved(paths, randr, warn):
+    """Whether the layout of `randr` is already kept, and kanshi's config is Kiri's and up to
+    date: saving it again would change nothing."""
+    layout = layout_from_randr(randr)
+    layouts = read_store(paths, warn)
+    if json.dumps(layouts.get(layout_key(layout))) != json.dumps(layout) or not config_is_kiris(paths):
+        return False
+    try:
+        return paths.config.read_text(encoding="utf-8") == render(layouts)
+    except OSError:
+        return False
+
+
 def save(paths, randr, dry_run, out, warn):
     """Keeps the layout of `randr` (wlr-randr's JSON) and writes kanshi's config. Returns the
     config text."""
@@ -258,10 +274,11 @@ def notify(summary, body):
 
 def main(argv, env=None):
     env = os.environ if env is None else env
-    args = [a for a in argv if a != "--dry-run"]
-    dry_run = len(args) != len(argv)
-    if len(args) != 1 or args[0] not in ("save", "forget"):
-        print("Usage: kiri-displays save|forget [--dry-run]", file=sys.stderr)
+    args = [a for a in argv if a not in ("--dry-run", "--auto")]
+    dry_run = "--dry-run" in argv
+    auto = "--auto" in argv
+    if len(args) != 1 or args[0] not in ("save", "forget") or (auto and (args[0] != "save" or dry_run)):
+        print("Usage: kiri-displays save [--dry-run|--auto] | forget [--dry-run]", file=sys.stderr)
         return 2
 
     def out(text):
@@ -278,10 +295,15 @@ def main(argv, env=None):
         code, text, err = run(["wlr-randr", "--json"])
         if code != 0:
             raise DisplayError(f"couldn't read the screens: {err or 'wlr-randr exited ' + str(code)}")
-        save(paths, json.loads(text), dry_run, out, warn)
+        randr = json.loads(text)
+        if auto and is_saved(paths, randr, warn):
+            print(f"{APP}: the layout is already saved", file=sys.stderr)
+            return 0
+        save(paths, randr, dry_run, out, warn)
     except (DisplayError, OSError, ValueError) as e:
         print(f"{APP}: error: {e}", file=sys.stderr)
-        if args[0] == "save" and not dry_run:
+        # The shell shows a failed automatic save once, rather than at every change.
+        if args[0] == "save" and not dry_run and not auto:
             notify("Display layout not saved", str(e))
         return 1
     if not dry_run:

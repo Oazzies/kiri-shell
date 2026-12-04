@@ -189,9 +189,22 @@ class SaveAndForget(unittest.TestCase):
         self.assertTrue(self.paths.config.exists())
         self.assertFalse(self.paths.store.exists())
 
+    def test_is_saved(self):
+        self.assertFalse(kd.is_saved(self.paths, [DELL, OTHER], self.warnings.append), "nothing kept yet")
+        self.save([DELL, OTHER])
+        self.assertTrue(kd.is_saved(self.paths, [OTHER, DELL], self.warnings.append), "the order wlr-randr lists them in")
+        moved = dict(DELL, position={"x": 0, "y": 1440})
+        self.assertFalse(kd.is_saved(self.paths, [moved, OTHER], self.warnings.append), "moved")
+        faster = dict(OTHER, modes=[dict(OTHER["modes"][0], refresh=164.999)])
+        self.assertFalse(kd.is_saved(self.paths, [DELL, faster], self.warnings.append), "another refresh rate")
+        self.paths.config.write_text(self.paths.config.read_text() + "# mine\n")
+        self.assertFalse(kd.is_saved(self.paths, [DELL, OTHER], self.warnings.append), "the config was edited")
+
     def test_usage(self):
         self.assertEqual(kd.main([], {"HOME": str(self.home)}), 2)
         self.assertEqual(kd.main(["load"], {"HOME": str(self.home)}), 2)
+        self.assertEqual(kd.main(["forget", "--auto"], {"HOME": str(self.home)}), 2)
+        self.assertEqual(kd.main(["save", "--auto", "--dry-run"], {"HOME": str(self.home)}), 2)
 
 
 if __name__ == "__main__":
