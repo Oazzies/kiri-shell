@@ -18,8 +18,9 @@ layers:
      `kiri-icons` (`tests/icons/`: a logo on a plate and one in two colours are cut out of
      ink, a gradient stays whole, a see-through seam doesn't stop the cut, a glow is
      dropped, a rim isn't cut, a distinctive outline is kept, a plain disc, artwork and an
-     unreadable file get initials in the container for the app's kind, the cache is reused
-     and renewed, bad requests are answered).
+     unreadable file get initials in the container for the app's kind, the largest
+     drawing of an icon is used, the cache is reused, renewed and shared by eight runs at
+     once, bad requests are answered, and `check` tells when it can't work).
 3. **Smoke test**: `scripts/smoke` starts a headless labwc with 2 virtual outputs on a
    private D-Bus bus, launches the shell with no user config and without the KDE platform
    theme (as `kiri-shell.service` starts it), and checks that:
@@ -93,8 +94,10 @@ layers:
    - app icons (Phase 10): Kate's icon, pinned, is converted by the repo's `kiri-icons` into
      `.dev/icon-cache` (dev and test runs never touch `~/.cache`); the dock draws only mixes
      of the panel and ink (a colourful icon would fail); `icons.apps` in the config switches
-     Kate to its initials live and back; Dusk swaps the file to Dusk ink, and back; the tray
-     app's theme icon (by name, `image://icon/kate`) is converted, not initials;
+     Kate to its initials live and back, and the dock's pixels change and come back (the
+     generic glyph a missing image falls back to wouldn't change); Dusk swaps the file to
+     Dusk ink, making Kate's again after the test deletes it, and back; the tray app's theme
+     icon (by name, `image://icon/kate`) is converted, not initials;
    - the log stays free of warnings.
 
    **Relock test**: `scripts/test-relock` checks the crash safety `recovery.md` relies on.
@@ -138,7 +141,8 @@ layers:
      doesn't fail the run, and the lock checks after it don't run;
    - no icon converter (the session's `KIRI_ICONS` names a file that isn't there): one
      warning, the dock shows the apps' own colourful icons, and another app adds no
-     warning;
+     warning; then the converter is put there, and within the shell's first check (60 s)
+     it says so and the dock turns to ink;
    - the log has no warnings beyond the ones the test provokes.
 4. **Manual checks** in the nested session (`scripts/dev`), using the checklists below. For
    visual changes, add a `grim` screenshot next to the design frame.
