@@ -311,6 +311,16 @@ TestCase {
         compare(r.config.screens.main, "");
     }
 
+    function test_iconStyle() {
+        compare(Schema.defaults().icons.style, "kiri");
+        let r = Schema.parse("{\"version\":2,\"icons\":{\"style\":\"apps\"}}");
+        compare(r.warnings, []);
+        compare(r.config.icons.style, "apps");
+        r = Schema.parse("{\"version\":2,\"icons\":{\"style\":\"Apps\"}}");
+        compare(keysOf(r.warnings), ["icons.style"]);
+        compare(r.config.icons.style, "kiri");
+    }
+
     function test_iconOverrides() {
         compare(Schema.defaults().icons.apps, {});
         let r = Schema.parse(JSON.stringify({

@@ -41,6 +41,9 @@ Singleton {
     /// The screen that shows the bar, dock and the rest: a connector name or a monitor model,
     /// or "" for the leftmost screen (services/ScreenModel.js).
     readonly property string screensMain: root.current.screens.main
+    /// App icons by default: "kiri" for logos in Kiri's style, "apps" for the apps' own
+    /// icons. The quick settings switch overrides it until this changes (AppIcons.qml).
+    readonly property string iconStyle: root.current.icons.style
     /// Icon fixes by desktop ID (without ".desktop"): "letters", an icon name or an
     /// absolute SVG or PNG path (docs/config.md). A var: a map whose keys are app IDs.
     readonly property var iconOverrides: root.current.icons.apps
