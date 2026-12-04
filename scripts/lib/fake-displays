@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# fake-displays: stands in for scripts/kiri-displays in headless test and development
+# sessions, so their made-up screens are never saved over the user's display layout. It only
+# records each call, one per line, in $KIRI_RUNTIME_DIR/displays.log, which scripts/test-ui
+# reads. While $KIRI_RUNTIME_DIR/displays.fail exists it fails, as a broken save would.
+set -euo pipefail
+
+# The shell can start before anything else has made the runtime folder.
+mkdir -p "${KIRI_RUNTIME_DIR:?}"
+printf '%s\n' "$*" >>"$KIRI_RUNTIME_DIR/displays.log"
+if [[ -e "$KIRI_RUNTIME_DIR/displays.fail" ]]; then
+	echo "kiri-displays: error: test-failure" >&2
+	exit 1
+fi

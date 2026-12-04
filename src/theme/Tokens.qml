@@ -349,6 +349,13 @@ Singleton {
     /// How long after pacman last wrote its log the updates are checked again: an update
     /// run writes it many times. Not in the design.
     readonly property int updatesRecheckDelay: 30000
+    /// How long the screens' arrangement has to stay as it is before it's saved: wdisplays
+    /// applies a change in several steps. Not in the design.
+    readonly property int displaySaveDelay: 3000
+    /// How long after the shell starts, or a screen is plugged in or out, a change to the
+    /// arrangement isn't saved: it's kanshi applying the saved layout, or labwc placing a new
+    /// screen, not the user. Not in the design.
+    readonly property int displaySaveGuard: 15000
     /// How many times its drawn size an app's own icon (not converted) is loaded at, so it
     /// stays sharp on a scaled screen up to this scale. Not in the design.
     readonly property int appIconLoadScale: 2

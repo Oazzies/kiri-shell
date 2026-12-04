@@ -33,6 +33,7 @@ ShellRoot {
     Component.onCompleted: {
         Quickshell.watchFiles = !Session.realSession;
         console.info(Log.shell, "started, config " + Config.path);
+        DisplayLayout.start();
     }
 
     // The theme can't read the config itself (services import the theme), so the reduced

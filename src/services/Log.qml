@@ -16,6 +16,12 @@ Singleton {
         defaultLogLevel: LoggingCategory.Info
     }
 
+    /// Keeping the display layout: automatic saves of the screen arrangement.
+    readonly property LoggingCategory displays: LoggingCategory {
+        name: "kiri.services.displays"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
     /// The top bar.
     readonly property LoggingCategory bar: LoggingCategory {
         name: "kiri.bar"
