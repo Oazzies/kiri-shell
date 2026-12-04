@@ -154,6 +154,17 @@ PopupSurface {
                 onActivated: index => Appearance.setDusk(index === 1)
             }
 
+            // Not in the design (an owner's request, Phase 10b): the app icon style, drawn
+            // as the theme switch above it.
+            SegmentedControl {
+                width: column.width
+                optionHeight: Tokens.quickSettingsSegmentHeight
+                options: [qsTr("Kiri icons"), qsTr("App icons")]
+                currentIndex: AppIcons.kiriStyle ? 0 : 1
+                Accessible.name: qsTr("App icon style")
+                onActivated: index => AppIcons.setStyle(index === 0 ? "kiri" : "apps")
+            }
+
             Item {
                 width: column.width
                 height: Tokens.borderWidth + Tokens.quickSettingsFooterPaddingTop + Tokens.quickSettingsFooterButtonSize
