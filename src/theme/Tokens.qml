@@ -349,6 +349,9 @@ Singleton {
     /// How long after pacman last wrote its log the updates are checked again: an update
     /// run writes it many times. Not in the design.
     readonly property int updatesRecheckDelay: 30000
+    /// How many times its drawn size an app's own icon (not converted) is loaded at, so it
+    /// stays sharp on a scaled screen up to this scale. Not in the design.
+    readonly property int appIconLoadScale: 2
     /// How long after the icon converter couldn't work it's checked again; each check that
     /// fails doubles the wait, up to appIconRetryLast. Not in the design.
     readonly property int appIconRetryFirst: 60000
