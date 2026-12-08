@@ -7,9 +7,13 @@
 # refuses to run unless KIRI_DEV_TEST is 1, so it never moves the pointer of a real session.
 #
 # Usage: virtual-pointer OUTPUT X Y [left|right]
+#        virtual-pointer OUTPUT X Y drag X2 Y2
 #   Moves to (X, Y) in OUTPUT's logical pixels (OUTPUT is a name such as HEADLESS-1), then
-#   presses and releases the button, if one is given. Exits 2 on bad arguments, 1 when the
-#   compositor lacks the protocol or the output.
+#   presses and releases the button, if one is given. With drag, presses the left button
+#   at (X, Y), moves to (X2, Y2) in steps, waits there for DRAG_HOLD and lets go, as a
+#   window is dragged by its title bar. Once the first step has moved it prints "dragging"
+#   and waits DRAG_WAIT, so a caller can press a key mid-drag. Exits 2 on bad arguments, 1
+#   when the compositor lacks the protocol or the output.
 #
 # Needs python-pywayland. Its scanner turns the protocol XML into Python bindings in a temp
 # folder at each run, so nothing generated is kept in the repo.
@@ -31,6 +35,12 @@ MODE_CURRENT = 1
 # The pause between moving and pressing, and between press and release, so the client sees
 # the pointer enter before the click, as with a real mouse.
 PAUSE = 0.05
+# A drag moves in this many steps, PAUSE apart, and rests at its end for DRAG_HOLD seconds
+# before letting go: long enough for labwc's snap preview (Tokens.snapOverlayDelay) and a
+# screenshot of it.
+DRAG_STEPS = 10
+DRAG_HOLD = 1.5
+DRAG_WAIT = 0.8
 
 
 class Failure(Exception):
@@ -64,8 +74,9 @@ def now_ms():
     return int(time.monotonic() * 1000) & 0xFFFFFFFF
 
 
-def drive(display, core, wlr, name, x, y, button):
-    """Finds output `name`, moves the pointer to (x, y) on it and clicks `button`, if any."""
+def drive(display, core, wlr, name, x, y, button, end=None):
+    """Finds output `name`, moves the pointer to (x, y) on it and clicks `button`, if any;
+    with `end`, an (x, y) on the same output, drags there with the left button instead."""
     found = {"seat": None, "manager": None, "version": 0}
     outputs = []
 
@@ -107,15 +118,33 @@ def drive(display, core, wlr, name, x, y, button):
     # Logical size; the test outputs are never rotated.
     width = match["size"][0] // match["scale"]
     height = match["size"][1] // match["scale"]
-    if not (0 <= x < width and 0 <= y < height):
-        raise Failure(2, f"({x}, {y}) is outside {name}'s {width}×{height}")
+    for px, py in [(x, y)] + ([end] if end else []):
+        if not (0 <= px < width and 0 <= py < height):
+            raise Failure(2, f"({px}, {py}) is outside {name}'s {width}×{height}")
 
     # Tied to the output, so absolute positions are that output's, not the whole layout's.
     pointer = found["manager"].create_virtual_pointer_with_output(found["seat"], match["proxy"])
     pointer.motion_absolute(now_ms(), x, y, width, height)
     pointer.frame()
     display.roundtrip()
-    if button is not None:
+    if end is not None:
+        time.sleep(PAUSE)
+        pointer.button(now_ms(), BUTTONS["left"], PRESSED)
+        pointer.frame()
+        display.roundtrip()
+        for step in range(1, DRAG_STEPS + 1):
+            time.sleep(PAUSE)
+            pointer.motion_absolute(now_ms(), x + (end[0] - x) * step // DRAG_STEPS, y + (end[1] - y) * step // DRAG_STEPS, width, height)
+            pointer.frame()
+            display.roundtrip()
+            if step == 1:
+                print("dragging", flush=True)
+                time.sleep(DRAG_WAIT)
+        time.sleep(DRAG_HOLD)
+        pointer.button(now_ms(), BUTTONS["left"], RELEASED)
+        pointer.frame()
+        display.roundtrip()
+    elif button is not None:
         for state in (PRESSED, RELEASED):
             time.sleep(PAUSE)
             pointer.button(now_ms(), button, state)
@@ -128,12 +157,15 @@ def drive(display, core, wlr, name, x, y, button):
 def main():
     if os.environ.get("KIRI_DEV_TEST") != "1":
         raise Failure(2, "refusing to run outside a test session (KIRI_DEV_TEST isn't 1)")
-    if len(sys.argv) not in (4, 5) or (len(sys.argv) == 5 and sys.argv[4] not in BUTTONS):
-        raise Failure(2, "usage: virtual-pointer OUTPUT X Y [left|right]")
+    usage = "usage: virtual-pointer OUTPUT X Y [left|right], or OUTPUT X Y drag X2 Y2"
+    dragging = len(sys.argv) == 7 and sys.argv[4] == "drag"
+    if not dragging and (len(sys.argv) not in (4, 5) or (len(sys.argv) == 5 and sys.argv[4] not in BUTTONS)):
+        raise Failure(2, usage)
     try:
         x, y = int(sys.argv[2]), int(sys.argv[3])
+        end = (int(sys.argv[5]), int(sys.argv[6])) if dragging else None
     except ValueError:
-        raise Failure(2, "X and Y must be whole numbers") from None
+        raise Failure(2, "the positions must be whole numbers") from None
     button = BUTTONS[sys.argv[4]] if len(sys.argv) == 5 else None
 
     from pywayland.client import Display
@@ -143,7 +175,7 @@ def main():
         display = Display()
         display.connect()
         try:
-            drive(display, core, wlr, sys.argv[1], x, y, button)
+            drive(display, core, wlr, sys.argv[1], x, y, button, end)
         finally:
             display.disconnect()
 

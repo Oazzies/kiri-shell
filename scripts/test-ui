@@ -517,6 +517,45 @@ expect true "Super+Up from the top-right quarter maximises" window_field org.kde
 key Down
 expect false "Super+Down un-maximises" window_field org.kde.kwrite maximized
 expect "$xm $y0 $((OUT_W - 1)) $((ym - 1))" "back into the quarter it was maximised from" frame "$output" k8
+# Thirds (Phase 11a): the zones in rc.xml.in split the free area at 33 % and 67 %, rounded
+# down as labwc rounds them.
+x1=$((x0 + (OUT_W - x0) * 33 / 100)) x2=$((x0 + (OUT_W - x0) * 67 / 100))
+shift_key() {
+	wtype -M logo -M shift -k "$1" -m shift -m logo
+	sleep 0.8
+}
+shift_key Left
+expect "$x0 $y0 $((x1 - 1)) $((OUT_H - 1))" "Super+Shift+Left snaps to the left third" frame "$output" t1
+shift_key Right
+expect "$x1 $y0 $((x2 - 1)) $((OUT_H - 1))" "Super+Shift+Right from there goes to the middle third" frame "$output" t2
+shift_key Right
+expect "$x2 $y0 $((OUT_W - 1)) $((OUT_H - 1))" "and again to the right third" frame "$output" t3
+shift_key Left
+expect "$x1 $y0 $((x2 - 1)) $((OUT_H - 1))" "Super+Shift+Left goes back to the middle" frame "$output" t4
+key Right
+expect "$xm $y0 $((OUT_W - 1)) $((OUT_H - 1))" "Super+Right still makes the right half" frame "$output" t5
+if python3 -I -c 'import pywayland' 2>/dev/null; then
+	# Holding Ctrl during a title-bar drag shows the zone under the pointer and snaps to it
+	# on letting go; the middle of the screen is the middle third's. Ctrl goes down once the
+	# drag has started (held from the press, it would make a Ctrl-click, which labwc binds
+	# to nothing) and stays down past its end, which rests long enough for the preview
+	# (shot for a look).
+	pointer "$output" $((xm + 100)) $((y0 + $(token windowTitleHeight) / 2)) drag $((x0 + (OUT_W - x0) / 2)) $((OUT_H / 2)) >"$run_dir/drag.out" &
+	dragging=$!
+	for _ in $(seq 50); do
+		grep -q dragging "$run_dir/drag.out" && break
+		sleep 0.1
+	done
+	wtype -M ctrl -s 3500 -m ctrl &
+	held=$!
+	sleep 2
+	shot "$output" zone-preview
+	wait "$dragging" "$held"
+	sleep 0.5
+	expect "$x1 $y0 $((x2 - 1)) $((OUT_H - 1))" "a Ctrl-drag to the middle snaps to the middle third" frame "$output" t6
+else
+	warn "SKIPPED: the zone drag check, python-pywayland is missing"
+fi
 
 # Fullscreen covers the bar and dock on its output and leaves the other output alone.
 other=HEADLESS-1
