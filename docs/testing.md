@@ -91,6 +91,11 @@ layers:
      switch shows a toast; the state file keeps the choice;
    - pins: the dock starts empty, pinning and unpinning through the test hooks, the state
      file, and the pins coming back after a reload;
+   - the app icon style switch (Phase 10b): the apps' own icons show in colour, the state
+     file keeps the choice, and a change to config `icons.style` takes over from it;
+   - the display layout (Phase 10b), through `scripts/lib/fake-displays`, which only records:
+     moving a screen saves it by itself, a failed save shows a toast, and a screen plugged
+     out and in isn't saved;
    - app icons (Phase 10): Kate's icon, pinned, is converted by the repo's `kiri-icons` into
      `.dev/icon-cache` (dev and test runs never touch `~/.cache`); the dock draws only mixes
      of the panel and ink (a colourful icon would fail); `icons.apps` in the config switches
@@ -534,5 +539,20 @@ settings. `--screenshot DIR` takes headless screenshots instead.
       at once; removing it brings the logo back.
 - [ ] A new app (installed while the shell runs) shows the generic app glyph for a moment,
       then its logo.
+- [ ] Sharp on a scaled screen (Phase 10b): on the 4K monitor at scale 1.5, the dock's and
+      launcher's logos have crisp edges, as crisp as the bar's text.
+- [ ] Quick settings' "Kiri icons / App icons" switch changes every icon at once, and the
+      choice is still there after a restart (`systemctl --user restart kiri-shell`).
 - [ ] Fail-soft: with `KIRI_ICONS` unset (`scripts/dev` with the variable removed), the
       apps' own icons show, and the log says so once.
+
+### The display layout (Phase 10b)
+
+In the installed session (a nested one saves nothing):
+
+- [ ] Arrange the screens in wdisplays and apply: within a few seconds a "Display layout
+      saved" notification shows. Applying the same arrangement again shows nothing.
+- [ ] Change only a refresh rate, apply, close wdisplays: it's saved.
+- [ ] Log out and in: the arrangement and refresh rates are as they were.
+- [ ] Unplug a screen and plug it back in: no notification, and the arrangement comes back.
+

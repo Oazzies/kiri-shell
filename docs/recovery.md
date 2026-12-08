@@ -211,9 +211,10 @@ works as before.
 
 ## If a saved display layout is wrong
 
-The layout saved with "Save display layout" (`kiri-displays save`) is applied by kanshi
-whenever the same monitors are connected, in the Kiri session only. If it leaves a screen
-black, mirrored or off to one side:
+The layout is saved by itself a few seconds after the screens are arranged (Phase 10b), or
+with "Save display layout" (`kiri-displays save`), and kanshi applies it whenever the same
+monitors are connected, in the Kiri session only. A wrong arrangement is saved the same
+way. If it leaves a screen black, mirrored or off to one side:
 
 1. **From the session, if one screen still works.** Open wdisplays (or a terminal and
    `wlr-randr`), arrange the screens again and save again; or drop every saved layout:

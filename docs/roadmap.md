@@ -244,6 +244,19 @@ icons: one ink shape with the logo cut out (ADR 0010).
 - Conversion happens once per icon and is cached; nothing runs while idle.
 - The owner has seen every installed app's result before the defaults are settled.
 
+## Phase 10b: The owner's follow-ups to Phase 10
+
+**Goal:** what the owner found in the installed Phase 10 (2026-12-08).
+
+**Acceptance criteria**
+
+- App icons are sharp on a scaled screen (the owner's 4K monitor at scale 1.5).
+- A switch in quick settings, and config `icons.style`, choose between logos in Kiri's style
+  and the apps' own icons; the choice is kept across restarts.
+- The screen arrangement is kept across logins without a separate save step: the shell
+  saves it after the user changes it, never the arrangement kanshi or labwc makes at login
+  or when a screen is plugged in.
+
 ## Later, optional
 
 - A greetd greeter as the login screen. The owner decides whether to do it.

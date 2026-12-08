@@ -444,3 +444,13 @@ The owner asked for all five after Phase 8, and chose the answers marked "the ow
 | No converter | The apps' own icons show, as they are, with one warning and a toast; the shell checks again after a minute, then less often (up to an hour), and converts once it works | More useful than the generic glyph the plan named, and the shell stays usable |
 | Configurable per app | config `icons.apps` gives an app its initials, another theme icon, or an SVG/PNG file, converted the same way | Some logos convert roughly (btop, OpenJDK, B-046) |
 | What isn't converted | Apps' own windows, the GTK and Qt icon themes, and pictures an app sends (a contact photo in a notification) | The owner chose the shell only; a picture isn't a logo |
+
+## Phase 10b: the owner's follow-ups (2026-12-08)
+
+| What | Choice | Why |
+|---|---|---|
+| Blurry icons | Converted icons are loaded at their full 96 px and drawn smaller with mipmaps; the apps' own icons at twice their size | An image's load size is in real pixels and an item's size in scaled ones: at scale 1.5 a 40 px icon loaded at 40 was stretched to 60 |
+| App icon style | A second segmented control in quick settings, under Kiri/Dusk: "Kiri icons" / "App icons", drawn like the theme switch. Not in the design. Kept in the state file; config `icons.style` sets it too, and whichever changed last applies | The owner asked for both; a quick-settings switch matches Dusk, the config key suits a set-up kept in files |
+| Saving the display layout | Automatic: 3 s after a screen's position, size or scale changes, and when wdisplays closes (which catches a new refresh rate the shell can't see). Not in the first 15 s after the shell starts or a screen is plugged in or out. "Save display layout" stays in the launcher | The owner arranged the screens and lost the arrangement at the next login, as the separate save step wasn't obvious. The guard keeps kanshi's or labwc's arrangement at login or on a plug from replacing the user's |
+| Where the shell finds kiri-displays | In the real session, next to the installed shell (`shell/../scripts/`), so no new environment variable (and no new login) is needed; test and development sessions get a fake through `KIRI_DISPLAYS` | A nested session must never save its made-up screens over the owner's layout |
+
