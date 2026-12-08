@@ -50,6 +50,9 @@ layers:
    - the dock's click flow on KWrite, pinned first: start, minimise, bring back;
    - the window keybinds: Super+arrows through halves and quarters, maximise, un-maximise
      back to the quarter, minimise, and the dock bringing a minimised window back;
+     Super+Shift+Left/Right through the thirds (Phase 11a), and a title-bar drag with Ctrl
+     pressed mid-drag snapping into the middle third (`scripts/lib/virtual-pointer`'s drag
+     prints when it's under way, so Ctrl goes down after the press);
    - a fullscreen window covers the bar and dock, and both come back afterwards. The
      desktop under it pauses its clock's roll, seen in the desktop's own debug log lines
      (the test turns on `kiri.desktop.debug`), and it resumes afterwards;
@@ -105,6 +108,13 @@ layers:
      generic glyph a missing image falls back to wouldn't change); Dusk swaps the file to
      Dusk ink, making Kate's again after the test deletes it, and back; the tray app's theme
      icon (by name, `image://icon/kate`) is converted, not initials;
+   - Phase 11a: a dock menu closes on a click outside, on another tile and on its own
+     tile, and right-clicking another tile opens that one's menu at its tile; the
+     desktop's right-click menu and its entries; the bar's metrics (CPU, RAM, GPU, Disk)
+     from the stats service; ⋮ opening quick settings with the tray grid and the tray's
+     menus there; the launcher opening with the first app highlighted, the arrows moving
+     at once while typing still searches, and the user's session menu arming Log out,
+     which Escape lets go;
    - the log stays free of warnings.
 
    **Relock test**: `scripts/test-relock` checks the crash safety `recovery.md` relies on.
@@ -251,7 +261,8 @@ Run `scripts/dev --outputs 2` and check against `design/Main.dc.html`:
 - [ ] The clock is centred, `HH:mm` in 15 px Noto Sans, between two chevrons, and changes on
       the minute.
 - [ ] Right side, in order: network traffic ("– b/s" twice), clipboard, updates, volume,
-      network, display, the dropdown, a 1 px separator, show desktop. All but show desktop
+      network, display, the dropdown, a 1 px separator, show desktop (since Phase 11a:
+      traffic, the metrics, clipboard, updates, ⋮, the separator, show desktop). All but show desktop
       are greyed out (`borderStrong`). Brightness isn't shown.
 - [ ] Hovering a greyed item shows its name with "· coming soon". Clicking it does nothing.
 - [ ] Show desktop minimises every window. Clicking it again brings back the same windows,
@@ -302,7 +313,8 @@ Run `scripts/dev --outputs 2` and check against `design/Main.dc.html`:
       system's language (English here), widely spaced, under the clock.
 - [ ] At a minute change, only the digits that change roll up: the old one leaves upwards
       while the new one comes up from below, for about 400 ms. The line stays centred.
-- [ ] Right-clicking the desktop opens labwc's menu. Clicking the desktop takes no focus:
+- [ ] Right-clicking the desktop opens labwc's menu (since Phase 11a, Kiri's own; see
+      below). Clicking the desktop takes no focus:
       the keyboard stays with the window that had it.
 - [ ] A fullscreen window covers the desktop. The clock doesn't roll under it
       (`scripts/test-ui` checks the desktop's pause and resume log lines).
@@ -356,7 +368,8 @@ Bluetooth, Wi-Fi, the power profile and monitor brightness are shared with the n
 session. Note the settings first and put them back afterwards.
 
 - [ ] The bar shows volume, brightness, network and display between updates and the hidden
-      icons arrow. Each opens quick settings under it; a second click closes it.
+      icons arrow. Each opens quick settings under it; a second click closes it. (Since
+      Phase 11a one ⋮ button does, and the wheel over it changes the volume.)
 - [ ] Quick settings matches the design: four tiles, the two sliders, the power profile,
       the footer with your name. Escape and a click outside close it.
 - [ ] The volume slider moves the volume (check with `wpctl get-volume @DEFAULT_AUDIO_SINK@`)
@@ -409,6 +422,9 @@ inside it (KWrite, or a terminal there with `wl-copy`). Its history lives in
 Run `scripts/dev`. The nested session has its own D-Bus, so only apps started inside it
 show up there: start them from a terminal in the nested session (Super+Return), for example
 `steam`, `kdeconnect-indicator`, or a Discord or other Electron app.
+
+Since Phase 11a the icons are at the top of quick settings (⋮), not under an arrow: read
+"the arrow" as ⋮ and "the icons" as the grid there.
 
 - [ ] With no tray app running, the arrow is hidden. Starting one brings the arrow; quitting
       it takes it away.
@@ -467,7 +483,8 @@ names are in `wlr-randr`).
       Enter starts it and closes the launcher. "kwr" puts KWrite first. A query nothing
       matches shows "No apps match “…”.".
 - [ ] Down goes into the grid with a focus ring; the arrows move it; Up from the top row
-      returns to the search field; typing on the grid searches. Tab goes through the field,
+      returns to the search field; typing on the grid searches. (Since Phase 11a the grid
+      has the keys on open, with the first app highlighted; see below.) Tab goes through the field,
       the categories (Up and Down choose), the apps and the footer.
 - [ ] An app started from the launcher comes first among equal matches next time.
 - [ ] Escape, a click outside (also on another screen), a second Super tap and Super+Escape
@@ -558,3 +575,37 @@ In the installed session (a nested one saves nothing):
 - [ ] Log out and in: the arrangement and refresh rates are as they were.
 - [ ] Unplug a screen and plug it back in: no notification, and the arrangement comes back.
 
+### The owner's upgrades (Phase 11a)
+
+Run `scripts/dev --outputs 2`, with a busy window (a web page, an image) behind the popups.
+
+- [ ] Menus: right-click a dock tile, then another: the first closes and the second opens at
+      its own tile. Right-click the same tile twice: it closes, then opens again, never at
+      the top left. A click outside, Escape, an entry, a window going fullscreen and opening
+      a bar popup each close it. Near the screen's bottom the menu opens upwards.
+- [ ] Right-click the desktop: Kiri's menu at the pointer, "Open terminal" (Ghostty),
+      "Arrange displays" (wdisplays) and "Show desktop" (or "Restore windows"). A left click
+      on the desktop does nothing, and labwc's own menu never shows while the shell runs.
+- [ ] Right-click a window's title bar: labwc's window menu, as wide and as padded as Kiri's
+      menus, square corners (labwc has no setting for them).
+- [ ] The bar shows CPU, RAM, GPU and Disk next to the traffic, label over value, changing
+      every 2 s (Disk every minute); hovering names each in full. A game in fullscreen stops
+      the sampling, and `nvidia-smi` isn't running then (`pgrep nvidia-smi`).
+- [ ] `bar.metrics` in the config file (`["cpu", "disk"]`, say) shows only those, live.
+- [ ] ⋮ opens quick settings with the tray icons on top. Its red dot shows with no network
+      or no sound output. Its wheel changes the volume and shows the pill.
+- [ ] The clipboard history and the notification history are on filled panels, readable
+      over the busy window. Clipboard rows: an icon for the kind, the text, under it
+      "Text", a link's host or an image's size; hovering a row shows the remove button;
+      Up/Down, Enter and Delete work.
+- [ ] The launcher opens with the first app highlighted: Right and Down move at once,
+      typing searches (the field shows the cursor and dark border), Backspace and Ctrl+V
+      and Ctrl+A work on what's typed, and Enter starts the highlighted app.
+- [ ] Clicking the user's picture or name in the launcher opens Lock, Log out, Restart and
+      Shut down. Log out, Restart and Shut down show their red "…?" button and need it
+      clicked; in the nested session Restart and Shut down are greyed out.
+- [ ] Snapping: drag a window by its title bar, then hold Ctrl: an outline shows the zone
+      under the pointer, left to right: the left third, left two thirds, middle third,
+      right two thirds, right third. Letting go snaps there. Without Ctrl, edges and corners
+      snap to halves and quarters as before, and the outline shows sooner (200 ms).
+- [ ] Super+Shift+Left and Super+Shift+Right move a window through the thirds.
