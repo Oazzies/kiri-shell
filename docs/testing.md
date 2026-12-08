@@ -92,10 +92,12 @@ layers:
    - pins: the dock starts empty, pinning and unpinning through the test hooks, the state
      file, and the pins coming back after a reload;
    - the app icon style switch (Phase 10b): the apps' own icons show in colour, the state
-     file keeps the choice, and a change to config `icons.style` takes over from it;
+     file keeps the choice with the config's style, and a change to config `icons.style`
+     takes over from it;
    - the display layout (Phase 10b), through `scripts/lib/fake-displays`, which only records:
-     moving a screen saves it by itself, a failed save shows a toast, and a screen plugged
-     out and in isn't saved;
+     the swap at start-up isn't saved, moving a screen saves it by itself, a failed save
+     shows one toast (not two), a real wdisplays window holds saving off until it closes
+     and then it's saved once, and a screen plugged out and in isn't saved;
    - app icons (Phase 10): Kate's icon, pinned, is converted by the repo's `kiri-icons` into
      `.dev/icon-cache` (dev and test runs never touch `~/.cache`); the dock draws only mixes
      of the panel and ink (a colourful icon would fail); `icons.apps` in the config switches
@@ -550,8 +552,9 @@ settings. `--screenshot DIR` takes headless screenshots instead.
 
 In the installed session (a nested one saves nothing):
 
-- [ ] Arrange the screens in wdisplays and apply: within a few seconds a "Display layout
-      saved" notification shows. Applying the same arrangement again shows nothing.
+- [ ] Arrange the screens in wdisplays, apply and close it: a "Display layout saved"
+      notification shows. Opening and closing wdisplays again without a change shows
+      nothing.
 - [ ] Change only a refresh rate, apply, close wdisplays: it's saved.
 - [ ] Log out and in: the arrangement and refresh rates are as they were.
 - [ ] Unplug a screen and plug it back in: no notification, and the arrangement comes back.

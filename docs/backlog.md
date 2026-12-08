@@ -46,6 +46,5 @@ point to an entry here, by its ID.
 | B-049 | Quickshell 0.3.2's NetworkManager backend warns twice when a device is added and removed within moments (Docker's veth links on the owner's machine): the removal arrives before the device is registered. Harmless, tolerated in `scripts/lib/known-warnings`; report upstream if it persists in a later release. | later |
 | B-050 | The icon cache (`~/.cache/kiri-shell/icons`) only grows: an icon file that changes, or a newer `kiri-icons`, leaves the old files behind (about 12 KiB an icon). Pruning files unused for a while at the start of a run would bound it; seen in the Phase 10 review. | later |
 | B-051 | `icons.apps` with both `foo` and `foo.desktop` uses whichever comes last, without a warning; seen in the Phase 10 review. | later |
-| B-052 | The display layout is saved when a window whose app ID contains "wdisplays" closes; wdisplays' app ID wasn't seen in the owner's session (its desktop file is `network.cycles.wdisplays`). If the refresh-rate-only save doesn't happen, check the ID with the dock's debug log (`QT_LOGGING_RULES=kiri.windows.debug=true`). | 10b |
 | B-053 | Whether Quickshell 0.3.2 updates a screen's `devicePixelRatio` live when only its scale changes isn't documented; a scale change also changes the logical size, which the shell does see, so it's saved either way. | later |
 
