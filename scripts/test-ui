@@ -67,6 +67,10 @@
 # - app icons in Kiri's style: a pinned app's icon is converted (into .dev/icon-cache, never
 #   ~/.cache), the dock draws only ink on its panel, config icons.apps switches an app to its
 #   initials live, and the tray app's icon is converted;
+# - the app icon style switch shows the apps' own icons, kept in the state file, and a change
+#   to config icons.style takes over from it;
+# - the display layout is saved by itself (a fake records it) when a screen moves, a failed
+#   save shows a toast, and a screen plugged out and in isn't saved;
 # - the Dusk switch recolours the shell and its app icons at once and asks kiri-appearance (a
 #   fake here) to switch the apps, with a toast if that fails;
 # - Do Not Disturb is written to the state file and comes back after a reload;
@@ -146,6 +150,12 @@ dock_field() {
 	ipc dock | python3 -I -c 'import json,sys
 items={i["key"]:i for i in json.load(sys.stdin)}
 print(str(items[sys.argv[1]][sys.argv[2]]).lower() if sys.argv[1] in items else "missing")' "$1" "$2"
+}
+# Prints key $1 of the session's state file as JSON, or "missing".
+state_field() {
+	python3 -I -c 'import json,sys
+try: print(json.dumps(json.load(open(sys.argv[1]))[sys.argv[2]]))
+except Exception: print("missing")' "$run_dir/state.json" "$1"
 }
 # Prints field $2 of the first window whose app ID is $1 (from `ipc windows`), or "missing".
 window_field() {
@@ -396,6 +406,24 @@ kate_logo() {
 }
 expect logo "and back to its logo without it" kate_logo
 expect same "which the dock shows again" dock_vs_logo
+# The app icon style switch (Phase 10b): the apps' own icons, in their colours, and back.
+# Prints "colour" if the dock shows anything that isn't panel or ink, else "ink".
+dock_colours() {
+	case "$(dock_only_ink)" in
+	other*) echo colour ;;
+	*) echo ink ;;
+	esac
+}
+ipc setIconStyle apps
+expect colour "the icon style switch shows the apps' own icons" dock_colours
+expect '"apps"' "and the state file keeps it" state_field appIconStyle
+write_config '{"version": 2, "icons": {"style": "apps"}}'
+expect '""' "a change to config icons.style takes over from the switch" state_field appIconStyle
+expect colour "and applies" dock_colours
+write_config '{"version": 2, "icons": {"style": "kiri"}}'
+expect ink "config icons.style back to kiri converts them again" dock_colours
+rm -f "$config"
+expect ink "and without the config they stay so" dock_colours
 
 # Desktops: one per output, though only the main one draws more than its colour.
 desktops="$(grep -c 'kiri.desktop: desktop created on' "$run_dir/qs.log" || true)"
@@ -757,12 +785,6 @@ ipc setDoNotDisturb false
 # Prints field $1 of the audio service's state.
 audio_field() {
 	ipc audio | python3 -I -c 'import json,sys; print(str(json.load(sys.stdin)[sys.argv[1]]).lower())' "$1"
-}
-# Prints key $1 of the session's state file as JSON, or "missing".
-state_field() {
-	python3 -I -c 'import json,sys
-try: print(json.dumps(json.load(open(sys.argv[1]))[sys.argv[2]]))
-except Exception: print("missing")' "$run_dir/state.json" "$1"
 }
 # Prints field $1 of the volume pill's state.
 osd_field() {
@@ -1379,7 +1401,26 @@ rm -f "$run_dir/runtime/appearance.fail"
 toasts_leave "the toast leaves"
 provoked+=("apps not fully switched to Kiri")
 
+# The display layout (Phase 10b): saved by itself when the arrangement changes, here through
+# scripts/lib/fake-displays, which only records the call. The shell has run far longer than
+# its start-up guard by now.
+display_saves() {
+	local log="$KIRI_RUNTIME_DIR/displays.log"
+	if [[ -f "$log" ]]; then grep -c '^save --auto$' "$log" || true; else echo 0; fi
+}
+saves="$(display_saves)"
+wlr-randr --output HEADLESS-2 --pos "$OUT_W,$OUT_H"
+expect $((saves + 1)) "moving a screen saves the display layout by itself" display_saves
+touch "$KIRI_RUNTIME_DIR/displays.fail"
+wlr-randr --output HEADLESS-2 --pos "$OUT_W,0"
+expect 1 "a failed save shows a toast" notes toasts
+expect $((saves + 2)) "after trying" display_saves
+rm -f "$KIRI_RUNTIME_DIR/displays.fail"
+toasts_leave "the toast leaves"
+provoked+=("the screen arrangement wasn't saved")
+
 # Hot-plug.
+saves="$(display_saves)"
 removed() { grep -c "$1 removed from HEADLESS-1" "$run_dir/qs.log" || true; }
 ipc clickClock HEADLESS-1
 expect "calendar HEADLESS-1" "the calendar opens on the main screen" popup
@@ -1393,6 +1434,9 @@ wlr-randr --output HEADLESS-1 --on --pos 0,0 --output HEADLESS-2 --pos "$OUT_W,0
 expect HEADLESS-1 "switched on again at the left, it's the main screen again" main_screen
 expect shown "with the bar and dock back" shell_state HEADLESS-1
 expect only "and the other screen plain again" plain HEADLESS-2
+# labwc and kanshi arrange a screen that's plugged in; that isn't saved as the user's.
+sleep $(($(token displaySaveDelay) / 1000 + 2))
+expect "$saves" "a screen plugged out and in again isn't saved as a new layout" display_saves
 
 # Other output sizes and scales, with the windows minimised so the desktop shows.
 # HEADLESS-2 is off, so nothing moves to it.

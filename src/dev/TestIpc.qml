@@ -196,6 +196,11 @@ Scope {
             Appearance.setDusk(on);
         }
 
+        /// Sets the app icon style, as the quick settings switch does: "kiri" or "apps".
+        function setIconStyle(style: string): void {
+            AppIcons.setStyle(style);
+        }
+
         /// Returns the theme as JSON: { dusk, tokensDusk, panel, applied }.
         function appearance(): string {
             return JSON.stringify({
