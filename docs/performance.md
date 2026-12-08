@@ -497,3 +497,27 @@ in the background, in runs of 24, the first time the launcher opens; after that 
 icon is read from the cache. The cache for those 62 apps is 744 KiB (two 96 px PNGs and a
 note per icon). At start, the icons already in the cache take one run of `kiri-icons`
 (B-048). Nothing runs while idle.
+
+## Phase 10b (2026-12-08): the owner's follow-ups
+
+Measured with `scripts/measure`, Phase 10's `src/` (tag `phase-10`, through `--src`) and
+Phase 10b's, alternating, on a quiet machine (load average 0.3 to 1.6).
+
+| Metric | Phase 10, 1 | Phase 10b, 1 | Phase 10, 2 | Phase 10b, 2 |
+|---|---|---|---|---|
+| Start-up (median of 10) | 191 ms | 194 ms | 189 ms | 196 ms |
+| Start-up CPU (median of 10) | 240 ms | 250 ms | 200 ms | 245 ms |
+| Idle CPU over 60 s | 0.150 % | 0.150 % | 0.117 % | 0.133 % |
+| Wake-ups | 24.70 /s | 25.25 /s | 24.52 /s | 22.65 /s |
+| Threads | 12 | 12 | 12 | 12 |
+| Pss | 158 MiB | 163 MiB | 159 MiB | 158 MiB |
+
+**Start-up: about 5 ms slower, perhaps.** Both Phase 10b runs are a few milliseconds behind
+both Phase 10 runs; the new display layout service starts with the shell. Within the
+spread of earlier phases, so a guess, not a measured cost. **Idle: no change**: the display
+layout service runs nothing while the screens stay as they are, and its start-up guard is
+one 15 s timer. **Memory: no change** (the second Phase 10b run matches Phase 10).
+
+Not measured by `scripts/measure`, whose dock is empty: converted icons now load at 96 px
+instead of the size they're drawn at (40 or 48), with mipmaps, about 50 KiB of texture an
+icon instead of about 8; tens of icons, so under a few MiB.
