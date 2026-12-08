@@ -3,16 +3,19 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import qs.components
 import qs.services
 import qs.theme
 
 // Desktop: the wallpaper of one screen, as design/Main.dc.html draws it: a flat colour with
 // the sun and the big clock, behind every window. It's a layer-shell surface on the background layer that
-// spans the whole screen, under the bar and dock too (it reserves no space). It takes no
-// input at all: clicks pass through to labwc, whose desktop menu opens on a right-click, and
-// it never takes the keyboard. The sun and clock are DesktopScene, shared with the lock
-// screen, and show on the main screen only (services/Screens.qml); the others are a plain
-// wallpaper.
+// spans the whole screen, under the bar and dock too (it reserves no space). A right-click
+// opens the desktop's menu at the pointer, a Kiri menu like the dock's (Phase 11a); other
+// clicks do nothing. It takes the clicks itself, so labwc's own desktop menu (Terminal,
+// Reconfigure, Exit) never opens while the shell runs; it's still there if the shell is down.
+// It never takes the keyboard; the menu does while it's open. The sun and clock are
+// DesktopScene, shared with the lock screen, and show on the main screen only
+// (services/Screens.qml); the others are a plain wallpaper.
 // qmllint disable uncreatable-type
 // Quickshell's tooling types export PanelWindow only as an uncreatable interface; the
 // creatable implementation (WlrLayershell on Wayland) is chosen when the shell runs.
@@ -57,9 +60,6 @@ PanelWindow {
         right: true
     }
 
-    // An empty input region: every click goes through to the compositor.
-    mask: Region {}
-
     // Made only on the main screen: elsewhere there's nothing to draw but the colour.
     Loader {
         anchors.fill: parent
@@ -68,5 +68,36 @@ PanelWindow {
         sourceComponent: DesktopScene {
             animate: root.rolls
         }
+    }
+
+    MouseArea {
+        id: area
+
+        anchors.fill: parent
+        acceptedButtons: Qt.RightButton
+        onClicked: mouse => menu.open(area, mouse.x, mouse.y)
+    }
+
+    Menu {
+        id: menu
+
+        items: [
+            {
+                "text": qsTr("Open terminal"),
+                "run": () => Apps.openTerminal()
+            },
+            {
+                "text": qsTr("Arrange displays"),
+                "run": () => DisplayLayout.arrange()
+            },
+            {
+                "separator": true
+            },
+            {
+                "text": Windows.desktopShown ? qsTr("Restore windows") : qsTr("Show desktop"),
+                "run": () => Windows.toggleDesktop()
+            }
+        ]
+        onTriggered: index => menu.items[index].run()
     }
 }
