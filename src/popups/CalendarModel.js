@@ -2,7 +2,7 @@
 
 // CalendarModel: the calendar popup's month grid, kept apart from the UI so qmltestrunner can
 // test it. Weeks start on Monday, as in design/Popups.dc.html. Day and month names come from
-// the locale passed in, the system's date locale (services/Time.qml).
+// the locale passed in, the system's language (services/Time.qml).
 
 /**
  * Returns the days to draw for `month` (0–11) of `year`: whole weeks from Monday to Sunday,

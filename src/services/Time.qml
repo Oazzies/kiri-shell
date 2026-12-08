@@ -15,13 +15,12 @@ Singleton {
     readonly property string clockText: Qt.formatTime(clock.date, "HH:mm")
     /// The time as the desktop's big clock shows it: "HH.mm", with a dot, as drawn.
     readonly property string desktopTime: TimeFormat.desktopTime(clock.date)
-    /// The desktop's date line, such as "zondag · 06 december", in the system's date
-    /// language.
+    /// The desktop's date line, such as "Sunday · 06 December", in the system's language.
     readonly property string dateLine: TimeFormat.dateLine(clock.date, root.dateLocale)
-    /// The locale for dates: the system's date locale (LC_TIME), which can differ from its
-    /// language (LANG).
+    /// The locale for day and month names: the system's language (LC_MESSAGES, LANG), not
+    /// its regional date format (LC_TIME).
     readonly property var dateLocale: {
-        const name = TimeFormat.localeName(Quickshell.env("LC_ALL"), Quickshell.env("LC_TIME"), Quickshell.env("LANG"));
+        const name = TimeFormat.localeName(Quickshell.env("LC_ALL"), Quickshell.env("LC_MESSAGES"), Quickshell.env("LANG"));
         return name === "" ? Qt.locale() : Qt.locale(name);
     }
 

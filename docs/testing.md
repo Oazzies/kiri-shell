@@ -299,7 +299,7 @@ Run `scripts/dev --outputs 2` and check against `design/Main.dc.html`:
 - [ ] Each output shows the wallpaper (`#C5BEA9`) with the sun, and the big clock and date
       line above the sun's middle, under the bar and dock. Both outputs show it.
 - [ ] The clock shows `HH.mm` in Montserrat ExtraBold. The date line is uppercase, in the
-      date locale's language (Dutch here), widely spaced, under the clock.
+      system's language (English here), widely spaced, under the clock.
 - [ ] At a minute change, only the digits that change roll up: the old one leaves upwards
       while the new one comes up from below, for about 400 ms. The line stays centred.
 - [ ] Right-clicking the desktop opens labwc's menu. Clicking the desktop takes no focus:
@@ -323,7 +323,7 @@ a terminal inside the nested session (`notify-send`, with `-A`, `-u critical`,
 `-h int:value:60`).
 
 - [ ] Clicking the bar clock opens the calendar under it: the time large, the date line in
-      the date locale's language, the month with today in red, muted days either side.
+      the system's language, the month with today in red, muted days either side.
       The chevrons and PageUp/PageDown page months.
 - [ ] With notifications in the history, the column shows left of the calendar, newest app
       first, "+N more" for an app with several. With none, only the calendar shows.

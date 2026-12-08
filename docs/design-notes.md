@@ -102,10 +102,10 @@ SVG rendering within antialiasing.
   299 px. A screen of another shape gets the same composition at the largest size that fits,
   with wallpaper around it.
 - **Every monitor** shows its own sun, clock and date.
-- **The date line follows the date locale.** It's in the language of `LC_TIME` (Dutch on
-  the owner's machine: "ZONDAG · 06 DECEMBER"). Qt's default locale follows `LANG` and
-  ignores `LC_TIME`, so `services/Time.qml` picks the locale name itself, in the order
-  `LC_ALL`, `LC_TIME`, `LANG`.
+- **The date line follows the system's language** ("SUNDAY · 06 DECEMBER"). Until Phase 11a
+  it followed `LC_TIME`, which is Dutch on the owner's machine; the owner asked for their
+  system language, English (US), keeping the 24-hour clock and weeks from Monday.
+  `services/Time.qml` picks the locale name in the order `LC_ALL`, `LC_MESSAGES`, `LANG`.
 
 **Defaults picked in Phase 3:**
 

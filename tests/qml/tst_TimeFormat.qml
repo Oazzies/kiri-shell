@@ -31,7 +31,8 @@ TestCase {
     }
 
     function test_localeNamePrecedence() {
-        compare(TimeFormat.localeName("", "nl_NL.UTF-8", "en_US.UTF-8"), "nl_NL", "LC_TIME over LANG");
+        compare(TimeFormat.localeName("", "nl_NL.UTF-8", "en_US.UTF-8"), "nl_NL", "LC_MESSAGES over LANG");
+        compare(TimeFormat.localeName("", undefined, "en_US.UTF-8"), "en_US", "the owner's machine: LANG, whatever LC_TIME says");
         compare(TimeFormat.localeName("de_DE.UTF-8", "nl_NL.UTF-8", "en_US.UTF-8"), "de_DE", "LC_ALL over all");
         compare(TimeFormat.localeName(undefined, undefined, "en_GB.UTF-8"), "en_GB", "LANG last");
         compare(TimeFormat.localeName("", "", ""), "", "nothing set");
@@ -43,7 +44,7 @@ TestCase {
     }
 
     function test_localeNameKeepsTheCLocale() {
-        // LC_TIME=C wins over LANG, as in POSIX, rather than falling back to LANG's language.
+        // LC_MESSAGES=C wins over LANG, as in POSIX, rather than falling back to LANG's language.
         compare(TimeFormat.localeName("", "C", "nl_NL.UTF-8"), "C");
         compare(TimeFormat.localeName("C", "nl_NL.UTF-8", ""), "C");
         compare(TimeFormat.localeName("", "POSIX", ""), "C");
