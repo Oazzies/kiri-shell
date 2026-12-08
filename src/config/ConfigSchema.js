@@ -71,6 +71,10 @@ const SCHEMA = {
     "icons.apps": {
         "type": "iconOverrides",
         "fallback": {}
+    },
+    "bar.metrics": {
+        "type": "metrics",
+        "fallback": ["cpu", "ram", "gpu", "disk"]
     }
 };
 
@@ -112,6 +116,8 @@ const IDLE_SECONDS_MAX = 86400;
 // An icon override: "letters", an icon theme name, or an absolute path to an SVG or PNG.
 const ICON_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._+-]*$/;
 const ICON_FILE_PATTERN = /^\/.+\.(?:svg|png)$/i;
+// The system metrics the bar can show (services/SystemStatsModel.js).
+const METRIC_NAMES = ["cpu", "ram", "gpu", "disk"];
 // Some editors save UTF-8 with a byte order mark, which JSON.parse rejects.
 const BYTE_ORDER_MARK = "\uFEFF";
 
@@ -247,6 +253,10 @@ function check(type, value) {
         return typeof value === "string" ? "" : "expected a connector name like \"DP-3\" or a monitor model, or \"\" for the leftmost screen, got " + describe(value);
     case "iconStyle":
         return value === "kiri" || value === "apps" ? "" : "expected \"kiri\" (logos in Kiri's style) or \"apps\" (the apps' own icons), got " + describe(value);
+    case "metrics":
+        if (Array.isArray(value) && value.every((m, i) => METRIC_NAMES.includes(m) && value.indexOf(m) === i))
+            return "";
+        return "expected a list of \"cpu\", \"ram\", \"gpu\" and \"disk\", each at most once, or [] for none, got " + describe(value);
     case "idleSeconds":
         if (Number.isInteger(value) && value >= 0 && value <= IDLE_SECONDS_MAX)
             return "";

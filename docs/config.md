@@ -54,6 +54,9 @@ User settings live in `$XDG_CONFIG_HOME/kiri-shell/config.json`, which by defaul
   },
   "icons": {
     "apps": {}
+  },
+  "bar": {
+    "metrics": ["cpu", "ram", "gpu", "disk"]
   }
 }
 ```
@@ -75,6 +78,7 @@ User settings live in `$XDG_CONFIG_HOME/kiri-shell/config.json`, which by defaul
 | `motion.reduced` | `true` / `false` | `false` | Reduced motion: every animation becomes a short fade (120 ms). Popups and notifications fade in place instead of sliding, the toggle knob jumps, and the clock's digits cross-fade instead of rolling. Hover and press colours still fade. Applies live. |
 | `screens.main` | string | `""` | The main screen: the only one with the bar, dock, clock and sun, the popups, launcher, OSD and toasts, and the lock screen's password. The other screens show only the wallpaper. A connector name such as `"DP-3"` or a monitor model such as `"DELL U2720Q"` (`wlr-randr` lists both), matched exactly. `""` means the leftmost screen. When the named screen isn't connected, the leftmost one takes over until it's back. Applies live. |
 | `icons.style` | `"kiri"` or `"apps"` | `"kiri"` | App icons in the dock, launcher, notifications and tray: each app's logo in Kiri's style, or the apps' own icons. The quick settings switch overrides it until this key is changed (also while the shell isn't running), which hands the choice back to the config. Applies live. |
+| `bar.metrics` | list of `"cpu"`, `"ram"`, `"gpu"`, `"disk"` | all four | The system metrics the bar shows next to the network traffic, always in that order: CPU and GPU load, memory in use, and the root file system's space in use, in percent. Each at most once; `[]` shows none and reads nothing. A metric whose source is missing (no GPU tool, for one) hides itself. Applies live. |
 | `icons.apps` | map of app ID to text | `{}` | Fixes for app icons the shell converts badly (see below). Applies live. |
 
 ### App icons

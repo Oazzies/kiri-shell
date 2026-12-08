@@ -169,7 +169,7 @@ TestCase {
             }
         }));
         compare(r.config, Schema.defaults());
-        compare(keysOf(r.warnings).sort(), ["bar", "desktop.clock", "desktop.sun.visble"]);
+        compare(keysOf(r.warnings).sort(), ["bar.height", "desktop.clock", "desktop.sun.visble"]);
     }
 
     function test_knownBranchWithWrongType() {
@@ -319,6 +319,21 @@ TestCase {
         r = Schema.parse("{\"version\":2,\"icons\":{\"style\":\"Apps\"}}");
         compare(keysOf(r.warnings), ["icons.style"]);
         compare(r.config.icons.style, "kiri");
+    }
+
+    function test_barMetrics() {
+        compare(Schema.defaults().bar.metrics, ["cpu", "ram", "gpu", "disk"]);
+        let r = Schema.parse("{\"version\":2,\"bar\":{\"metrics\":[\"gpu\",\"cpu\"]}}");
+        compare(r.warnings, []);
+        compare(r.config.bar.metrics, ["gpu", "cpu"]);
+        r = Schema.parse("{\"version\":2,\"bar\":{\"metrics\":[]}}");
+        compare(r.warnings, []);
+        compare(r.config.bar.metrics, [], "none at all");
+        for (const bad of ["[\"cpu\",\"cpu\"]", "[\"fan\"]", "\"cpu\"", "null"]) {
+            r = Schema.parse("{\"version\":2,\"bar\":{\"metrics\":" + bad + "}}");
+            compare(keysOf(r.warnings), ["bar.metrics"], bad);
+            compare(r.config.bar.metrics, ["cpu", "ram", "gpu", "disk"], bad);
+        }
     }
 
     function test_iconOverrides() {

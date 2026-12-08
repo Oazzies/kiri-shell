@@ -47,6 +47,9 @@ Singleton {
     /// Icon fixes by desktop ID (without ".desktop"): "letters", an icon name or an
     /// absolute SVG or PNG path (docs/config.md). A var: a map whose keys are app IDs.
     readonly property var iconOverrides: root.current.icons.apps
+    /// The system metrics the bar shows, of "cpu", "ram", "gpu" and "disk"; the bar keeps
+    /// its own order.
+    readonly property list<string> barMetrics: root.current.bar.metrics
     /// The validated config object (see docs/config.md). It's a var because it's a plain JS object from the schema.
     property var current: Schema.defaults()
 
