@@ -200,6 +200,12 @@ class SaveAndForget(unittest.TestCase):
         self.paths.config.write_text(self.paths.config.read_text() + "# mine\n")
         self.assertFalse(kd.is_saved(self.paths, [DELL, OTHER], self.warnings.append), "the config was edited")
 
+    def test_users_own_config_is_its_own_error(self):
+        self.paths.config.parent.mkdir(parents=True)
+        self.paths.config.write_text("profile mine {}\n")
+        with self.assertRaises(kd.UsersOwnConfig):
+            self.save([DELL])
+
     def test_usage(self):
         self.assertEqual(kd.main([], {"HOME": str(self.home)}), 2)
         self.assertEqual(kd.main(["load"], {"HOME": str(self.home)}), 2)

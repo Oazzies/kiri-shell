@@ -9,7 +9,9 @@ screens with wdisplays (or wlr-randr), then save:
   kiri-displays save [--dry-run]    remember the current layout and apply it from now on
   kiri-displays save --auto         the same, as the shell runs it after the screens are
                                     arranged: says nothing if the layout is already kept,
-                                    and leaves failures to the shell to show
+                                    leaves failures to the shell to show, keeps a damaged
+                                    store of layouts rather than start it afresh, and exits
+                                    3 if kanshi's config is the user's own
   kiri-displays forget [--dry-run]  remove the kanshi config Kiri wrote, and its record
 
 One layout is kept per set of connected monitors, so a laptop alone and the laptop at its
@@ -30,6 +32,9 @@ import sys
 from pathlib import Path
 
 STORE_VERSION = 1
+# save --auto's exit code when kanshi's config is the user's own: not a failure, the shell
+# leaves the layout to it (src/services/DisplayLayout.qml).
+USERS_OWN = 3
 # Characters that can't go in a kanshi criteria string as they are: quotes and backslashes
 # end or escape it, and the glob characters would match other monitors (kanshi(5)). A
 # monitor whose description has one is matched by its connector name instead.
@@ -203,12 +208,16 @@ def is_saved(paths, randr, warn):
         return False
 
 
+class UsersOwnConfig(DisplayError):
+    """kanshi's config isn't the one Kiri wrote."""
+
+
 def save(paths, randr, dry_run, out, warn):
     """Keeps the layout of `randr` (wlr-randr's JSON) and writes kanshi's config. Returns the
     config text."""
     layout = layout_from_randr(randr)
     if not config_is_kiris(paths):
-        raise DisplayError(f"{paths.config} wasn't written by Kiri, so it's left alone; move it away to let Kiri keep the layout")
+        raise UsersOwnConfig(f"{paths.config} wasn't written by Kiri, so it's left alone; move it away to let Kiri keep the layout")
     layouts = read_store(paths, warn)
     layouts[layout_key(layout)] = layout
     config = render(layouts)
@@ -285,6 +294,9 @@ def main(argv, env=None):
         print(text, end="" if text.endswith("\n") else "\n")
 
     def warn(text):
+        # Unasked, a damaged store isn't replaced by one holding only these screens.
+        if auto:
+            raise DisplayError(f"{text}; not saving by itself (Save display layout starts it afresh)")
         print(f"{APP}: warning: {text}", file=sys.stderr)
 
     try:
@@ -300,6 +312,14 @@ def main(argv, env=None):
             print(f"{APP}: the layout is already saved", file=sys.stderr)
             return 0
         save(paths, randr, dry_run, out, warn)
+    except UsersOwnConfig as e:
+        if auto:
+            print(f"{APP}: {e}", file=sys.stderr)
+            return USERS_OWN
+        print(f"{APP}: error: {e}", file=sys.stderr)
+        if not dry_run:
+            notify("Display layout not saved", str(e))
+        return 1
     except (DisplayError, OSError, ValueError) as e:
         print(f"{APP}: error: {e}", file=sys.stderr)
         # The shell shows a failed automatic save once, rather than at every change.

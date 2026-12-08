@@ -31,6 +31,8 @@ Singleton {
     readonly property bool arranging: Windows.toplevels.some(t => (t.appId ?? "").toLowerCase().includes("wdisplays"))
     /// Internal: true once a failed save was shown, so it's shown once a session.
     property bool warned: false
+    /// Internal: true once a kanshi config of the user's own was found; logged once.
+    property bool usersOwn: false
 
     /// Logs whether layouts are kept in this session (shell.qml calls it at start-up, which
     /// also creates this service, and the watching with it).
@@ -104,10 +106,21 @@ Singleton {
             if (code === 0)
                 return;
             const reason = code === 127 ? "kiri-displays can't start (" + root.command + ")" : (errors.text.trim().split("\n").pop() || "kiri-displays exited (" + code + ")");
-            console.warn(Log.displays, "the screen arrangement wasn't saved: " + reason);
-            if (root.warned)
+            // 3: kanshi's config is the user's own (kiri-displays USERS_OWN), which they
+            // keep the layout in themselves. Said once, not as a problem.
+            if (code === 3) {
+                if (!root.usersOwn)
+                    console.info(Log.displays, "kanshi's config is the user's own; the arrangement is left to it");
+                root.usersOwn = true;
                 return;
+            }
+            // Once a session: a broken save would otherwise say so at every change.
+            if (root.warned) {
+                console.debug(Log.displays, "the screen arrangement wasn't saved: " + reason);
+                return;
+            }
             root.warned = true;
+            console.warn(Log.displays, "the screen arrangement wasn't saved: " + reason);
             Notifications.post(qsTr("Display layout not saved"), reason, "display");
         }
     }
