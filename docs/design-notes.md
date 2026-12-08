@@ -214,8 +214,8 @@ What can't be built as drawn: nothing in 4a. The design's toast has a media butt
 | Moving a muted volume up | Unmutes | It's meant to be heard |
 | The network tile | Shows the connected device, Wi-Fi before wired. "Wi-Fi" with the network's name, or "Ethernet" / "Connected". "Sign-in needed" or "No internet" when NetworkManager's check says so. Wi-Fi switches on and off from the tile; Ethernet only shows its state. | A wired connection has nothing to switch here. NetworkManager names a wired network after its interface, so no name is shown. |
 | The Bluetooth tile | Switches the adapter; "N connected", "On", "Off" or "Blocked" (rfkill). Hidden without an adapter. | Pairing belongs to the system settings |
-| The night light tile | "From 20:00" when off or by day, "Until 07:00" while on at night. After wlsunset fails it shows off with "Unavailable" and the dock button's tooltip says why. A click then switches it off for good; the next click switches it on and tries again. | The design's off tile says "From 20:00" |
-| The night light on the dock | The tall indicator bar while on, like a focused app | The design marks the selected dock button that way |
+| The night light tile | "From 20:00" when off or by day, "Until 07:00" while on at night. After wlsunset fails it shows off with "Unavailable" and the log says why. A click then switches it off for good; the next click switches it on and tries again. | The design's off tile says "From 20:00" |
+| The night light on the dock | Removed (2026-12-08); the quick settings tile stays | The owner asked for it gone from the dock |
 | The power profile | "Power saver", "Balanced" and, where the machine has it, "Performance". Hidden without power-profiles-daemon. | Quickshell can't tell the daemon is missing, so the shell asks the system bus once at start |
 | Segmented control height | 36 px in quick settings, as the popups file draws it; 32 px elsewhere (`Controls.dc.html`) | The two design files differ |
 | The footer's name | The account's full name, else the login name. The battery shows only on a machine with one. | The design has "[user] · battery 87%" |

@@ -10,7 +10,7 @@ import "NightLightModel.js" as NightLightModel
 // with the schedule from config.json (nightLight.from, .to, .temperature), which eases warm
 // at `from` and back at `to`; switched off, it stops it. The switch is remembered in the
 // state file. If wlsunset is missing or exits on its own (an output without gamma control,
-// for one), the tile and dock button show it off with the reason, one warning is logged, and
+// for one), the tile shows it off and unavailable, one warning gives the reason, and
 // it isn't restarted until the schedule changes or it's switched on again: a click then
 // switches it off (and clears the reason), the next one on, which tries again. The schedule
 // maths is in NightLightModel.js.
@@ -19,7 +19,7 @@ Singleton {
 
     /// True while the night light is switched on.
     readonly property bool enabled: ShellState.nightLight
-    /// True when it's switched on and running: what the tile and dock button show as on.
+    /// True when it's switched on and running: what the tile shows as on.
     readonly property bool active: root.enabled && root.failure === ""
     /// Why the night light can't run, or "" when it can.
     readonly property string problem: root.failure
@@ -37,7 +37,7 @@ Singleton {
     /// Internal: wlsunset's command for the current schedule.
     readonly property list<string> command: ["sh", "-c", "command -v wlsunset >/dev/null || exit 127; exec wlsunset \"$@\"", "sh"].concat(NightLightModel.wlsunsetArgs(Config.nightLightFrom, Config.nightLightTo, Config.nightLightTemperature))
 
-    /// Switches the night light on or off, as its tile and the dock button do. After a
+    /// Switches the night light on or off, as its tile does. After a
     /// failure it's still switched on, so this switches it off.
     function toggle(): void {
         root.setEnabled(!root.enabled);

@@ -267,7 +267,7 @@ Run `scripts/dev --outputs 2`, then check against `design/Main.dc.html`:
 - [ ] Each output has a dock on the left, below the bar, 62 px wide with a 1 px border on its
       right. Maximised windows start right of it.
 - [ ] The pinned apps that are installed show in the design's order, with the design's
-      icons. Night mode is last and greyed out.
+      icons. There's no night light button (removed, 2026-12-08).
 - [ ] Hovering a tile tints it within 120 ms and shows the app's name to the right after
       about 500 ms. Pressing a tile shrinks the icon slightly.
 - [ ] Clicking an app that isn't running starts it. Its indicator appears: 3 px wide, 6 px
@@ -370,8 +370,7 @@ session. Note the settings first and put them back afterwards.
 - [ ] The Bluetooth tile switches the adapter off and on (`bluetoothctl show`); the
       headphones reconnect afterwards.
 - [ ] The power profile switch changes the profile (`powerprofilesctl get`).
-- [ ] The night light tile and the dock's night button switch together, and the dock button
-      shows the tall bar while on. In the nested session the colour doesn't change (its
+- [ ] The night light tile switches it on and off. In the nested session the colour doesn't change (its
       outputs have no gamma); in the real session (after `scripts/install`) the screen
       warms from 20:00. Restart the shell: the switch is remembered.
 - [ ] Do Not Disturb from its tile: a `notify-send` goes to the history without a toast.

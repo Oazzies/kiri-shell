@@ -708,15 +708,15 @@ DOCK_GAP="$(token dockGap)"
 MENU_W="$(token menuWidth)"
 MENU_FILL="$(token popup)"
 # Prints the middle of dock item $1's tile, top to bottom, as Dock.qml lays it out: the list
-# and the night light switch centred down the dock, which starts below the bar; a list too
-# tall for it scrolls and starts at its top. Prints "hidden" if the tile is scrolled away.
+# centred down the dock, which starts below the bar; a list too tall for it scrolls and
+# starts at its top. Prints "hidden" if the tile is scrolled away.
 dock_tile_y() {
 	ipc dock | python3 -I -c 'import json,sys
 keys = [i["key"] for i in json.load(sys.stdin)]
 size, gap, top, height = map(int, sys.argv[2:6])
 n, i = len(keys), keys.index(sys.argv[1])
-shown = min(n * size + (n - 1) * gap, height - size - gap)
-y = top + (height - shown - gap - size) / 2 + i * (size + gap) + size / 2
+shown = min(n * size + (n - 1) * gap, height)
+y = top + (height - shown) / 2 + i * (size + gap) + size / 2
 print(int(y) if (i + 1) * (size + gap) - gap <= shown else "hidden")' \
 		"$1" "$DOCK_BUTTON" "$DOCK_GAP" "$BAR_HEIGHT" "$((OUT_H - BAR_HEIGHT))"
 }

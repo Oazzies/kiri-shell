@@ -17,8 +17,8 @@ const CUT = "@cut@";
 // name: { w, h, body }. The night light, app and file icons use the 40 grid, tray and bar icons the 16 grid (a few bar
 // glyphs have their own small grids, as drawn).
 const ICONS = {
-    // The night light (40 grid), from design/Icons.dc.html "Set · apps", for the dock's own
-    // switch. The set's other app icons were dropped in Phase 9: apps show their own icons
+    // The night light (40 grid), from design/Icons.dc.html "Set · apps", for quick settings'
+    // tile and the lock screen's sleep button. The set's other app icons were dropped in Phase 9: apps show their own icons
     // in Kiri's skin instead (components/AppIcon.qml, ADR 0009).
     "night": {
         "w": 40,
