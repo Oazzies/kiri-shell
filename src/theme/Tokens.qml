@@ -113,8 +113,8 @@ Singleton {
     // grid; an app whose logo can't be converted shows its initials in the container for its
     // kind (rule 1).
 
-    /// Size in px of the converted icon files, enough for the largest app icon (the dock's)
-    /// at a scale of 2.4.
+    /// Size in px of the converted icon files, enough for the largest app icon (the
+    /// launcher's 48 px tiles) at a scale of 2.
     readonly property int appIconFileSize: 96
     /// The design's icon grid, in units (viewBox 0 0 40 40).
     readonly property int appIconGrid: 40

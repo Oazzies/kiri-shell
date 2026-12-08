@@ -49,10 +49,10 @@ Item {
         // Loaded once laid out: a 0×0 size asks for the image's natural size, and an SVG
         // drawn at that size can be huge (Qt warns "requested buffer size is too big").
         source: root.width > 0 && root.height > 0 ? root.url : ""
-        // sourceSize is in real pixels, but the item's size is in scaled ones: on a screen
-        // at scale 1.5 a 40 px icon covers 60 pixels, and an image loaded at 40 is
-        // stretched, blurred. A converted file is loaded whole (it's made larger than any
-        // icon is drawn), an app's own icon at a multiple of its size.
+        // Loaded at the item's own size, an icon was blurred on a screen at scale 1.5 (Qt
+        // 6.12, seen in headless screenshots): a 40 px icon covers 60 real pixels, and the
+        // image was stretched to them. A converted file is loaded whole (it's made larger
+        // than any icon is drawn at scale 2), an app's own icon at a multiple of its size.
         sourceSize: AppIcons.converting ? Qt.size(Tokens.appIconFileSize, Tokens.appIconFileSize) : Qt.size(root.width * Tokens.appIconLoadScale, root.height * Tokens.appIconLoadScale)
         // Drawn smaller than it was loaded: mipmaps keep the edges smooth, not jagged.
         mipmap: true
