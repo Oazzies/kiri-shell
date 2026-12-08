@@ -75,6 +75,7 @@ Singleton {
             root.leavingName = root.openName;
         else if (root.leavingName === name)
             root.leavingName = "";
+        Menus.closeAll();
         root.openScreenName = screen.name;
         root.openAnchorX = anchorX;
         root.openName = name;

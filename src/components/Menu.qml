@@ -1,8 +1,10 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Window
 import Quickshell
 import "MenuModel.js" as MenuModel
+import qs.services
 import qs.theme
 
 // Menu: the context menu from design/Controls.dc.html. It opens at a point inside an item
@@ -22,6 +24,22 @@ import qs.theme
 // grab: labwc 0.20.3 gives the grabbing popup the keyboard, and gives it back when the popup
 // closes. Qt asks for the grab with the serial of the input event that opened the menu, so a
 // menu opened without one (from IPC) gets no keys.
+//
+// A click outside the menu closes it. The compositor dismisses the popup for a click on
+// another app's window or the desktop. A click on the shell's own other windows (the dock,
+// the bar) Qt first offers to the open popup, at a point outside it (Qt 6.12's popup
+// forwarding, QWindowPrivate::forwardToPopup): an area behind the frame, reaching past the
+// window, closes the menu there and leaves the click unaccepted, so Qt delivers it where it
+// was aimed (a right-click on another dock tile opens that tile's menu). Accepting it would
+// keep the pointer grab on the closed menu's area: Qt returns early for a forwarded click,
+// before it clears grabs at the release, and the shell's next clicks were lost. A click on
+// the item that opened the menu (its own dock tile) only closes it, like a toggle: Qt
+// delivers that one on only sometimes, so open() ignores it (see `dismissedAt`).
+//
+// Only one menu is open at a time (services/Menus.qml). Opening a menu that's already open,
+// at another point, closes its window and opens a new one there: moving the anchor of a
+// window that's shown doesn't move it (Qt doesn't reposition a shown xdg_popup; it landed in
+// the screen's top-left corner).
 Item {
     id: root
 
@@ -60,6 +78,12 @@ Item {
     property var trail: []
     /// Internal: the entry to highlight when the entries next change, or -1.
     property int returnTo: -1
+    /// Internal: counts open() calls, so a close or reopen deferred from before the latest
+    /// open() doesn't undo it.
+    property int generation: 0
+    /// Internal: when (Date.now()) a press outside closed the menu, so the click it starts
+    /// doesn't open it again from the same item.
+    property real dismissedAt: 0
 
     /// Emitted when the user chooses the entry at `index` (the menu has closed by then).
     signal triggered(int index)
@@ -82,18 +106,48 @@ Item {
         // requests, labwc 0.20.3 answers the last, and Qt waits on; backlog B-022).
         if (root.reopenToResize && loader.active && !root.reopening && root.items.length > 0 && !MenuModel.sameShape(root.shownItems, root.items)) {
             root.reopening = true;
-            Qt.callLater(root.reopen);
+            const generation = root.generation;
+            Qt.callLater(() => root.reopen(generation));
         }
     }
 
-    /// Opens the menu with its top-left corner at (x, y) inside `item`.
+    /// Opens the menu with its top-left corner at (x, y) inside `item`. Any other open menu
+    /// closes; if this one is open, its window is replaced by one at the new point.
     function open(item: Item, x: real, y: real) {
-        root.anchorItem = item;
-        root.anchorPoint = Qt.point(x, y);
+        // The click whose press just closed this menu, on the item that opened it: it only
+        // closes, within the time a click takes (the double-click interval).
+        const dismissing = !loader.active && item === root.anchorItem && Date.now() - root.dismissedAt < Application.styleHints.mouseDoubleClickInterval;
+        root.dismissedAt = 0;
+        if (dismissing)
+            return;
+        Menus.opening(root);
+        root.generation += 1;
+        root.reopening = false;
         root.current = -1;
         root.keyed = false;
         root.trail = [];
         root.returnTo = -1;
+        if (!loader.active) {
+            root.show(item, x, y);
+            return;
+        }
+        // open() comes from the owner's handlers, never the menu window's own, so the old
+        // window can go at once; the new one waits a turn so the compositor sees two popups.
+        // Meanwhile `reopening` keeps the old window's dismissal from closing the menu.
+        root.reopening = true;
+        loader.active = false;
+        const generation = root.generation;
+        Qt.callLater(() => {
+            if (generation === root.generation && root.reopening)
+                root.show(item, x, y);
+        });
+    }
+
+    // Lays the window out for the current entries at (x, y) inside `item`.
+    function show(item: Item, x: real, y: real): void {
+        root.reopening = false;
+        root.anchorItem = item;
+        root.anchorPoint = Qt.point(x, y);
         root.shownItems = root.items;
         loader.active = true;
     }
@@ -102,8 +156,11 @@ Item {
     /// the event loop, because close() is often called from inside the menu's own handlers.
     function close() {
         root.reopening = false;
-        if (loader.active)
-            Qt.callLater(() => loader.active = false);
+        const generation = root.generation;
+        Qt.callLater(() => {
+            if (generation === root.generation)
+                loader.active = false;
+        });
     }
 
     /// Undoes the last submenuRequested() when the owner can't show that submenu: the
@@ -122,14 +179,15 @@ Item {
         root.backRequested();
     }
 
-    // Opens the window again for the current entries (see onItemsChanged). Deferred twice:
-    // the change usually comes from inside the window's own key handler.
-    function reopen(): void {
-        if (!root.reopening)
+    // Opens the window again for the current entries (see onItemsChanged), unless the menu
+    // was opened anew since (`generation`). Deferred twice: the change usually comes from
+    // inside the window's own key handler.
+    function reopen(generation: int): void {
+        if (!root.reopening || generation !== root.generation)
             return;
         loader.active = false;
         Qt.callLater(() => {
-            if (!root.reopening)
+            if (!root.reopening || generation !== root.generation)
                 return;
             // Noted only now, as the window is laid out: the entries may have changed again
             // since the old one closed.
@@ -169,6 +227,15 @@ Item {
         }
     }
 
+    Connections {
+        target: Menus
+
+        function onCloseRequested(keep: Item): void {
+            if (keep !== root && root.opened)
+                root.close();
+        }
+    }
+
     LazyLoader {
         id: loader
 
@@ -202,6 +269,21 @@ Item {
                     root.close();
             }
 
+            // Sees the clicks Qt offers from the shell's other windows (see the header); it
+            // reaches as far as the screens do in every direction.
+            MouseArea {
+                x: -Screen.desktopAvailableWidth
+                y: -Screen.desktopAvailableHeight
+                width: 2 * Screen.desktopAvailableWidth
+                height: 2 * Screen.desktopAvailableHeight
+                acceptedButtons: Qt.AllButtons
+                onPressed: mouse => {
+                    mouse.accepted = false;
+                    root.dismissedAt = Date.now();
+                    root.close();
+                }
+            }
+
             Rectangle {
                 id: frame
 
@@ -226,6 +308,13 @@ Item {
                         root.goBack();
                         event.accepted = true;
                     }
+                }
+
+                // Clicks on the menu's own border and padding stay here: they'd otherwise
+                // reach the area behind and close it.
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.AllButtons
                 }
 
                 ParallelAnimation {
