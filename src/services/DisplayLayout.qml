@@ -7,11 +7,13 @@ import qs.theme
 
 // DisplayLayout: keeps the screen arrangement across logins by itself (Phase 10b). labwc
 // forgets it; kanshi applies a layout scripts/kiri-displays saved (Phase 9). This saves it
-// whenever the user changes it: a few seconds after the screens' positions, sizes or scales
-// change, and when wdisplays closes (which also catches a new refresh rate, which the
-// shell can't see). Changes right after the shell starts or a screen is plugged in or out
-// are kanshi's or labwc's, not the user's, and aren't saved, so a default arrangement never
-// replaces the saved one. Nothing runs while the screens stay as they are.
+// whenever the user changes it: when wdisplays closes (which also catches a new refresh
+// rate, which the shell can't see), and a few seconds after the screens' positions, sizes or
+// scales change without wdisplays (wlr-randr). Nothing is saved while wdisplays is open: a
+// save reloads kanshi, which would put back the layout it saved over the next change.
+// Changes right after the shell starts or a screen is plugged in or out, without wdisplays
+// open, are kanshi's or labwc's, not the user's, and aren't saved, so a default arrangement
+// never replaces the saved one. Nothing runs while the screens stay as they are.
 Singleton {
     id: root
 
@@ -30,8 +32,8 @@ Singleton {
     /// Internal: true once a failed save was shown, so it's shown once a session.
     property bool warned: false
 
-    /// Starts watching the screens (shell.qml calls it at start-up) and logs whether layouts
-    /// are kept in this session.
+    /// Logs whether layouts are kept in this session (shell.qml calls it at start-up, which
+    /// also creates this service, and the watching with it).
     function start(): void {
         console.info(Log.displays, root.enabled ? "the screen arrangement is saved when it changes" : "the screen arrangement isn't saved in this session");
     }
@@ -47,18 +49,24 @@ Singleton {
         return Session.realSession ? Quickshell.shellDir + "/../scripts/kiri-displays" : "";
     }
 
-    // Saves after the arrangement has settled, unless it's kanshi's or labwc's doing.
-    function changed(): void {
-        if (root.enabled && !guard.running && Screens.list.length > 0)
+    // Saves after the arrangement has settled. `byUser`: wdisplays just closed, so it's the
+    // user's arrangement whatever the guard says.
+    function changed(byUser: bool): void {
+        if (root.enabled && !root.arranging && (byUser || !guard.running) && Screens.list.length > 0)
             settle.restart();
     }
 
-    onArrangementChanged: root.changed()
+    onArrangementChanged: root.changed(false)
     onArrangingChanged: {
-        if (!root.arranging)
-            root.changed();
+        if (root.arranging)
+            settle.stop();
+        else
+            root.changed(true);
     }
     onNamesChanged: {
+        // A screen switched on or off in wdisplays is the user's; saved when it closes.
+        if (root.arranging)
+            return;
         settle.stop();
         guard.restart();
     }
