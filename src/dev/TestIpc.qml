@@ -321,7 +321,7 @@ Scope {
         }
 
         /// Returns the clipboard history as JSON: { available, problem, labels }, labels being
-        /// the popup's lines, newest first. Test sessions hold only the tests' own strings.
+        /// each entry on one line (ClipboardModel.label), newest first. Test sessions hold only the tests' own strings.
         function clipboard(): string {
             return JSON.stringify({
                 "available": Clipboard.available,
