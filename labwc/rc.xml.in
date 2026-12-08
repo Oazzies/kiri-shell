@@ -220,9 +220,8 @@
     Zones: pressing Ctrl (or Shift or Alt) once a window is being dragged by its title bar
     shows the zone under the pointer, and letting go snaps the window to it. Held from the
     start, the modifier would make a Ctrl-click, which labwc binds to nothing. A Super-drag
-    (labwc's default move from anywhere in a window) shows zones too, but Super's release
-    then also opens the launcher: labwc 0.20.3 doesn't cancel an on-release keybind for a
-    mouse click (keyboard.c, handle_compositor_keybindings), backlog B-054. Where zones
+    (labwc's default move from anywhere in a window) shows zones once Ctrl is pressed too:
+    labwc ignores the modifier a move started with (interactive.c). Where zones
     overlap, labwc picks the one whose centre is nearest the pointer (regions.c,
     regions_from_cursor), so across the screen the pointer finds, left to right: the left
     third, the left two thirds, the middle third, the right two thirds and the right third.
