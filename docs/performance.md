@@ -23,7 +23,7 @@ results are appended to `.dev/measure/results.txt`, which isn't committed.
 in a real session will differ; they'll be measured separately once a real session is allowed
 (Phase 1).
 
-## Phase 0 baseline (2026-12-06, commit 0b4c170)
+## Phase 0 baseline (2026-12-06, commit f0f1d08)
 
 Machine: RTX 4070 SUPER (nvidia-open 620.85.02), kernel 7.3.7-2-cachyos, Quickshell 0.3.2
 (local rebuild against Qt 6.12.1, see `dependencies.md`), labwc 0.20.3 with wlroots 0.20.2. Headless, 2 outputs, client GL:
@@ -57,7 +57,7 @@ each output.
 The window theme, keybinds, session units, portals and install scripts don't run inside the
 shell. The only runtime change is the launcher's IPC handler (`src/launcher/LauncherIpc.qml`).
 
-| Metric | Phase 0 baseline | Phase 1 (commit `46fc036`) |
+| Metric | Phase 0 baseline | Phase 1 (commit `311a314`) |
 |---|---|---|
 | Start-up (median of 10) | 113 ms | 125 ms (min 122, max 135) |
 | Idle CPU over 60 s | 0.000 % | 0.000 % |
@@ -68,7 +68,7 @@ shell. The only runtime change is the launcher's IPC handler (`src/launcher/Laun
 **The start-up difference is the machine, not Phase 1.** Same conditions, 15 runs each, same
 hour:
 
-- the commit before any Phase 1 change (`97d8514`): **127 ms**;
+- the commit before any Phase 1 change (`a7be313`): **127 ms**;
 - Phase 1 as committed: **126–129 ms**;
 - Phase 1 without the IPC handler: **127 ms**.
 
@@ -84,7 +84,7 @@ Phase 2 adds the controls, the icon set, the clock, the status area, the apps an
 services, and a dock per output. Measured in one session, Phase 1 against Phase 2, because
 start-up moved by up to 50 ms between sessions on this day:
 
-| Metric | Phase 1 (`22a8d28`) | Phase 2, SVG images (`ab57251`) | Phase 2 (`44fb6b1`) |
+| Metric | Phase 1 (`93911ee`) | Phase 2, SVG images (`dcb1673`) | Phase 2 (`ddadf52`) |
 |---|---|---|---|
 | Start-up (median of 10) | 171 ms (min 161, max 178) | 294 ms | 296 ms (min 289, max 308) |
 | Idle CPU over 60 s | 0.000 % | 0.000 % | 0.033 % (20 ms of CPU time) |
@@ -104,7 +104,7 @@ no image plugins and needs no textures. Two clock icons cost about 3 MiB as shap
 (294 vs 296 ms). The rendering matches within antialiasing, apart from where the settings
 ring's dash pattern closes (under a pixel).
 
-**Where the rest goes.** PSS at 15 s after start, in variants of `44fb6b1`:
+**Where the rest goes.** PSS at 15 s after start, in variants of `ddadf52`:
 
 - Without the docks: about 127 MiB. That's about 17 MiB over Phase 1, for the bar's text,
   icons and widgets, Qt Quick Shapes, and the services.
@@ -141,7 +141,7 @@ Phase 3 adds a desktop window per output: the wallpaper, the sun, and the big cl
 date line, whose changed digits roll for 400 ms on the minute. Measured in one session, the
 last Phase 2 commit against Phase 3:
 
-| Metric | Phase 2 (`6a8fc68`) | Phase 3 (`a62ebb1`) |
+| Metric | Phase 2 (`a0ebf9d`) | Phase 3 (`ce69311`) |
 |---|---|---|
 | Start-up (median of 10) | 163 ms (min 156, max 181) | 182 ms (min 166, max 325) |
 | Idle CPU over 60 s | 0.000 % | 0.100 % (60 ms of CPU time) |
@@ -160,7 +160,7 @@ for about 24 of those. The roll is the design's ("Clock minute"), runs once a mi
 skipped under a fullscreen window. On a high-refresh monitor it draws more frames, so it
 will cost proportionally more there. That's unmeasured.
 
-**Memory.** PSS 3 s after start, in variants of `a62ebb1`, two runs each:
+**Memory.** PSS 3 s after start, in variants of `ce69311`, two runs each:
 
 - Without the desktop windows: 168 MiB.
 - Desktop windows with only the wallpaper and sun: 193 MiB, so about 25 MiB for two windows.
@@ -177,9 +177,9 @@ The animation and glyph caches are the likely reason. That's a guess, not measur
 Phase 4a adds the notification server, toasts, and the calendar popup with the notification
 history. Toasts, popups and click catchers are windows only while they show, so an idle
 shell has no new window. Measured in one session, the last Phase 3 commit against Phase 4a
-(`adc4852`, before the review fixes):
+(`dff7b4e`, before the review fixes):
 
-| Metric | Phase 3 (`af2957b`) | Phase 4a (`adc4852`) |
+| Metric | Phase 3 (`a3bd2b6`) | Phase 4a (`dff7b4e`) |
 |---|---|---|
 | Start-up (median of 10) | 186 ms (min 173, max 189) | 195 ms (min 184, max 231) |
 | Idle CPU over 60 s | 0.083 % (50 ms of CPU time) | 0.067 % (40 ms of CPU time) |
@@ -207,7 +207,7 @@ connections to PipeWire, NetworkManager, BlueZ, UPower and power-profiles-daemon
 `ddcutil detect` and a `busctl` check at start. Quick settings and the pill are windows only
 while they show. Measured in one session, the last Phase 4a commit against Phase 4b:
 
-| Metric | Phase 4a (`bb1a722`) | Phase 4b (`d36c6bb`) |
+| Metric | Phase 4a (`0d4ab39`) | Phase 4b (`013c929`) |
 |---|---|---|
 | Start-up (median of 10) | 172 ms (min 167, max 185) | **201 ms** (min 193, max 214) |
 | Idle CPU over 60 s | 0.100 % (60 ms of CPU time) | 0.100 % (60 ms of CPU time) |
@@ -236,7 +236,7 @@ RefreshRateMs`. CPU is unchanged.
 
 **Memory:** flat (the 2 MiB less is within the spread between runs).
 
-**After the review fixes** (`5051be7`, same session): start-up 205 ms (min 195, max 211),
+**After the review fixes** (`ca7bdbd`, same session): start-up 205 ms (min 195, max 211),
 idle CPU 0.100 %, 28.97 wake-ups/s, 13 threads, VmRSS 337 MiB, Pss 209 MiB. Unchanged
 within the spread.
 
@@ -247,7 +247,7 @@ minute after start, then every 2 hours, through the fake in measurements), the c
 watcher (`wl-paste --watch`, a separate process, not counted below) and the clipboard
 popup (a window only while open). Measured in one session, the last 4b commit against 4c:
 
-| Metric | Phase 4b (`d2551a9`) | Phase 4c (`83f31fe`) |
+| Metric | Phase 4b (`2d422d5`) | Phase 4c (`97c0486`) |
 |---|---|---|
 | Start-up (median of 10) | 179 ms (min 177, max 187) | 188 ms (min 186, max 193) |
 | Idle CPU over 60 s | 0.067 % (40 ms of CPU time) | **0.300 %** (180 ms of CPU time) |
@@ -277,7 +277,7 @@ Phase 4d adds the tray: Quickshell's SystemTray, which also becomes the session'
 on D-Bus, and the hidden-icons popup and its menus (windows only while open). Measured in one
 session, the end of 4c against 4d:
 
-| Metric | Phase 4c (`663783c`) | Phase 4d (`85f6ed0`) |
+| Metric | Phase 4c (`0ed6f40`) | Phase 4d (`57bfe5b`) |
 |---|---|---|
 | Start-up (median of 10) | 186 ms (min 184, max 219) | 197 ms (min 194, max 199) |
 | Idle CPU over 60 s | 0.300 % (180 ms of CPU time) | 0.317 % (190 ms of CPU time) |
@@ -301,7 +301,7 @@ picker: the `ScreenShare` service with its IPC handler, and the cards (windows o
 request is open). The dock menu's keys needed no shell change. Measured in one session, the
 end of 4d against 4e:
 
-| Metric | Phase 4d (`9ea587b`) | Phase 4e (`891abb0`) |
+| Metric | Phase 4d (`6a61059`) | Phase 4e (`a85f515`) |
 |---|---|---|
 | Start-up (median of 10) | 163 ms (min 161, max 166) | 169 ms (min 169, max 171) |
 | Idle CPU over 60 s | 0.250 % (150 ms of CPU time) | 0.233 % (140 ms of CPU time) |
@@ -322,10 +322,10 @@ the figures above.
 These 4d figures are lower than the 4d section's (163 vs 197 ms): a different session, after
 a reboot. Compare figures only within one table.
 
-**After the review fixes** (`b70f04a`: the share folder sweep at start, among others), three
+**After the review fixes** (`6cb83a0`: the share folder sweep at start, among others), three
 runs: start-up 169, 169 and 171 ms; idle CPU 0.200, 0.250 and 0.250 %; PSS 222, 207 and
 209 MiB. The 222 MiB run is out of line with the other two and with every earlier run, and
-wasn't reproduced; its cause wasn't found. Read as unchanged from `891abb0`.
+wasn't reproduced; its cause wasn't found. Read as unchanged from `a85f515`.
 
 ## Phase 5 (2026-12-07)
 
@@ -333,7 +333,7 @@ Phase 5 adds the launcher: the `Launcher` service (built only when it opens), it
 (loaded only while open or closing), the recently used apps in the state file, and the
 search model. Measured in one session, the `phase-4e` tag against Phase 5:
 
-| Metric | Phase 4e (`5231dd4`) | Phase 5 (`7e151f7`) | Phase 5 after the review fixes (`cd1bc17`) |
+| Metric | Phase 4e (`2ec2b30`) | Phase 5 (`79acbaf`) | Phase 5 after the review fixes (`0750ead`) |
 |---|---|---|---|
 | Start-up (median of 10) | 179 ms (min 177, max 187) | 192 ms (min 185, max 202) | 190 ms (min 184, max 228) |
 | Idle CPU over 60 s | 0.267 % (160 ms) | 0.300 % (180 ms) | 0.250 % (150 ms) |
@@ -363,7 +363,7 @@ that holds no surfaces until it locks), idle (three idle monitors and an MPRIS w
 veil (loaded only while dimmed), and the `locked` flag in the state file. Measured in one
 session, the `phase-5` tag against Phase 6 before the review:
 
-| Metric | Phase 5 (`3458764`) | Phase 6 (`6ec585d`) |
+| Metric | Phase 5 (`17dfcb3`) | Phase 6 (`a8f69dd`) |
 |---|---|---|
 | Start-up (median of 10) | 178 ms (min 177, max 182) | 191 ms (min 190, max 192) |
 | Idle CPU over 60 s | 0.233 % (140 ms) | 0.250 % (150 ms) |
@@ -388,7 +388,7 @@ terminal is Ghostty). The machine was busy during the measurement (load average 
 with the owner's Kiri session running), so both commits were measured back to back in one
 session; the absolute numbers aren't comparable with Phase 6's quieter run.
 
-| Metric | Phase 6 (`162eb36`, tag `phase-6`) | Phase 7 (`fcbb3ce`) |
+| Metric | Phase 6 (`25cee31`, tag `phase-6`) | Phase 7 (`587c646`) |
 |---|---|---|
 | Start-up (median of 10) | 380 ms (min 371, max 394) | 396 ms (min 370, max 441) |
 | Idle CPU over 60 s | 0.450 % (270 ms) | 0.450 % (270 ms) |
@@ -411,7 +411,7 @@ owner's builds, a VM and a browser). Start-up is CPU-bound (its CPU time is abou
 time), so contention inflates it, CPU time included. All runs below were back to back in
 one session, so they compare with each other, not with earlier phases' quieter numbers.
 
-| Metric | Phase 0 (`0b4c170`, its own script) | Phase 7 (`357ec1c`) | Phase 8 (`b84f2f3`) |
+| Metric | Phase 0 (`f0f1d08`, its own script) | Phase 7 (`95840a0`) | Phase 8 (`41e889d`) |
 |---|---|---|---|
 | Start-up (median of 10) | 147 ms | 388 ms (load 16) | 300 ms (load 10 to 14) |
 | Start-up CPU (median of 10) | not measured (\*) | 405 ms | 320 ms |
@@ -448,7 +448,7 @@ Measured with `scripts/measure`, Phase 8's `src/` (`2ef95ca`, through `--src`) a
 back to back, twice, in opposite order. The first pair ran while other work started on the
 machine (load average 5 to 17), the second on a quieter one (2 to 5).
 
-| Metric | Phase 8, busy | Phase 9, busy (`253e09c`) | Phase 9, quiet (`72d2ea9`) | Phase 8, quiet |
+| Metric | Phase 8, busy | Phase 9, busy (`d3c99d8`) | Phase 9, quiet (`29c276c`) | Phase 8, quiet |
 |---|---|---|---|---|
 | Start-up (median of 10) | 206 ms | 422 ms | 200 ms | 300 ms |
 | Start-up CPU (median of 10) | 235 ms | 415 ms | 235 ms | 325 ms |
@@ -473,7 +473,7 @@ start than Phase 8's 11 pins; Dusk changes no work while idle.
 ## Phase 10 (2026-12-08): app logos in Kiri's style
 
 Measured with `scripts/measure`, Phase 9's `src/` (tag `phase-9`, through `--src`) and Phase
-10's (`1d8cb9f`), in three pairs, the second in the opposite order. The machine settled
+10's (`5d7b0e2`), in three pairs, the second in the opposite order. The machine settled
 during the runs (load average 2.5 at the start, 0.8 by the third pair).
 
 | Metric | Phase 9, 1 | Phase 10, 1 | Phase 10, 2 | Phase 9, 2 | Phase 9, 3 | Phase 10, 3 |
