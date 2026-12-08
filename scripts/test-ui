@@ -151,6 +151,12 @@ dock_field() {
 items={i["key"]:i for i in json.load(sys.stdin)}
 print(str(items[sys.argv[1]][sys.argv[2]]).lower() if sys.argv[1] in items else "missing")' "$1" "$2"
 }
+# Prints how many times the shell saved the display layout by itself (scripts/lib/fake-displays
+# records each in the run's runtime folder).
+display_saves() {
+	local log="$KIRI_RUNTIME_DIR/displays.log"
+	if [[ -f "$log" ]]; then grep -c '^save --auto$' "$log" || true; else echo 0; fi
+}
 # Prints key $1 of the session's state file as JSON, or "missing".
 state_field() {
 	python3 -I -c 'import json,sys
@@ -417,13 +423,22 @@ dock_colours() {
 ipc setIconStyle apps
 expect colour "the icon style switch shows the apps' own icons" dock_colours
 expect '"apps"' "and the state file keeps it" state_field appIconStyle
+expect '"kiri"' "with the config's style it was flipped against" state_field appIconStyleConfig
+# The switch, flipped while the config says "apps", gives way when the config changes: the
+# config's "kiri" then shows, though the switch still says "apps".
 write_config '{"version": 2, "icons": {"style": "apps"}}'
-expect '""' "a change to config icons.style takes over from the switch" state_field appIconStyle
-expect colour "and applies" dock_colours
+# Flips the switch to "apps" and prints the config style it was flipped against: polled
+# until the shell has read the new config.
+flip_to_apps() {
+	ipc setIconStyle apps
+	state_field appIconStyleConfig
+}
+expect '"apps"' "flipped again with the config at apps" flip_to_apps
 write_config '{"version": 2, "icons": {"style": "kiri"}}'
-expect ink "config icons.style back to kiri converts them again" dock_colours
+expect ink "a change to config icons.style takes over from the switch" dock_colours
 rm -f "$config"
-expect ink "and without the config they stay so" dock_colours
+expect ink "and the defaults keep Kiri's style" dock_colours
+ipc setIconStyle kiri
 
 # Desktops: one per output, though only the main one draws more than its colour.
 desktops="$(grep -c 'kiri.desktop: desktop created on' "$run_dir/qs.log" || true)"
@@ -1402,12 +1417,11 @@ toasts_leave "the toast leaves"
 provoked+=("apps not fully switched to Kiri")
 
 # The display layout (Phase 10b): saved by itself when the arrangement changes, here through
-# scripts/lib/fake-displays, which only records the call. The shell has run far longer than
-# its start-up guard by now.
-display_saves() {
-	local log="$KIRI_RUNTIME_DIR/displays.log"
-	if [[ -f "$log" ]]; then grep -c '^save --auto$' "$log" || true; else echo 0; fi
-}
+# scripts/lib/fake-displays, which only records the call. The screens swapped places at the
+# start, inside the shell's start-up guard: that wasn't saved. It has run far longer than the
+# guard by now.
+expect 0 "the arrangement made right after start-up isn't saved" display_saves
+settle_seconds=$(($(token displaySaveDelay) / 1000 + 2))
 saves="$(display_saves)"
 wlr-randr --output HEADLESS-2 --pos "$OUT_W,$OUT_H"
 expect $((saves + 1)) "moving a screen saves the display layout by itself" display_saves
@@ -1415,9 +1429,42 @@ touch "$KIRI_RUNTIME_DIR/displays.fail"
 wlr-randr --output HEADLESS-2 --pos "$OUT_W,0"
 expect 1 "a failed save shows a toast" notes toasts
 expect $((saves + 2)) "after trying" display_saves
-rm -f "$KIRI_RUNTIME_DIR/displays.fail"
 toasts_leave "the toast leaves"
+wlr-randr --output HEADLESS-2 --pos "$OUT_W,$OUT_H"
+expect $((saves + 3)) "a second failed save" display_saves
+sleep 1
+expect 0 "shows no second toast" notes toasts
+rm -f "$KIRI_RUNTIME_DIR/displays.fail"
 provoked+=("the screen arrangement wasn't saved")
+# wdisplays itself (its own config under the test's XDG folders): nothing is saved while it's
+# open, and the arrangement is saved once when it closes.
+# Prints the app ID of the first window whose app ID mentions wdisplays, or "none".
+wdisplays_window() {
+	ipc windows | python3 -I -c 'import json,sys
+ws=[w["appId"] for w in json.load(sys.stdin) if "wdisplays" in w["appId"].lower()]
+print(ws[0] if ws else "none")'
+}
+wdisplays_open() { [[ "$(wdisplays_window)" != none ]] && echo yes || echo no; }
+if command -v wdisplays >/dev/null 2>&1; then
+	saves="$(display_saves)"
+	wdisplays >"$run_dir/wdisplays.log" 2>&1 &
+	wdisplays_pid=$!
+	if EXPECTED=yes wait_for 10 wdisplays_open; then
+		info "wdisplays' window has app ID $(wdisplays_window)"
+		wlr-randr --output HEADLESS-2 --pos "$OUT_W,0"
+		sleep "$settle_seconds"
+		expect "$saves" "nothing is saved while wdisplays is open" display_saves
+		kill "$wdisplays_pid" 2>/dev/null || true
+		wait "$wdisplays_pid" 2>/dev/null || true
+		expect $((saves + 1)) "the arrangement is saved when wdisplays closes" display_saves
+	else
+		kill "$wdisplays_pid" 2>/dev/null || true
+		wait "$wdisplays_pid" 2>/dev/null || true
+		fail "wdisplays' window didn't show (see ${run_dir#"$REPO_ROOT"/}/wdisplays.log)"
+	fi
+else
+	warn "SKIPPED: wdisplays checks, wdisplays is not installed"
+fi
 
 # Hot-plug.
 saves="$(display_saves)"

@@ -176,6 +176,11 @@ if ! isolated "$fake_home" "$icons" render --cache "$tmp/icon-cache" --style "$i
 fi
 rm -rf "${tmp:?}/icon-cache"
 
+# The shell finds kiri-displays next to itself to save the display layout
+# (src/services/DisplayLayout.qml).
+[[ -x "$fake_home/.local/share/kiri-shell/shell/../scripts/kiri-displays" ]] ||
+	fail "kiri-displays isn't next to the installed shell, where it looks for it"
+
 # The launcher entry runs the installed kiri-displays.
 grep -qx "Exec=\"$fake_home/.local/share/kiri-shell/scripts/kiri-displays\" save" "$fake_home/.local/share/applications/kiri-display-layout.desktop" ||
 	fail "the display layout entry doesn't run the installed kiri-displays"
@@ -499,6 +504,7 @@ grep -qx "KIRI_APPEARANCE=$pkg_root/scripts/kiri-appearance" "$pkg_home/.config/
 	fail "kiri setup's environment doesn't point KIRI_APPEARANCE at the package's script"
 grep -qx "KIRI_ICONS=$pkg_root/scripts/kiri-icons" "$pkg_home/.config/labwc/environment" ||
 	fail "kiri setup's environment doesn't point KIRI_ICONS at the package's script"
+[[ -x "$pkg_root/src/../scripts/kiri-displays" ]] || fail "kiri-displays isn't next to the package's shell"
 grep -qx "chooser_cmd=$pkg_root/portals/kiri-share-picker" "$pkg_home/.config/xdg-desktop-portal-wlr/labwc" ||
 	fail "kiri setup's portal config doesn't use the package's share picker"
 if command -v plasma-apply-colorscheme >/dev/null; then
