@@ -53,18 +53,20 @@ Singleton {
         console.info(Log.launcher, "toggle requested: opening on " + (screen?.name ?? "no screen"));
         root.typed = "";
         root.chosen = "All";
-        root.picked = -1;
+        // The first app is highlighted from the start: the keys start on the apps (Phase
+        // 11a), so the arrows and Enter work at once.
+        root.picked = 0;
         Session.disarm();
         root.rebuild();
         Popups.open("launcher", screen, 0);
     }
 
-    /// Sets what's typed. Like the design, typing goes back to All, and the best match is
-    /// highlighted.
+    /// Sets what's typed. Like the design, typing goes back to All, and the best match (the
+    /// first app, with nothing typed) is highlighted.
     function search(text: string): void {
         root.typed = text;
         root.chosen = "All";
-        root.picked = text.trim() === "" ? -1 : 0;
+        root.picked = 0;
     }
 
     /// Chooses category `name`, one of `categories`.
@@ -72,7 +74,7 @@ Singleton {
         if (root.categories.indexOf(name) < 0)
             return;
         root.chosen = name;
-        root.picked = -1;
+        root.picked = 0;
     }
 
     /// Highlights the app at `index` in `results`, or none with -1.

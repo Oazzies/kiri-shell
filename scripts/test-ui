@@ -1086,7 +1086,12 @@ expect "launcher $output" "a Super tap opens the launcher on the focused window'
 expect "$LAUNCHER_LEFT $LAUNCHER_TOP $((LAUNCHER_LEFT + LAUNCHER_W - 1)) $((LAUNCHER_TOP + LAUNCHER_H - 1))" \
 	"12 px from the dock and the bar, as large as drawn" launcher_box "$output"
 expect yes "it lists the apps A to Z" launcher_sorted
-expect -1 "with nothing highlighted" launcher_field highlighted
+expect 0 "with the first app highlighted" launcher_field highlighted
+# The keys start on the apps (Phase 11a): the arrows move at once, typing still searches.
+wtype -k Shift_L -s 300 -k Right
+expect 1 "Right moves the highlight straight away" launcher_field highlighted
+wtype -k Left
+expect 0 "and Left back" launcher_field highlighted
 launcher_type kwr
 expect kwr "typing searches" launcher_field query
 expect KWrite "KWrite ranks first for kwr" launcher_first

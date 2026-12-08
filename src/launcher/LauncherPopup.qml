@@ -10,8 +10,9 @@ import qs.theme
 // design/Motion.dc.html draws the launcher. On a screen smaller than the design's panel it
 // shrinks to fit. Like the bar popups, it holds the keyboard while open and closes on
 // Escape, a click outside or a fullscreen window; Escape first lets go of an armed
-// Restart or Shut down. Typing goes to the search field, which has the keyboard on open;
-// Tab moves through the field, the categories, the apps and the buttons.
+// Restart or Shut down. The app grid has the keyboard on open, with the first app
+// highlighted, and passes typing on to the search field (Phase 11a; the field had it); Tab
+// moves through the field, the categories, the apps and the buttons.
 PopupSurface {
     id: root
 
@@ -25,10 +26,10 @@ PopupSurface {
     onShownChanged: {
         if (root.shown) {
             search.clear();
-            search.focusField();
+            grid.focusGrid();
         }
     }
-    Component.onCompleted: search.focusField()
+    Component.onCompleted: grid.focusGrid()
 
     Rectangle {
         width: Math.min(Tokens.launcherWidth, root.width - root.restLeft - Tokens.launcherOffset)
@@ -58,6 +59,7 @@ PopupSurface {
                 x: Tokens.launcherSearchPadding
                 y: Tokens.launcherSearchPadding
                 width: inner.width - 2 * Tokens.launcherSearchPadding
+                receiving: grid.hasKeys
                 onDownPressed: grid.focusGrid()
             }
 
@@ -85,6 +87,9 @@ PopupSurface {
                 height: root.middleHeight
                 onLeftTop: search.focusField()
                 onTyped: text => search.type(text)
+                onErased: search.erase()
+                onPasted: search.paste()
+                onSelectedAll: search.selectAll()
             }
 
             Rectangle {
