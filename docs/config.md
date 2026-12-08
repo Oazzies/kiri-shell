@@ -74,7 +74,7 @@ User settings live in `$XDG_CONFIG_HOME/kiri-shell/config.json`, which by defaul
 | `updates.interval` | whole number of hours, 1–24 | `2` | How often the shell checks for updates with `checkupdates`, after a first check shortly after start. |
 | `motion.reduced` | `true` / `false` | `false` | Reduced motion: every animation becomes a short fade (120 ms). Popups and notifications fade in place instead of sliding, the toggle knob jumps, and the clock's digits cross-fade instead of rolling. Hover and press colours still fade. Applies live. |
 | `screens.main` | string | `""` | The main screen: the only one with the bar, dock, clock and sun, the popups, launcher, OSD and toasts, and the lock screen's password. The other screens show only the wallpaper. A connector name such as `"DP-3"` or a monitor model such as `"DELL U2720Q"` (`wlr-randr` lists both), matched exactly. `""` means the leftmost screen. When the named screen isn't connected, the leftmost one takes over until it's back. Applies live. |
-| `icons.style` | `"kiri"` or `"apps"` | `"kiri"` | App icons in the dock, launcher, notifications and tray: each app's logo in Kiri's style, or the apps' own icons. The quick settings switch changes it too; whichever changed last applies. Applies live. |
+| `icons.style` | `"kiri"` or `"apps"` | `"kiri"` | App icons in the dock, launcher, notifications and tray: each app's logo in Kiri's style, or the apps' own icons. The quick settings switch overrides it until this key is changed (also while the shell isn't running), which hands the choice back to the config. Applies live. |
 | `icons.apps` | map of app ID to text | `{}` | Fixes for app icons the shell converts badly (see below). Applies live. |
 
 ### App icons

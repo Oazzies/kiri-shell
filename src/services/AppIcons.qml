@@ -33,13 +33,15 @@ Singleton {
     readonly property bool converting: root.available && root.kiriStyle
     /// True while Kiri's icon style is chosen (the quick settings switch, else config
     /// icons.style), false for the apps' own icons.
-    readonly property bool kiriStyle: (ShellState.appIconStyle !== "" ? ShellState.appIconStyle : Config.iconStyle) === "kiri"
+    readonly property bool kiriStyle: (root.switchApplies ? ShellState.appIconStyle : Config.iconStyle) === "kiri"
+    /// True while the quick settings switch decides the style: it was flipped, and config
+    /// icons.style is still what it was then. Editing the config, even while the shell
+    /// isn't running, hands the choice back to it; a config read that briefly falls back to
+    /// its defaults doesn't forget the switch.
+    readonly property bool switchApplies: ShellState.appIconStyle !== "" && ShellState.appIconStyleConfig === Config.iconStyle
     /// Internal: the answers by request key: {Kiri, Dusk, how}, or {failed: true}. Replaced,
     /// never changed in place, so bindings that read it update.
     property var results: ({})
-    /// Internal: config icons.style as last read, so a change to it (the file edited) wins
-    /// over the quick settings switch; "" before the first read.
-    property string seenConfigStyle: ""
     /// Internal: true while the converter can't work at all (see `retry`).
     property bool broken: false
     /// Internal: how long until the converter is checked again, while it's broken.
@@ -108,10 +110,12 @@ Singleton {
         return root.fileUrl(Tokens.dusk ? answer.Dusk : answer.Kiri);
     }
 
-    /// Chooses the app icon style, "kiri" or "apps", and remembers it (the quick settings
-    /// switch). It applies until config icons.style changes.
+    /// Chooses the app icon style, "kiri" or "apps", and remembers it with config
+    /// icons.style as it is now (the quick settings switch): it applies until that changes.
     function setStyle(style: string): void {
-        ShellState.setAppIconStyle(style);
+        if (style !== "kiri" && style !== "apps")
+            return;
+        ShellState.setAppIconStyle(style, Config.iconStyle);
         console.info(Log.icons, "app icon style: " + style);
     }
 
@@ -281,18 +285,6 @@ Singleton {
             next[key] = root.answers[key];
         root.answers = {};
         root.results = next;
-    }
-
-    Connections {
-        target: Config
-
-        function onReloaded(): void {
-            if (root.seenConfigStyle !== "" && Config.iconStyle !== root.seenConfigStyle) {
-                console.info(Log.icons, "app icon style from the config: " + Config.iconStyle);
-                ShellState.setAppIconStyle("");
-            }
-            root.seenConfigStyle = Config.iconStyle;
-        }
     }
 
     Component.onCompleted: {

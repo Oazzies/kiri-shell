@@ -16,6 +16,9 @@ const VERSION = 1;
 /** The most apps the dock keeps pinned; the dock has no room for more on a 1080p screen. */
 const PINNED_LIMIT = 30;
 
+// The app icon style switch's values: "" is none (the config decides).
+const ICON_STYLES = ["", "kiri", "apps"];
+
 // A boot ID as /proc/sys/kernel/random/boot_id gives it (a UUID), or "" for none.
 const BOOT_ID = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/;
 
@@ -26,6 +29,7 @@ function defaults() {
         "nightLight": false,
         "dusk": false,
         "appIconStyle": "",
+        "appIconStyleConfig": "",
         "locked": false,
         "lockedBoot": "",
         "recentApps": [],
@@ -109,13 +113,15 @@ function parse(text) {
                 "reason": "expected true or false, got " + JSON.stringify(raw[key]) + ", using " + state[key]
             });
     }
-    if (raw.appIconStyle !== undefined) {
-        if (raw.appIconStyle === "" || raw.appIconStyle === "kiri" || raw.appIconStyle === "apps")
-            state.appIconStyle = raw.appIconStyle;
+    for (const key of ["appIconStyle", "appIconStyleConfig"]) {
+        if (raw[key] === undefined)
+            continue;
+        if (ICON_STYLES.includes(raw[key]))
+            state[key] = raw[key];
         else
             warnings.push({
-                "key": "appIconStyle",
-                "reason": "expected \"kiri\", \"apps\" or \"\", got " + JSON.stringify(raw.appIconStyle) + ", following the config"
+                "key": key,
+                "reason": "expected \"kiri\", \"apps\" or \"\", got " + JSON.stringify(raw[key]) + ", following the config"
             });
     }
     if (raw.lockedBoot !== undefined) {
@@ -160,7 +166,8 @@ function serialize(state) {
         "doNotDisturb": state.doNotDisturb === true,
         "nightLight": state.nightLight === true,
         "dusk": state.dusk === true,
-        "appIconStyle": state.appIconStyle === "kiri" || state.appIconStyle === "apps" ? state.appIconStyle : "",
+        "appIconStyle": ICON_STYLES.includes(state.appIconStyle) ? state.appIconStyle : "",
+        "appIconStyleConfig": ICON_STYLES.includes(state.appIconStyleConfig) ? state.appIconStyleConfig : "",
         "locked": state.locked === true,
         "lockedBoot": typeof state.lockedBoot === "string" && BOOT_ID.test(state.lockedBoot) ? state.lockedBoot : "",
         "recentApps": recentApps(state.recentApps) ?? [],

@@ -27,6 +27,9 @@ Singleton {
     /// The app icon style switch: "kiri", "apps", or "" to follow config icons.style
     /// (services/AppIcons.qml).
     readonly property string appIconStyle: root.current.appIconStyle
+    /// Config icons.style when the switch was flipped: the switch applies only while the
+    /// config still says that.
+    readonly property string appIconStyleConfig: root.current.appIconStyleConfig
     /// Whether the screen was locked when last written: a shell that starts while this is true
     /// locks again (services/Lock.qml).
     readonly property bool locked: root.current.locked
@@ -76,8 +79,9 @@ Singleton {
     }
 
     /// Sets the app icon style switch ("kiri", "apps", or "" to follow the config) and
-    /// remembers it.
-    function setAppIconStyle(style: string): void {
+    /// remembers it, with config icons.style as it is now (`config`).
+    function setAppIconStyle(style: string, config: string): void {
+        root.change("appIconStyleConfig", config);
         root.change("appIconStyle", style);
     }
 
