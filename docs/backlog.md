@@ -47,4 +47,6 @@ point to an entry here, by its ID.
 | B-050 | The icon cache (`~/.cache/kiri-shell/icons`) only grows: an icon file that changes, or a newer `kiri-icons`, leaves the old files behind (about 12 KiB an icon). Pruning files unused for a while at the start of a run would bound it; seen in the Phase 10 review. | later |
 | B-051 | `icons.apps` with both `foo` and `foo.desktop` uses whichever comes last, without a warning; seen in the Phase 10 review. | later |
 | B-053 | Whether Quickshell 0.3.2 updates a screen's `devicePixelRatio` live when only its scale changes isn't documented; a scale change also changes the logical size, which the shell does see, so it's saved either way. | later |
+| B-054 | The clipboard history shows an image entry as the image icon with its format and size, not a thumbnail (Phase 11a). A thumbnail needs `cliphist decode` into the run folder through an async `Process` per shown image entry, cached by entry ID and removed with it. | later |
+| B-055 | On NVIDIA the GPU metric keeps one `nvidia-smi -lms 2000` running while the bar shows it. On a hybrid laptop that may keep the discrete GPU awake (no such machine to test on; the owner's desktop has one GPU). If it does, read the load only while the GPU is already awake (`/sys/bus/pci/devices/*/power/runtime_status`), or hide the metric. | later |
 
