@@ -31,6 +31,10 @@ DockButton {
 
     /// Returns the right-click menu entries for the app's current state.
     function buildMenu(): var {
+        // The app's last window just closed: its info goes before `entry` follows, and this
+        // runs in between.
+        if (!root.info)
+            return [];
         const entries = [];
         const e = root.entry;
         if (e) {
