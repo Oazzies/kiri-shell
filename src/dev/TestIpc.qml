@@ -313,6 +313,19 @@ Scope {
             });
         }
 
+        /// Returns the system metrics as JSON: { metrics, watching, cpu, ram, gpu, disk }, each
+        /// metric's text as the bar shows it, or "" while it's hidden. Read only.
+        function stats(): string {
+            return JSON.stringify({
+                "metrics": SystemStats.metrics,
+                "watching": SystemStats.watching,
+                "cpu": SystemStats.cpuAvailable ? SystemStats.cpuText : "",
+                "ram": SystemStats.ramAvailable ? SystemStats.ramText : "",
+                "gpu": SystemStats.gpuAvailable ? SystemStats.gpuText : "",
+                "disk": SystemStats.diskAvailable ? SystemStats.diskText : ""
+            });
+        }
+
         /// Returns the clipboard history as JSON: { available, problem, labels }, labels being
         /// the popup's lines, newest first. Test sessions hold only the tests' own strings.
         function clipboard(): string {

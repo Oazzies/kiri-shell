@@ -1161,6 +1161,30 @@ else
 	warn "SKIPPED: traffic checks, no network device"
 fi
 
+# System metrics (Phase 11a): CPU, memory and storage are this machine's (/proc and df, read
+# only), shown as whole percentages within a couple of seconds; the GPU shows where there's
+# a source (nvidia-smi or amdgpu), else hides. A fullscreen window stops every reading, and
+# bar.metrics picks the metrics.
+stats_format() {
+	ipc stats | python3 -I -c '
+import json, re, sys
+s = json.load(sys.stdin)
+pct = re.compile(r"^[0-9]{1,3}%$")
+bad = [k for k in ("cpu", "ram", "disk") if not pct.match(s[k])]
+bad += ["gpu"] if s["gpu"] not in ("", "–%") and not pct.match(s["gpu"]) else []
+print("ok" if not bad else " ".join(k + "=" + s[k] for k in bad))'
+}
+expect ok "the bar shows CPU, RAM and storage in percent" stats_format
+ipc setFullscreen org.kde.kwrite true
+expect false "a fullscreen window stops the system metrics' readings" hook_field watching stats
+ipc setFullscreen org.kde.kwrite false
+expect true "and they resume after" hook_field watching stats
+write_config '{"version": 2, "bar": {"metrics": ["disk", "cpu"]}}'
+expect '["cpu", "disk"]' "bar.metrics picks the metrics, in the bar's order" hook_field metrics stats
+expect "" "and the others hide" hook_field ram stats
+write_config '{"version": 2}'
+expect '["cpu", "ram", "gpu", "disk"]' "all four by default" hook_field metrics stats
+
 # Clipboard history, in the test session's own clipboard and database (never the user's):
 # copies are listed newest first; Super+V opens the list on KWrite's output; Down, Down and
 # Enter put the oldest back on the clipboard and close it; an entry can be removed, then

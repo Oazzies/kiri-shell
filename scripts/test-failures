@@ -12,7 +12,10 @@
 # - an output unplugged and plugged in again while the screen is locked: the new output
 #   shows the lock, not the desktop;
 # - no icon converter (kiri-icons missing): app icons show as the apps' own, with one
-#   warning, and are converted once it's there (the shell checks again after a minute).
+#   warning, and are converted once it's there (the shell checks again after a minute);
+# - a GPU tool that fails (a made-up nvidia-smi, first on the shell's PATH): the bar's GPU
+#   metric hides with one warning, and shows once the tool works (tried again after a
+#   minute). Skipped where the GPU's load comes from amdgpu's own file instead.
 # Nothing here touches the real session, its sound, its system services or its settings.
 # Logs and screenshots are kept in .dev/test-failures/.
 set -euo pipefail
@@ -178,6 +181,16 @@ start_pipewire
 generate_labwc
 # A converter that isn't there, as after a broken install; it's put there later.
 rm -rf "${run_dir:?}-missing"
+# A GPU tool that fails, as when the driver is gone; it works once $aux/gpu-works exists.
+mkdir -p "$aux/gpu"
+cat >"$aux/gpu/nvidia-smi" <<EOF
+#!/bin/sh
+[ -e "$aux/gpu-works" ] || { echo "made-up failure" >&2; exit 9; }
+while :; do echo 37; sleep 2; done
+EOF
+chmod +x "$aux/gpu/nvidia-smi"
+PATH="$aux/gpu:$PATH"
+export PATH
 SESSION_ICONS="$run_dir-missing/kiri-icons" start_headless_session 2 "$run_dir"
 # start_headless_session sets its own exit trap; this one also stops the bus and PipeWire.
 trap cleanup EXIT
@@ -193,6 +206,19 @@ expect false "with no Bluetooth service the Bluetooth tile is hidden" hook_field
 expect false "with no power-profiles-daemon the profile switch is hidden" hook_field status power available
 expect -1 "with no UPower there's no battery" hook_field status power battery
 expect true "the test output is the shell's sound output" hook_field audio available
+if compgen -G "/sys/class/drm/card*/device/gpu_busy_percent" >/dev/null; then
+	gpu_tool=false
+	warn "SKIPPED: GPU tool checks, the GPU's load comes from amdgpu's own file here"
+else
+	gpu_tool=true
+	expect "" "with a GPU tool that fails, the GPU metric hides" hook_field stats gpu
+	expect 1 "with one warning" since_mark "WARN kiri.services.stats: nvidia-smi stopped (exit 9)"
+	# Prints "shown" if the bar shows metric $1, else "hidden".
+	metric_shown() { [[ -n "$(hook_field stats "$1")" ]] && echo shown || echo hidden; }
+	expect shown "the CPU metric stays" metric_shown cpu
+	expect shown "and memory" metric_shown ram
+	expect shown "and storage" metric_shown disk
+fi
 
 # PipeWire killed and started again.
 for round in 1 2; do
@@ -227,10 +253,20 @@ expect 1 "another app's icon adds no warning" since_mark "kiri.services.icons: a
 # The converter comes back. The shell checks again after Tokens.appIconRetryFirst (60 s).
 mkdir -p "$run_dir-missing"
 ln -s "$REPO_ROOT/scripts/kiri-icons" "$run_dir-missing/kiri-icons"
+# The GPU tool works again meanwhile; the shell tries it again after Tokens.statsRetryInterval.
+[[ "$gpu_tool" == false ]] || touch "$aux/gpu-works"
 if EXPECTED=1 wait_for 90 since_mark "kiri.services.icons: app icons can be converted again"; then
 	pass "once the converter is back, the shell notices"
 else
 	fail "once the converter is back, the shell notices (no log line within 90 s)"
+fi
+if [[ "$gpu_tool" == true ]]; then
+	if EXPECTED=1 wait_for 90 since_mark "kiri.services.stats: the gpu metric reads again"; then
+		pass "once the GPU tool works, the shell notices"
+	else
+		fail "once the GPU tool works, the shell notices (no log line within 90 s)"
+	fi
+	expect 37% "and the bar shows the GPU's load" hook_field stats gpu
 fi
 expect ink "and the dock shows the icons in Kiri's style" dock_in_colour
 ipc unpin org.kde.kate
@@ -335,6 +371,7 @@ provoked=(
 	"kiri.services.state: state file: not valid JSON"
 	"kiri.popups: can't open launcher without a screen"
 	"kiri.services.icons: app icons can't be converted"
+	"kiri.services.stats: nvidia-smi stopped (exit 9): made-up failure"
 )
 # B-039's crash, only when it happened (the known failure above).
 if [[ ${#known[@]} -gt 0 ]]; then
