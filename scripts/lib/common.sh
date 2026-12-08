@@ -228,6 +228,8 @@ shell_log_problems() {
 	local log="$1" line pattern tolerated
 	local -a known flagged
 	mapfile -t known < <(grep -vE '^\s*(#|$)' "$REPO_ROOT/scripts/lib/known-warnings" || true)
+	# A machine with no sound output connected: the shell says so, as it should.
+	host_has_sound_output || known+=("kiri.services.audio: no sound output")
 	mapfile -t flagged < <(
 		sed 's/\x1b\[[0-9;]*m//g' "$log" | grep -E '(^|[[:space:]])(WARN|ERROR|FATAL)([[:space:]]|:)' || true
 	)
@@ -241,6 +243,12 @@ shell_log_problems() {
 		done
 		$tolerated || printf '%s\n' "$line"
 	done
+}
+
+# True if the machine's PipeWire has a default sound output. (wpctl get-volume succeeds with
+# no output, printing nothing; inspect fails.)
+host_has_sound_output() {
+	command -v wpctl >/dev/null 2>&1 && wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1
 }
 
 # Prints the host's systemd user environment, sorted, so it can be compared later.
