@@ -62,7 +62,8 @@ def criteria(output):
 def layout_from_randr(randr):
     """Returns the layout of wlr-randr's JSON output: a list of outputs, each
     { criteria, enabled, mode, position, scale, transform }, sorted by criteria. mode is
-    "WxH" or "WxH@RHz", or None for an output that's off."""
+    "WxH" or "WxH@RHz", or None for an output that's off. The outputs that are on are moved
+    together so the layout starts at 0,0 (see to_origin)."""
     if not isinstance(randr, list):
         raise DisplayError("wlr-randr gave something other than a list of outputs")
     layout = []
@@ -75,7 +76,23 @@ def layout_from_randr(randr):
             raise DisplayError(f"wlr-randr gave {output['name']} in a form this doesn't read ({e!r})") from e
     if not layout:
         raise DisplayError("no monitors are connected")
+    to_origin(layout)
     return sorted(layout, key=lambda o: o["criteria"])
+
+
+def to_origin(layout):
+    """Moves the outputs that are on, together, so the leftmost starts at x 0 and the
+    topmost at y 0; the arrangement stays the same. wdisplays leaves screens wherever they
+    were dropped (1457,1761 was seen), and games that place their own window, such as
+    Overwatch through Wine, assume a layout that starts at 0,0: the window landed above
+    every screen. Positions of outputs that are off aren't written, so they stay."""
+    on = [o for o in layout if o["enabled"]]
+    if not on:
+        return
+    left = min(o["position"][0] for o in on)
+    top = min(o["position"][1] for o in on)
+    for o in on:
+        o["position"] = [o["position"][0] - left, o["position"][1] - top]
 
 
 def output_layout(output):

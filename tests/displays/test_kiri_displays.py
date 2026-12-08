@@ -54,6 +54,23 @@ class Layout(unittest.TestCase):
         self.assertEqual(layout[0]["position"], [2560, 0])
         self.assertEqual(layout[0]["scale"], 1.5)
 
+    def test_moved_to_the_origin(self):
+        # wdisplays leaves screens wherever they're dropped; games that place their own window
+        # (Overwatch through Wine) assume the layout starts at 0,0 and land off every screen.
+        layout = kd.layout_from_randr([
+            output("DP-3", "A", "B", "1", x=1457, y=1761, scale=1.5, width=3840, height=2160),
+            output("DP-2", "A", "B", "2", x=4017, y=1761),
+            output("DP-1", "A", "B", "3", x=0, y=0, enabled=False),
+        ])
+        self.assertEqual([o["position"] for o in layout], [[0, 0], [2560, 0], [0, 0]])
+
+    def test_moved_to_the_origin_by_each_axis(self):
+        layout = kd.layout_from_randr([
+            output("DP-1", "A", "B", "1", x=100, y=500),
+            output("DP-2", "A", "B", "2", x=2660, y=300),
+        ])
+        self.assertEqual([o["position"] for o in layout], [[0, 200], [2560, 0]])
+
     def test_off_output_has_no_mode(self):
         layout = kd.layout_from_randr([output("DP-1", "A", "B", "C", enabled=False)])
         self.assertFalse(layout[0]["enabled"])
