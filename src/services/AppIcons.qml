@@ -224,7 +224,7 @@ Singleton {
     // Queues a request; it's sent on the next turn of the event loop, with the others asked
     // for meanwhile.
     function ask(key: string, request: var): void {
-        if (!root.available || Object.prototype.hasOwnProperty.call(root.asked, key))
+        if (!root.converting || Object.prototype.hasOwnProperty.call(root.asked, key))
             return;
         root.asked[key] = true;
         root.queued[key] = request;
@@ -233,7 +233,7 @@ Singleton {
 
     // Sends the next batch of queued requests, unless a run is going (its end sends more).
     function send(): void {
-        if (runner.running || !root.available)
+        if (runner.running || !root.converting)
             return;
         const keys = Object.keys(root.queued).slice(0, root.batchSize);
         if (keys.length === 0)
