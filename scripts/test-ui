@@ -1246,10 +1246,11 @@ import json, re, sys
 s = json.load(sys.stdin)
 pct = re.compile(r"^[0-9]{1,3}%$")
 bad = [k for k in ("cpu", "ram", "disk") if not pct.match(s[k])]
-bad += ["gpu"] if s["gpu"] not in ("", "–%") and not pct.match(s["gpu"]) else []
+# The GPU too, where the machine has a source for it ("" where it has none).
+bad += ["gpu"] if s["gpu"] != "" and not pct.match(s["gpu"]) else []
 print("ok" if not bad else " ".join(k + "=" + s[k] for k in bad))'
 }
-expect ok "the bar shows CPU, RAM and storage in percent" stats_format
+expect ok "the bar shows CPU, RAM, storage and any GPU in percent" stats_format
 ipc setFullscreen org.kde.kwrite true
 expect false "a fullscreen window stops the system metrics' readings" hook_field watching stats
 ipc setFullscreen org.kde.kwrite false
