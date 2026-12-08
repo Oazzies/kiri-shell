@@ -111,12 +111,17 @@ Item {
         }
     }
 
+    /// True when a click on `item` now is the one whose press just closed this menu (on the
+    /// item that opened it, within the time a click takes): it should only close. Owners
+    /// that open the menu later, once its entries arrive (the tray), ask this first.
+    function dismissedBy(item: Item): bool {
+        return !loader.active && item === root.anchorItem && Date.now() - root.dismissedAt < Application.styleHints.mouseDoubleClickInterval;
+    }
+
     /// Opens the menu with its top-left corner at (x, y) inside `item`. Any other open menu
     /// closes; if this one is open, its window is replaced by one at the new point.
     function open(item: Item, x: real, y: real) {
-        // The click whose press just closed this menu, on the item that opened it: it only
-        // closes, within the time a click takes (the double-click interval).
-        const dismissing = !loader.active && item === root.anchorItem && Date.now() - root.dismissedAt < Application.styleHints.mouseDoubleClickInterval;
+        const dismissing = root.dismissedBy(item);
         root.dismissedAt = 0;
         if (dismissing)
             return;

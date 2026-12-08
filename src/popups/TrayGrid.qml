@@ -58,6 +58,11 @@ Item {
 
     // Opens the menu of icon `index` at its cell.
     function openMenu(index: int): void {
+        // The right-click whose press just closed this icon's menu only closes it. Asked
+        // here, not when the entries arrive: by then the click is over, and the service
+        // would hold a menu open that nobody sees, to pop up at its next change.
+        if (menu.dismissedBy(cells.itemAt(index)))
+            return;
         root.dropUnshownMenu();
         if (root.closeShownMenu()) {
             Qt.callLater(() => root.openMenu(index));
