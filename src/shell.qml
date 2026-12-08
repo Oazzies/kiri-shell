@@ -34,6 +34,7 @@ ShellRoot {
         Quickshell.watchFiles = !Session.realSession;
         console.info(Log.shell, "started, config " + Config.path);
         DisplayLayout.start();
+        Tray.start();
     }
 
     // The theme can't read the config itself (services import the theme), so the reduced
@@ -150,12 +151,6 @@ ShellRoot {
         active: Popups.loaded("launcher")
 
         LauncherPopup {}
-    }
-
-    LazyLoader {
-        active: Popups.loaded("tray")
-
-        TrayPopup {}
     }
 
     // Touching ScreenShare here creates it, so its IPC target exists from the start.

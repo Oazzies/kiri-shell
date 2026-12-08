@@ -23,7 +23,7 @@ Item {
     property list<string> categories
     /// False draws the icon faded, as a control that can't be used.
     property bool available: true
-    /// Loads the image off the main thread. The tray turns it off (see TrayPopup.qml).
+    /// Loads the image off the main thread. The tray turns it off (see TrayGrid.qml).
     property bool asynchronous: true
     /// The image URL shown, or "" while there's none.
     readonly property string url: AppIcons.converting ? AppIcons.url(root.source, root.appId, root.name, root.categories) : root.ownUrl()

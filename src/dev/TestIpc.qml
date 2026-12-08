@@ -120,14 +120,6 @@ Scope {
                 Popups.toggle("quicksettings", screen, screen.width);
         }
 
-        /// Opens or closes the hidden icons on output `name`, as a click on the bar's arrow
-        /// does (under the bar's right end).
-        function clickHiddenIcons(name: string): void {
-            const screen = Screens.byName(name);
-            if (screen)
-                Popups.toggle("tray", screen, screen.width);
-        }
-
         /// Returns the popups' state as JSON: { open, screen }.
         function popups(): string {
             return JSON.stringify({
@@ -367,7 +359,7 @@ Scope {
             return JSON.stringify({
                 "available": Tray.available,
                 "items": Tray.items.map(i => Tray.tooltip(i)),
-                // How each item's icon was made, as TrayPopup asks for it.
+                // How each item's icon was made, as TrayGrid asks for it.
                 "icons": Tray.items.map(i => AppIcons.answer(i.icon, i.id, i.title !== "" ? i.title : i.id, [])?.how ?? ""),
                 "menu": {
                     "open": Tray.menuOpen,

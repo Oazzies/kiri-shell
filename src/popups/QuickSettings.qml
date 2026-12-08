@@ -6,8 +6,8 @@ import qs.services
 import qs.theme
 
 // QuickSettings: the panel the bar's volume, brightness, network and display icons open, as
-// design/Popups.dc.html draws it: switches for the network, Bluetooth, Do Not Disturb and the
-// night light; volume and brightness sliders; the power profile; and a footer with the user,
+// design/Popups.dc.html draws it, with the apps' tray icons on top (TrayGrid, not in the
+// design; Phase 11a) when there are any: switches for the network, Bluetooth, Do Not Disturb and the night light; volume and brightness sliders; the power profile; and a footer with the user,
 // the battery and the session buttons. Each part shows what its service reports and hides
 // when that service has nothing (no Bluetooth adapter, no DDC monitor, no
 // power-profiles-daemon, no battery). Log out and Power off ask once: the button turns into
@@ -58,6 +58,20 @@ PopupSurface {
             y: Tokens.quickSettingsPadding
             width: parent.width - 2 * Tokens.quickSettingsPadding
             spacing: Tokens.quickSettingsGap
+
+            TrayGrid {
+                width: column.width
+                visible: Tray.available
+                shown: root.shown
+                onFinished: Popups.close()
+            }
+
+            Rectangle {
+                width: column.width
+                height: Tokens.borderWidth
+                visible: Tray.available
+                color: Tokens.wallpaper
+            }
 
             Grid {
                 id: tiles

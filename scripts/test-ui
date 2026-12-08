@@ -49,8 +49,9 @@
 #   newest first, Super+V, picking with the keys, removing, Clear all, Escape;
 # - updates from a fake checkupdates: the icon, the card and its buttons ("Update now" runs a
 #   command from the test config), and CachyOS's own notice filed without a toast;
-# - the tray, with a made-up tray app on the test session's bus: the arrow, the hidden icons,
-#   activating, the app's menu by keys (checkbox, disabled entry, submenu, back), Escape;
+# - the tray, with a made-up tray app on the test session's bus: its icon on top of quick
+#   settings, activating, the app's menu by keys (checkbox, disabled entry, submenu, back),
+#   Escape;
 # - the lock screen, with a made-up password through a test PAM service (never the user's):
 #   Super+L locks over an open popup, which closes; the lock covers the dock; a wrong
 #   password stays locked and says so; the right one unlocks; the state file follows (a crash
@@ -1268,26 +1269,27 @@ tray_menu() {
 }
 # Counts the lines "$1" in the tray app's log.
 tray_said() { grep -cx "$1" "$tray_log" 2>/dev/null || true; }
-# Opens the hidden icons on HEADLESS-1 and the app's menu with Shift+F10.
+# Opens quick settings, with the tray icons on top, on HEADLESS-1 and the app's menu with
+# Shift+F10.
 tray_menu_open() {
-	ipc clickHiddenIcons HEADLESS-1
-	EXPECTED="tray HEADLESS-1" wait_for 5 popup || true
+	ipc clickQuickSettings HEADLESS-1
+	EXPECTED="quicksettings HEADLESS-1" wait_for 5 popup || true
 	wtype -k Shift_L -s 300 -M shift -k F10 -m shift
 	EXPECTED=true wait_for 5 tray_menu open || true
 }
 if python3 -I -c 'import gi; gi.require_version("Gio", "2.0")' 2>/dev/null; then
-	expect false "with no tray app the hidden-icons arrow is hidden" hook_field available tray
+	expect false "with no tray app quick settings has no tray icons" hook_field available tray
 	"$REPO_ROOT/scripts/lib/fake-tray-item" "$tray_log" &
 	tray_app=$!
-	expect true "a tray app brings the arrow" hook_field available tray
+	expect true "a tray app brings its icon" hook_field available tray
 	expect '["Kiri Test"]' "and is listed by its name" hook_field items tray
-	ipc clickHiddenIcons HEADLESS-1
-	expect "tray HEADLESS-1" "the arrow opens the hidden icons" popup
+	ipc clickQuickSettings HEADLESS-1
+	expect "quicksettings HEADLESS-1" "quick settings opens with it on top, the keys on it" popup
 	# Its icon is the kate theme icon, by name: converted once shown, not initials.
 	tray_icon_converted() { ipc tray | python3 -I -c 'import json,sys; h=json.load(sys.stdin)["icons"]; print("yes" if h and h[0] and not h[0].startswith("initials") else h)'; }
 	expect yes "its theme icon is converted" tray_icon_converted
 	wtype -k Shift_L -s 300 -k Return
-	expect none "Enter asks the app to show itself and closes them" popup
+	expect none "Enter asks the app to show itself and closes quick settings" popup
 	expect 1 "the app is asked" tray_said "item Activate"
 	tray_menu_open
 	expect '["Open Kiri Test", "Start with the session", "Not now", "---", "More", "Quit"]' \
@@ -1295,7 +1297,7 @@ if python3 -I -c 'import gi; gi.require_version("Gio", "2.0")' 2>/dev/null; then
 	expect '["", "checkbox*", "-", "", ">", ""]' "with its checkbox, disabled entry and submenu" tray_menu marks
 	wtype -k Down -k Down -k Return
 	expect 1 "Down skips the disabled entry, Enter chooses the checkbox" tray_said "menu clicked 2"
-	expect none "and the hidden icons close" popup
+	expect none "and quick settings closes" popup
 	tray_menu_open
 	expect '["", "checkbox", "-", "", ">", ""]' "the checkbox shows the app's new state" tray_menu marks
 	wtype -k Down -k Down -k Down -k Right
@@ -1308,22 +1310,25 @@ if python3 -I -c 'import gi; gi.require_version("Gio", "2.0")' 2>/dev/null; then
 	tray_menu_open
 	wtype -k Escape
 	expect false "Escape closes the menu" tray_menu open
-	expect "tray HEADLESS-1" "but not the hidden icons" popup
+	expect "quicksettings HEADLESS-1" "but not quick settings" popup
 	wtype -k Escape
-	expect none "a second Escape closes them" popup
+	expect none "a second Escape closes it" popup
 	tray_menu_open
 	wtype -k Up -k Return
-	expect false "Up reaches Quit; the app quits from its menu and the arrow goes" hook_field available tray
+	expect false "Up reaches Quit; the app quits from its menu and its icon goes" hook_field available tray
 	wait "$tray_app" 2>/dev/null || true
-	# A tray app that goes away while the hidden icons are open takes them with it.
+	# A tray app that goes away while quick settings is open takes its icon, not the panel.
 	"$REPO_ROOT/scripts/lib/fake-tray-item" "$tray_log" &
 	tray_app=$!
 	expect true "a tray app is back" hook_field available tray
-	ipc clickHiddenIcons HEADLESS-1
-	expect "tray HEADLESS-1" "its icons are open" popup
+	ipc clickQuickSettings HEADLESS-1
+	expect "quicksettings HEADLESS-1" "quick settings is open with its icon" popup
 	kill "$tray_app" 2>/dev/null || true
 	wait "$tray_app" 2>/dev/null || true
-	expect none "the last tray app quitting closes them" popup
+	expect false "the last tray app quitting takes its icon" hook_field available tray
+	expect "quicksettings HEADLESS-1" "and leaves quick settings open" popup
+	ipc clickQuickSettings HEADLESS-1
+	expect none "which closes as usual" popup
 else
 	warn "SKIPPED: tray checks, python-gobject (gi) is missing"
 fi

@@ -5,11 +5,12 @@ import Quickshell
 import Quickshell.Services.SystemTray
 import "TrayModel.js" as TrayModel
 
-// Tray: the system tray behind the bar's hidden-icons popup. Apps such as Steam or KDE
+// Tray: the system tray behind the tray icons in quick settings (popups/TrayGrid.qml). Apps such as Steam or KDE
 // Connect publish an icon and a menu over D-Bus (StatusNotifierItem); Quickshell's
 // SystemTray keeps the list, acting as the session's tray watcher when nothing else does
-// (Plasma's kded6 does in Plasma). The open item menu lives here, so the popup only shows
-// it: openMenu() reads the app's menu, enter() and back() move through submenus in place,
+// (Plasma's kded6 does in Plasma); shell.qml creates it at start-up (start()), so the
+// watcher is there before any app looks for one. The open item menu lives here, so the grid
+// only shows it: openMenu() reads the app's menu, enter() and back() move through submenus in place,
 // trigger() runs an entry. Menu entries become components/Menu.qml entries in TrayModel.js.
 // Only counts are logged, never what a menu says.
 Singleton {
@@ -21,7 +22,7 @@ Singleton {
     /// The tray items, in the order the apps registered them.
     readonly property list<SystemTrayItem> items: SystemTray.items.values
     // qmllint enable missing-property
-    /// True while some app has a tray item: the bar shows its arrow.
+    /// True while some app has a tray item: quick settings shows the icons.
     readonly property bool available: root.items.length > 0
     /// The item whose menu is open, or null.
     readonly property SystemTrayItem menuItem: root.openItem
@@ -145,4 +146,11 @@ Singleton {
     }
 
     onItemsChanged: console.info(Log.tray, "tray items: " + root.items.length)
+
+    /// Called by shell.qml at start-up, which creates this service and the session's tray
+    /// watcher with it: apps register their icons as they start, before quick settings
+    /// first opens.
+    function start(): void {
+        console.info(Log.tray, "watching the tray, " + root.items.length + " item(s)");
+    }
 }

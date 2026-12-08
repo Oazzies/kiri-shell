@@ -325,8 +325,6 @@ Singleton {
     readonly property int barButtonInnerGap: 4
     /// Size of a tray icon (16 px grid).
     readonly property int barIconSize: 16
-    /// Size of the small dropdown triangle (show hidden icons).
-    readonly property int barDropdownIconSize: 12
     /// Horizontal padding inside the centre clock button.
     readonly property int barClockPaddingX: 10
     /// Gap between the clock text and its chevrons.
@@ -689,16 +687,12 @@ Singleton {
     /// The most height the list takes, about eight short rows; it scrolls past that.
     readonly property int clipboardListMaxHeight: 320
 
-    // The hidden-icons popup (the tray). The design draws only its arrow; these were chosen in
-    // Phase 4d to match the bar's buttons.
-    /// Icons per row before the grid wraps.
-    readonly property int trayColumns: 5
+    // The apps' tray icons, at the top of quick settings (popups/TrayGrid.qml). Not in the
+    // design; chosen in Phase 4d to match the bar's buttons.
     /// A tray icon's square cell, with the bar's hover tint.
     readonly property int trayCellSize: 28
     /// Space between cells.
     readonly property int trayCellGap: 4
-    /// Padding inside the popup card, around the grid.
-    readonly property int trayCardPadding: 6
 
     // Calendar popup (design/Popups.dc.html).
     /// Width of the calendar card.

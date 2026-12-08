@@ -8,12 +8,12 @@ import qs.theme
 
 // StatusArea: the right side of the top bar, as in design/Main.dc.html: network traffic, the
 // system metrics (Phase 11a, not in the design: CPU, RAM, GPU and storage, as bar.metrics
-// asks; each hides when its source is missing), clipboard, updates, volume, brightness, network, display, the hidden-icons arrow, a
+// asks; each hides when its source is missing), clipboard, updates, volume, brightness, network, display, a
 // separator and show desktop. Traffic shows the network device's upload and download. The
 // clipboard opens its history; the updates icon shows only while updates are pending.
 // Volume, brightness, network and display open quick settings; brightness shows only when a
-// monitor answers DDC/CI, network only with NetworkManager. The hidden-icons arrow shows
-// while some app has a tray icon, and opens them.
+// monitor answers DDC/CI, network only with NetworkManager. The apps' tray icons are in
+// quick settings (Phase 11a; an arrow here opened them).
 Row {
     id: root
 
@@ -210,23 +210,6 @@ Row {
             name: "display"
             color: display.foreground
             surface: display.surface
-        }
-    }
-
-    BarButton {
-        id: hiddenIcons
-
-        // Shown only while some app has a tray icon; they all live in the popup.
-        visible: Tray.available
-        label: qsTr("Show hidden icons")
-        onClicked: root.openPopup("tray", hiddenIcons)
-
-        Icon {
-            anchors.verticalCenter: parent.verticalCenter
-            width: Tokens.barDropdownIconSize
-            height: Tokens.barDropdownIconSize
-            name: "dropdown"
-            color: hiddenIcons.foreground
         }
     }
 
