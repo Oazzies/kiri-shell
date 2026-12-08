@@ -112,8 +112,8 @@ Scope {
                 Popups.toggle("calendar", screen, screen.width / 2);
         }
 
-        /// Opens or closes quick settings on output `name`, as a click on the bar's volume
-        /// icon does (under the bar's right end).
+        /// Opens or closes quick settings on output `name`, as a click on the bar's ⋮ button
+        /// does (under the bar's right end).
         function clickQuickSettings(name: string): void {
             const screen = Screens.byName(name);
             if (screen)

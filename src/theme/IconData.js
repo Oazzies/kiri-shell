@@ -142,6 +142,12 @@ const ICONS = {
         "h": 16,
         "body": '<rect x="1" y="2.5" width="14" height="9.5" rx="1" fill="none" stroke="@fg@" stroke-width="1.6"/><path d="M5 14.5h6" stroke="@fg@" stroke-width="1.6"/>'
     },
+    // Not in the design (Phase 11a): the bar's ⋮ button, three dots one above the other.
+    "more": {
+        "w": 16,
+        "h": 16,
+        "body": '<circle cx="8" cy="3" r="1.6" fill="@fg@"/><circle cx="8" cy="8" r="1.6" fill="@fg@"/><circle cx="8" cy="13" r="1.6" fill="@fg@"/>'
+    },
     "showDesktop": {
         "w": 16,
         "h": 16,

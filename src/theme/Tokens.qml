@@ -325,6 +325,11 @@ Singleton {
     readonly property int barButtonInnerGap: 4
     /// Size of a tray icon (16 px grid).
     readonly property int barIconSize: 16
+    /// The red dot on the bar's ⋮ button while something needs attention (no network, no
+    /// sound output). Not in the design (Phase 11a).
+    readonly property int barWarningDotSize: 6
+    /// The dot's colour: the warning red, which is the sun's.
+    readonly property color barWarningDot: root.sunRed
     /// Horizontal padding inside the centre clock button.
     readonly property int barClockPaddingX: 10
     /// Gap between the clock text and its chevrons.

@@ -5,9 +5,10 @@ import qs.components
 import qs.services
 import qs.theme
 
-// QuickSettings: the panel the bar's volume, brightness, network and display icons open, as
-// design/Popups.dc.html draws it, with the apps' tray icons on top (TrayGrid, not in the
-// design; Phase 11a) when there are any: switches for the network, Bluetooth, Do Not Disturb and the night light; volume and brightness sliders; the power profile; and a footer with the user,
+// QuickSettings: the panel the bar's ⋮ button opens (Phase 11a; the bar's volume, brightness,
+// network, display and hidden-icons buttons became that one button), as design/Popups.dc.html
+// draws it, with the apps' tray icons on top (TrayGrid, not in the design) when there are
+// any: switches for the network, Bluetooth, Do Not Disturb and the night light; volume and brightness sliders; the power profile; and a footer with the user,
 // the battery and the session buttons. Each part shows what its service reports and hides
 // when that service has nothing (no Bluetooth adapter, no DDC monitor, no
 // power-profiles-daemon, no battery). Log out and Power off ask once: the button turns into

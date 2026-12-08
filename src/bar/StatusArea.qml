@@ -8,12 +8,12 @@ import qs.theme
 
 // StatusArea: the right side of the top bar, as in design/Main.dc.html: network traffic, the
 // system metrics (Phase 11a, not in the design: CPU, RAM, GPU and storage, as bar.metrics
-// asks; each hides when its source is missing), clipboard, updates, volume, brightness, network, display, a
-// separator and show desktop. Traffic shows the network device's upload and download. The
-// clipboard opens its history; the updates icon shows only while updates are pending.
-// Volume, brightness, network and display open quick settings; brightness shows only when a
-// monitor answers DDC/CI, network only with NetworkManager. The apps' tray icons are in
-// quick settings (Phase 11a; an arrow here opened them).
+// asks; each hides when its source is missing), clipboard, updates, ⋮, a separator and show
+// desktop. Traffic shows the network device's upload and download. The clipboard opens its
+// history; the updates icon shows only while updates are pending. ⋮ opens quick settings
+// (Phase 11a: it took the place of the design's volume, brightness, network and display
+// icons and the hidden-icons arrow, whose controls and tray icons are all in quick
+// settings).
 Row {
     id: root
 
@@ -143,73 +143,38 @@ Row {
         }
     }
 
-    // Volume, brightness, network and display open quick settings. The wheel over the
-    // volume icon changes the volume.
+    // ⋮ opens quick settings, which holds what the volume, brightness, network, display and
+    // hidden-icons buttons did (Phase 11a). The wheel over it changes the volume; a red dot
+    // says when there's no network or no sound output, which the bar no longer shows.
     BarButton {
-        id: volume
+        id: more
 
-        label: !Audio.available ? qsTr("No sound output") : Audio.muted ? qsTr("Muted") : qsTr("Volume %1%").arg(Audio.percent)
-        onClicked: root.openPopup("quicksettings", volume)
+        readonly property bool warning: !Audio.available || (NetworkStatus.available && !NetworkStatus.connected)
+
+        label: [qsTr("Quick settings"), !Audio.available ? qsTr("No sound output") : Audio.muted ? qsTr("Muted") : qsTr("Volume %1%").arg(Audio.percent), NetworkStatus.available ? NetworkStatus.tile.title + " · " + NetworkStatus.tile.subtitle : ""].filter(part => part !== "").join(" · ")
+        onClicked: root.openPopup("quicksettings", more)
         onScrolled: steps => Audio.step(steps)
 
-        Icon {
+        Item {
             anchors.verticalCenter: parent.verticalCenter
             width: Tokens.barIconSize
             height: Tokens.barIconSize
-            name: Audio.available && !Audio.muted ? "volume" : "volumeMuted"
-            color: volume.foreground
-            surface: volume.surface
-        }
-    }
 
-    BarButton {
-        id: brightness
+            Icon {
+                anchors.fill: parent
+                name: "more"
+                color: more.foreground
+            }
 
-        visible: Brightness.available
-        label: qsTr("Brightness %1%").arg(Brightness.percent)
-        onClicked: root.openPopup("quicksettings", brightness)
-
-        Icon {
-            anchors.verticalCenter: parent.verticalCenter
-            width: Tokens.barIconSize
-            height: Tokens.barIconSize
-            name: "brightness"
-            color: brightness.foreground
-            surface: brightness.surface
-        }
-    }
-
-    BarButton {
-        id: network
-
-        visible: NetworkStatus.available
-        label: NetworkStatus.tile.title + " · " + NetworkStatus.tile.subtitle
-        onClicked: root.openPopup("quicksettings", network)
-
-        Icon {
-            anchors.verticalCenter: parent.verticalCenter
-            width: Tokens.barIconSize
-            height: Tokens.barIconSize
-            name: "network"
-            // Greyed while there's no connection.
-            color: NetworkStatus.connected ? network.foreground : Tokens.controlDisabledText
-            surface: network.surface
-        }
-    }
-
-    BarButton {
-        id: display
-
-        label: qsTr("Display configuration")
-        onClicked: root.openPopup("quicksettings", display)
-
-        Icon {
-            anchors.verticalCenter: parent.verticalCenter
-            width: Tokens.barIconSize
-            height: Tokens.barIconSize
-            name: "display"
-            color: display.foreground
-            surface: display.surface
+            Rectangle {
+                anchors.right: parent.right
+                anchors.top: parent.top
+                visible: more.warning
+                width: Tokens.barWarningDotSize
+                height: Tokens.barWarningDotSize
+                radius: Tokens.barWarningDotSize / 2
+                color: Tokens.barWarningDot
+            }
         }
     }
 

@@ -1018,7 +1018,7 @@ expect true "and Log out is" session_field canLogOut
 full_name="$(getent passwd "$USER" | cut -d: -f5 | cut -d, -f1)"
 expect "$(tr '[:upper:]' '[:lower:]' <<<"${full_name:-$USER}")" "the footer names the user" session_field user
 
-# Quick settings, from the volume icon's end of the bar on HEADLESS-1: under the bar at the
+# Quick settings, from the ⋮ button's end of the bar on HEADLESS-1: under the bar at the
 # right edge, as wide as drawn, closed by Escape. While it's open its slider shows the volume,
 # so a volume change brings no pill; the change is the same 1 % nudge as above, put back.
 QS_W="$(token quickSettingsWidth)"
