@@ -647,6 +647,21 @@ wtype -k Shift_L -s 300 -k Up -k Return
 expect false "and Restore windows in it brings KWrite back" window_field org.kde.kwrite minimized
 expect false "and Kate" window_field org.kde.kate minimized
 expect none "and closes it" desktop_menu
+# A window going fullscreen closes an open menu: the desktop's stays under the window and
+# would keep the keyboard. Seen through the test hooks, as the window hides the pixels.
+menu_open() { ipc popups | python3 -I -c 'import json,sys; print(str(json.load(sys.stdin)["menu"]).lower())'; }
+wtype -M logo -k d -m logo
+expect true "Super+D clears the desktop again" window_field org.kde.kwrite minimized
+pointer "$output" "$DESK_X" "$DESK_Y" right
+expect true "the desktop's menu is open" menu_open
+ipc click org.kde.kwrite
+ipc setFullscreen org.kde.kwrite true
+expect true "KWrite comes back fullscreen" window_field org.kde.kwrite fullscreen
+expect false "and the menu closes" menu_open
+ipc setFullscreen org.kde.kwrite false
+expect false "KWrite leaves fullscreen" window_field org.kde.kwrite fullscreen
+[[ "$(window_field org.kde.kate minimized)" == true ]] && ipc click org.kde.kate
+expect false "and Kate is back" window_field org.kde.kate minimized
 
 # Notifications, sent on the session's own bus (dbus-run-session's, read from the shell's
 # environment) so they never reach the user's real notification server.

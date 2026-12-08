@@ -98,8 +98,12 @@ Singleton {
     }
 
     onFullscreenCountChanged: {
-        if (root.fullscreenCount > root.seenFullscreenCount)
+        if (root.fullscreenCount > root.seenFullscreenCount) {
             root.close();
+            // A menu too: the desktop's sits on a surface that stays under the window and
+            // would keep the keyboard.
+            Menus.closeAll();
+        }
         root.seenFullscreenCount = root.fullscreenCount;
     }
     onScreenPresentChanged: {

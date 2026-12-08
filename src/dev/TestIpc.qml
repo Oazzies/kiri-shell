@@ -120,11 +120,13 @@ Scope {
                 Popups.toggle("quicksettings", screen, screen.width);
         }
 
-        /// Returns the popups' state as JSON: { open, screen }.
+        /// Returns the popups' state as JSON: { open, screen, menu (whether a context menu
+        /// is open) }.
         function popups(): string {
             return JSON.stringify({
                 "open": Popups.current,
-                "screen": Popups.screen?.name ?? ""
+                "screen": Popups.screen?.name ?? "",
+                "menu": Menus.shown !== null
             });
         }
 

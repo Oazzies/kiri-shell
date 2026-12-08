@@ -58,6 +58,10 @@ Item {
     property bool toggles: true
     /// True while the menu is open, including the moment its window is being reopened.
     readonly property bool opened: loader.active || root.reopening
+    onOpenedChanged: {
+        if (!root.opened)
+            Menus.closed(root);
+    }
     /// Index of the highlighted entry, or -1.
     property int current: -1
     /// True once a key moved the highlight: new entries then get one too.
