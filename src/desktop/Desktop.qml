@@ -80,6 +80,8 @@ PanelWindow {
 
     Menu {
         id: menu
+        // A right-click elsewhere on the desktop moves the menu there, not just closes it.
+        toggles: false
 
         items: [
             {

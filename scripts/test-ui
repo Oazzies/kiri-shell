@@ -612,17 +612,18 @@ expect false "and Kate" window_field org.kde.kate minimized
 desk_menu_w="$(token menuWidth)"
 DESK_X=$((OUT_W - 2 * desk_menu_w))
 DESK_Y=$((OUT_H / 2))
-# Prints the top-left corner of the menu fill near the point, relative to it, or "none".
+# Prints the top-left corner of the menu fill near the point ($1 $2, else DESK_X DESK_Y),
+# relative to it, or "none".
 desktop_menu() {
-	local box x0 y0
+	local box x0 y0 px="${1:-$DESK_X}" py="${2:-$DESK_Y}"
 	shot "$output" desktop-menu
-	box="$(png bbox "$shots/desktop-menu.png" "$(token popup)" $((DESK_X - 8)) $((DESK_Y - 8)) $((DESK_X + desk_menu_w / 2)) $((DESK_Y + 40)))"
+	box="$(png bbox "$shots/desktop-menu.png" "$(token popup)" $((px - 8)) $((py - 8)) $((px + desk_menu_w / 2)) $((py + 40)))"
 	if [[ "$box" == none ]]; then
 		echo none
 		return
 	fi
 	read -r x0 y0 _ _ <<<"$box"
-	echo "$((x0 - DESK_X)) $((y0 - DESK_Y))"
+	echo "$((x0 - px)) $((y0 - py))"
 }
 desk_border="$(token borderWidth)"
 wtype -M logo -k d -m logo
@@ -636,6 +637,10 @@ wtype -k Shift_L -s 300 -k Escape
 expect none "Escape closes it" desktop_menu
 pointer "$output" "$DESK_X" "$DESK_Y" right
 expect "$desk_border $desk_border" "it opens again" desktop_menu
+# A right-click elsewhere on the desktop moves it there (the dock's tiles toggle instead).
+pointer "$output" $((DESK_X - 3 * desk_menu_w / 2)) $((DESK_Y - 100)) right
+expect "$desk_border $desk_border" "a right-click elsewhere moves it there" desktop_menu $((DESK_X - 3 * desk_menu_w / 2)) $((DESK_Y - 100))
+expect none "away from the first point" desktop_menu
 # Its last entry, "Restore windows" while the desktop is shown; Up from no highlight starts
 # at the end.
 wtype -k Shift_L -s 300 -k Up -k Return

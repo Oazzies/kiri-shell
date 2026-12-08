@@ -34,7 +34,8 @@ import qs.theme
 // keep the pointer grab on the closed menu's area: Qt returns early for a forwarded click,
 // before it clears grabs at the release, and the shell's next clicks were lost. A click on
 // the item that opened the menu (its own dock tile) only closes it, like a toggle: Qt
-// delivers that one on only sometimes, so open() ignores it (see `dismissedAt`).
+// delivers that one on only sometimes, so open() ignores it (see `dismissedAt`), unless
+// `toggles` is off (the desktop, where a right-click elsewhere moves the menu there).
 //
 // Only one menu is open at a time (services/Menus.qml). Opening a menu that's already open,
 // at another point, closes its window and opens a new one there: moving the anchor of a
@@ -52,6 +53,9 @@ Item {
     /// onItemsChanged). Off by default: reopening asks for a new grab without a new input
     /// event, which the compositor may refuse (the dock's menu has no other input to use).
     property bool reopenToResize: false
+    /// Whether a click on the item that opened the menu, while it's open, only closes it.
+    /// Off where the item is large and a click elsewhere on it means "here" (the desktop).
+    property bool toggles: true
     /// True while the menu is open, including the moment its window is being reopened.
     readonly property bool opened: loader.active || root.reopening
     /// Index of the highlighted entry, or -1.
@@ -115,7 +119,7 @@ Item {
     /// item that opened it, within the time a click takes): it should only close. Owners
     /// that open the menu later, once its entries arrive (the tray), ask this first.
     function dismissedBy(item: Item): bool {
-        return !loader.active && item === root.anchorItem && Date.now() - root.dismissedAt < Application.styleHints.mouseDoubleClickInterval;
+        return root.toggles && !loader.active && item === root.anchorItem && Date.now() - root.dismissedAt < Application.styleHints.mouseDoubleClickInterval;
     }
 
     /// Opens the menu with its top-left corner at (x, y) inside `item`. Any other open menu
