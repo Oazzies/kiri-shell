@@ -32,8 +32,8 @@ Singleton {
     readonly property bool canRestart: root.realSession
     /// True when Sleep (suspend) is offered: the real session only.
     readonly property bool canSuspend: root.realSession
-    /// The power button waiting for its confirming press, on the launcher or the lock screen:
-    /// "restart", "shutdown" or "".
+    /// The session button waiting for its confirming press, on the launcher or the lock
+    /// screen: "logout" (the launcher's profile menu), "restart", "shutdown" or "".
     readonly property string armed: root.armedAction
     /// Internal: the state behind `armed`.
     property string armedAction: ""
@@ -67,12 +67,12 @@ Singleton {
         root.run(["systemctl", "poweroff"], qsTr("Couldn't power off"));
     }
 
-    /// Restart or Shut down ("restart" or "shutdown") from a button that asks twice: the first
-    /// press arms it for Tokens.sessionConfirmWindow, a second one within that time runs it,
-    /// unless it comes within Tokens.sessionConfirmGuard (a double-click or a held key). Does
-    /// nothing where the session can't run it.
+    /// Log out, Restart or Shut down ("logout", "restart" or "shutdown") from a button that
+    /// asks twice: the first press arms it for Tokens.sessionConfirmWindow, a second one
+    /// within that time runs it, unless it comes within Tokens.sessionConfirmGuard (a
+    /// double-click or a held key). Does nothing where the session can't run it.
     function press(action: string): void {
-        if (action === "restart" ? !root.canRestart : action === "shutdown" ? !root.canPowerOff : true)
+        if (action === "logout" ? !root.canLogOut : action === "restart" ? !root.canRestart : action === "shutdown" ? !root.canPowerOff : true)
             return;
         if (root.armedAction !== action) {
             root.armedAction = action;
@@ -83,7 +83,9 @@ Singleton {
         if (guardTimer.running)
             return;
         root.disarm();
-        if (action === "restart")
+        if (action === "logout")
+            root.logOut();
+        else if (action === "restart")
             root.restart();
         else
             root.powerOff();

@@ -7,7 +7,10 @@ import qs.theme
 // and name, then Lock, Restart and Shut down. Restart and Shut down take two clicks: the first
 // turns the button into a red "Restart?" or "Shut down?", which a second click within a few
 // seconds confirms (the session service keeps the state). Restart and Shut down work only
-// in the installed session: elsewhere they're greyed out, and their tooltips say why.
+// in the installed session: elsewhere they're greyed out, and their tooltips say why. Not in
+// the design (Phase 11a): the picture and name are a button that opens the session menu,
+// Lock, Log out, Restart and Shut down. The last three ask the same way, on the red buttons
+// here: Log out gets its own, "Log out?", which shows only while it's waiting.
 Item {
     id: root
 
@@ -23,27 +26,98 @@ Item {
             confirm.forceActiveFocus();
     }
 
-    Row {
-        x: Tokens.launcherFooterPaddingLeft
+    // Arms `action` ("logout", "restart" or "shutdown") from the session menu, and gives
+    // the keyboard to the red button that now asks, so Enter confirms.
+    function arm(action: string, confirm: Item): void {
+        Session.press(action);
+        if (Session.armed === action)
+            confirm.forceActiveFocus();
+    }
+
+    Rectangle {
+        id: profile
+
+        x: Tokens.launcherFooterPaddingLeft - Tokens.launcherProfilePaddingX
         anchors.verticalCenter: parent.verticalCenter
-        spacing: Tokens.launcherAvatarGap
+        width: user.implicitWidth + 2 * Tokens.launcherProfilePaddingX
+        height: Tokens.launcherFooterButtonSize
+        radius: Tokens.radiusTile
+        color: profileMouse.containsMouse || menu.opened ? Tokens.hoverOnPopup : Tokens.popup
+        activeFocusOnTab: true
+        Accessible.role: Accessible.Button
+        Accessible.name: qsTr("%1, session menu").arg(Session.userName)
+        Keys.onReturnPressed: menu.open(profile, 0, profile.height)
+        Keys.onEnterPressed: menu.open(profile, 0, profile.height)
+        Keys.onSpacePressed: menu.open(profile, 0, profile.height)
 
-        Icon {
-            width: Tokens.launcherAvatarSize
-            height: Tokens.launcherAvatarSize
-            name: "avatar"
-            color: Tokens.ink
-            surface: Tokens.popup
-        }
+        Row {
+            id: user
 
-        Text {
+            x: Tokens.launcherProfilePaddingX
             anchors.verticalCenter: parent.verticalCenter
-            text: Session.userName
-            textFormat: Text.PlainText
-            color: Tokens.text
-            font.family: Tokens.fontUi
-            font.pixelSize: Tokens.fontSizeBody
+            spacing: Tokens.launcherAvatarGap
+
+            Icon {
+                width: Tokens.launcherAvatarSize
+                height: Tokens.launcherAvatarSize
+                name: "avatar"
+                color: Tokens.ink
+                surface: profile.color
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Session.userName
+                textFormat: Text.PlainText
+                color: Tokens.text
+                font.family: Tokens.fontUi
+                font.pixelSize: Tokens.fontSizeBody
+            }
         }
+
+        MouseArea {
+            id: profileMouse
+
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: menu.open(profile, 0, profile.height)
+        }
+
+        FocusRing {
+            target: profile
+            shown: profile.activeFocus
+        }
+    }
+
+    Menu {
+        id: menu
+
+        items: [
+            {
+                "text": qsTr("Lock"),
+                "run": () => Lock.lock()
+            },
+            {
+                "separator": true
+            },
+            {
+                "text": qsTr("Log out"),
+                "disabled": !Session.canLogOut,
+                "run": () => root.arm("logout", confirmLogOut)
+            },
+            {
+                "text": qsTr("Restart"),
+                "disabled": !Session.canRestart,
+                "run": () => root.arm("restart", confirmRestart)
+            },
+            {
+                "text": qsTr("Shut down"),
+                "disabled": !Session.canPowerOff,
+                "run": () => root.arm("shutdown", confirmShutDown)
+            }
+        ]
+        onTriggered: index => menu.items[index].run()
     }
 
     Row {
@@ -51,6 +125,21 @@ Item {
         anchors.rightMargin: Tokens.launcherFooterPaddingRight
         anchors.verticalCenter: parent.verticalCenter
         spacing: Tokens.launcherFooterButtonGap
+
+        Button {
+            id: confirmLogOut
+
+            height: Tokens.launcherFooterButtonSize
+            visible: Session.armed === "logout"
+            kind: Button.Danger
+            text: qsTr("Log out?")
+            onClicked: Session.press("logout")
+            onVisibleChanged: {
+                // Nothing to go back to: the keyboard returns to the profile button.
+                if (!confirmLogOut.visible && confirmLogOut.focus)
+                    profile.forceActiveFocus();
+            }
+        }
 
         IconButton {
             width: Tokens.launcherFooterButtonSize

@@ -1119,6 +1119,16 @@ if python3 -I -c 'import pywayland' 2>/dev/null; then
 	row_y=$((LAUNCHER_TOP + 1 + $(token launcherSearchHeight) + 2 * $(token launcherSearchPadding) + 1 + $(token launcherCategoryPadding) + 2 * ($(token launcherCategoryHeight) + $(token launcherCategoryGap)) + $(token launcherCategoryHeight) / 2))
 	pointer "$output" $((LAUNCHER_LEFT + LAUNCHER_W / 8)) "$row_y" left
 	expect games "a click on Games chooses it" launcher_field category
+	# The user's picture and name open the session menu (Phase 11a). Up from no highlight
+	# starts at the end and skips Shut down and Restart, which a test session can't run, to
+	# Log out; it asks first, on its red button, and Escape lets go.
+	footer_y=$((LAUNCHER_TOP + LAUNCHER_H - 1 - ($(token launcherFooterButtonSize) + 2 * $(token launcherFooterPaddingY)) / 2))
+	pointer "$output" $((LAUNCHER_LEFT + 1 + $(token launcherFooterPaddingLeft) + $(token launcherAvatarSize) / 2)) "$footer_y" left
+	wtype -k Shift_L -s 300 -k Up -k Return
+	expect logout "the user's session menu arms Log out, which asks first" launcher_field armed
+	wtype -k Shift_L -s 300 -k Escape
+	expect "" "Escape lets go of it" launcher_field armed
+	expect "launcher $output" "and the launcher stays open" popup
 	pointer "$output" $((OUT_W - 40)) $((OUT_H - 40)) left
 	expect none "a click outside closes it" popup
 	super_tap

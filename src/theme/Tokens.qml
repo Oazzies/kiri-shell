@@ -542,6 +542,9 @@ Singleton {
     readonly property int launcherAvatarSize: 28
     /// Gap between the user picture and the name.
     readonly property int launcherAvatarGap: 10
+    /// Padding left and right of the user's picture and name, which form a button that opens
+    /// the session menu (Phase 11a). Not in the design: the picture stays where it's drawn.
+    readonly property int launcherProfilePaddingX: 6
     /// The footer's square buttons (Lock, Restart, Shut down).
     readonly property int launcherFooterButtonSize: 36
     /// The footer buttons' icons.
