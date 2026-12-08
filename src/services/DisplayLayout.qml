@@ -34,6 +34,12 @@ Singleton {
     /// Internal: true once a kanshi config of the user's own was found; logged once.
     property bool usersOwn: false
 
+    /// Opens wdisplays, where the user arranges the screens; the layout is saved when it
+    /// closes.
+    function arrange(): void {
+        Apps.launchCommand("wdisplays", qsTr("Display settings"), ["wdisplays"]);
+    }
+
     /// Logs whether layouts are kept in this session (shell.qml calls it at start-up, which
     /// also creates this service, and the watching with it).
     function start(): void {

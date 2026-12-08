@@ -182,6 +182,11 @@ Singleton {
         });
     }
 
+    /// Opens a terminal: Ghostty, the one Kiri themes, as Super+Return does (labwc/rc.xml.in).
+    function openTerminal(): void {
+        root.launchCommand("ghostty", qsTr("The terminal"), ["ghostty"]);
+    }
+
     /// Tells the user that `app` didn't start, with `reason`, in a toast.
     function reportFailure(app: string, reason: string): void {
         const name = root.entry(app)?.name || root.commandNames[app] || app;
