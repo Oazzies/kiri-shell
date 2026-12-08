@@ -110,12 +110,13 @@ Rectangle {
         Keys.onEnterPressed: Launcher.launchHighlighted()
     }
 
-    // The cursor shows while typing is passed on here too; with the keyboard, the field
-    // shows it itself.
+    // The cursor shows while typing is passed on here too. Held through the field's own
+    // focus as well: bound to `receiving` alone, the binding let go just after the field
+    // took the keyboard from the grid and put back the hidden cursor it had saved.
     Binding {
         target: input
         property: "cursorVisible"
         value: true
-        when: root.receiving
+        when: root.typing
     }
 }
