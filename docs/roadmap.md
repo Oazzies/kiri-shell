@@ -257,6 +257,42 @@ icons: one ink shape with the logo cut out (ADR 0010).
   saves it after the user changes it, never the arrangement kanshi or labwc makes at login
   or when a screen is plugged in.
 
+## Phase 11a: The owner's upgrades
+
+**Goal:** the owner's upgrade list of 2026-12-08, apart from what needs the Settings window
+(Phase 11b). The choices are in `design-notes.md`.
+
+**Acceptance criteria**
+
+- The dock shows no indicator for the focused app; open apps keep the running bar.
+- Menus behave: one is open at a time, a click outside or on another tile closes it, the
+  same tile toggles it, and it opens at its own tile, never the top left.
+- The desktop's right-click menu is Kiri's, drawn like the dock's; a left click opens
+  nothing. labwc's window menu takes Kiri's colours and sizes as far as labwc allows.
+- The bar shows CPU, RAM, GPU and storage use next to the traffic, chosen with
+  `bar.metrics`, sampled only while visible, and hidden when a source is missing.
+- One ⋮ button opens quick settings in place of the volume, brightness, network, display
+  and hidden-icons buttons; the tray icons are in quick settings.
+- The clipboard and notification histories sit on filled panels; clipboard entries are
+  rows that say what they are.
+- Day and month names follow the system language (English, US), with the 24-hour clock
+  and weeks from Monday.
+- Windows snap to edges, corners and zones (thirds and two thirds), by drag and by keys.
+- The launcher opens with the keys on the apps, typing still searches, and the user's name
+  opens a session menu (Lock, Log out, Restart, Shut down).
+
+## Phase 11b: Kiri Settings
+
+**Goal:** a Settings window for what `config.json` and the quick settings hold, chosen by
+the owner on 2026-12-08. Planned separately.
+
+**Planned scope**
+
+- A Kiri Settings window, opened from a settings button left of ⋮ in the bar, and from
+  "Settings" entries in the desktop's and the launcher's menus.
+- A ">" on each quick settings tile (Ethernet, Bluetooth and the rest) opening its page in
+  Settings.
+
 ## Later, optional
 
 - A greetd greeter as the login screen. The owner decides whether to do it.
