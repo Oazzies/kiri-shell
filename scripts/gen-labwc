@@ -50,6 +50,9 @@ readonly DUSK_THEME_NAME="KiriDusk"
 # pixels; Pango renders at 96 dpi, and a point is 1/72 inch.
 readonly PANGO_DPI=96
 readonly POINTS_PER_INCH=72
+# Noto Sans's line height in ems: its hhea ascent (1069) plus descent (293), per 1000 units.
+# Pango makes a line of text this tall, and labwc a menu item this tall plus its padding.
+readonly UI_FONT_LINE_HEIGHT=1.362
 
 # Replacement text must be taken literally; bash 5.2 otherwise expands '&' in it.
 shopt -u patsub_replacement 2>/dev/null || true
@@ -96,7 +99,7 @@ weight_name() {
 # Adds the values labwc needs that are computed from tokens rather than stated by the design.
 derive_values() {
 	local name
-	for name in windowTitleHeight windowButtonSize windowGlyphSize fontWeightTitle; do
+	for name in windowTitleHeight windowButtonSize windowGlyphSize fontWeightTitle menuItemHeight fontSizeBody; do
 		[[ -v "VALUES[$name]" ]] || die "token '$name' missing from ${TOKENS_FILE#"$REPO_ROOT"/}"
 	done
 	VALUES[themeName]="$THEME_NAME"
@@ -114,6 +117,12 @@ derive_values() {
 	# this padding above and below. The buttons are the taller, so this padding gives the
 	# design's title bar height.
 	VALUES[titlePaddingY]=$(((VALUES[windowTitleHeight] - VALUES[windowButtonSize]) / 2))
+	# labwc's menu items: the text's line, in the points labwc gets, plus this padding above
+	# and below, as tall as Kiri's menu items within a pixel (Pango rounds the line up to
+	# 19 px at 10 pt, and the padding is the same above and below: 33 px against 32).
+	VALUES[menuItemPaddingY]="$(awk -v pt="${VALUES[fontSizeBodyPt]}" -v dpi="$PANGO_DPI" -v ppi="$POINTS_PER_INCH" \
+		-v em="$UI_FONT_LINE_HEIGHT" -v h="${VALUES[menuItemHeight]}" \
+		'BEGIN { printf "%d", (h - int(pt * dpi / ppi * em + 0.5)) / 2 }')"
 	VALUES[buttonRadius]=$((VALUES[windowButtonSize] / 2))
 	VALUES[glyphOffset]=$(((VALUES[windowButtonSize] - VALUES[windowGlyphSize]) / 2))
 }

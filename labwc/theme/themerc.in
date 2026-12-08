@@ -26,14 +26,24 @@ window.button.width: @windowButtonSize@
 window.button.height: @windowButtonSize@
 window.button.spacing: @windowButtonGap@
 
-# Menus (window menu, desktop right-click menu): popup surface, hover-on-popup highlight.
+# Menus (the window menu; the shell draws the desktop's own): as Kiri's menus
+# (components/Menu.qml): its width, item height and padding, separators in Tokens.menuSeparator
+# (the wallpaper colour) with its margins, popup surface, hover-on-popup highlight. labwc
+# 0.20.3 has no menu corner radius and no padding inside the border.
+menu.width.min: @menuWidth@
+menu.width.max: @menuWidth@
 menu.border.width: @borderWidth@
 menu.border.color: @borderStrong@
+menu.items.padding.x: @menuItemPaddingX@
+menu.items.padding.y: @menuItemPaddingY@
 menu.items.bg.color: @popup@
 menu.items.text.color: @text@
 menu.items.active.bg.color: @hoverOnPopup@
 menu.items.active.text.color: @text@
-menu.separator.color: @border@
+menu.separator.width: @borderWidth@
+menu.separator.padding.width: @menuSeparatorMarginX@
+menu.separator.padding.height: @menuSeparatorMarginY@
+menu.separator.color: @wallpaper@
 menu.title.bg.color: @popup@
 menu.title.text.color: @inkSoft@
 
