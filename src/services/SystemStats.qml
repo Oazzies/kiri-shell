@@ -189,6 +189,10 @@ Singleton {
             id: gpuFindErr
         }
         onExited: code => {
+            // Stopped because the metric stopped being watched (a fullscreen window, the
+            // config): looked for again next time.
+            if (code !== 0 && !root.gpuWatching)
+                return;
             if (code === 0 && gpuFindOut.text.trim() !== "") {
                 root.gpuSource = gpuFindOut.text.trim();
                 console.info(Log.stats, "the GPU load comes from " + (root.gpuSource === "nvidia" ? "nvidia-smi" : root.gpuSource));
@@ -311,17 +315,19 @@ Singleton {
         onTriggered: df.running = true
     }
 
-    // A failed CPU, memory or GPU source is tried again after a while (df tries on its own
-    // turn): a driver reloaded, a GPU tool installed.
+    // A failed CPU, memory or GPU source that's still shown is tried again after a while
+    // (df tries on its own turn): a driver reloaded, nvidia-smi back. A machine where no GPU
+    // source was found isn't searched again until the shell restarts.
     Timer {
         interval: Tokens.statsRetryInterval
         repeat: true
-        running: root.watching && (root.cpuFailed || root.ramFailed || root.gpuFailed)
+        running: (root.cpuWatching && root.cpuFailed) || (root.ramWatching && root.ramFailed) || (root.gpuWatching && root.gpuFailed)
         onTriggered: {
-            root.gpuFailed = false;
-            if (root.cpuFailed)
+            if (root.gpuWatching)
+                root.gpuFailed = false;
+            if (root.cpuWatching && root.cpuFailed)
                 cpuFile.reload();
-            if (root.ramFailed)
+            if (root.ramWatching && root.ramFailed)
                 ramFile.reload();
         }
     }
