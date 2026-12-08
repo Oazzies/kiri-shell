@@ -4,19 +4,13 @@ import qs.components
 import qs.theme
 
 // DockButton: how one dock item looks (`.app` in design/Main.dc.html): a 48 px tile that
-// tints on hover, an icon that dips to 92 % while pressed, and the indicator bar left of it,
-// short for a running app and tall for the focused one. It shows the app's logo in Kiri's
+// tints on hover, an icon that dips to 92 % while pressed, and a short indicator bar left of
+// it while the app is running. The design's taller bar for the focused app isn't drawn: the
+// owner removed it (Phase 11a). It shows the app's logo in Kiri's
 // style (AppIcon), or one of Kiri's icons for the dock's own buttons. It only draws and
 // reports clicks; DockItem decides what they do.
 Item {
     id: root
-
-    /// What the indicator bar shows.
-    enum Indicator {
-        Idle,
-        Running,
-        Focused
-    }
 
     /// Name of one of Kiri's icons (theme/IconData.js), for the dock's own buttons; wins
     /// over `themeIcon`.
@@ -31,8 +25,8 @@ Item {
     property list<string> appCategories
     /// The name shown in the tooltip and to screen readers.
     property string label
-    /// Which indicator to draw (DockButton.Idle, Running or Focused).
-    property int indicator: DockButton.Idle
+    /// True while the app has a window open: the indicator bar shows.
+    property bool running
     /// False draws the item greyed out and ignores clicks (features of later phases).
     property bool available: true
     /// True while the pointer is over the item.
@@ -107,18 +101,10 @@ Item {
         x: -Tokens.dockIndicatorOffset
         anchors.verticalCenter: parent.verticalCenter
         width: Tokens.dockIndicatorWidth
-        height: root.indicator === DockButton.Focused ? Tokens.dockIndicatorActive : Tokens.dockIndicatorRunning
+        height: Tokens.dockIndicatorRunning
         radius: Tokens.dockIndicatorRadius
         color: Tokens.text
-        visible: root.indicator !== DockButton.Idle
-
-        Behavior on height {
-            NumberAnimation {
-                duration: Tokens.durationInstant
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Tokens.easeMove
-            }
-        }
+        visible: root.running
     }
 
     MouseArea {

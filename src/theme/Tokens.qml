@@ -388,8 +388,6 @@ Singleton {
     readonly property int dockGap: 19
     /// Width of the running/active indicator bar.
     readonly property int dockIndicatorWidth: 3
-    /// Indicator height for the focused app.
-    readonly property int dockIndicatorActive: 20
     /// Indicator height for an app that's running but not focused.
     readonly property int dockIndicatorRunning: 6
     /// Distance of the indicator to the left of its button.

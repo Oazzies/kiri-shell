@@ -26,8 +26,6 @@ DockButton {
     readonly property DesktopEntry entry: Apps.entry(root.info?.app ?? "")
     /// The app's open windows, oldest first.
     readonly property list<Toplevel> windows: root.info?.windows ?? []
-    /// Index of the focused window among them, or -1.
-    readonly property int focusedIndex: root.windows.indexOf(Windows.active)
     /// The entries of the right-click menu, each with the function it runs.
     readonly property var menuEntries: root.buildMenu()
 
@@ -88,7 +86,7 @@ DockButton {
     appName: root.entry?.name ?? (root.info?.app ?? "")
     appCategories: root.entry?.categories ?? []
     label: root.entry?.name ?? root.windows[0]?.title ?? root.modelData
-    indicator: root.focusedIndex >= 0 ? DockButton.Focused : root.windows.length > 0 ? DockButton.Running : DockButton.Idle
+    running: root.windows.length > 0
     onClicked: Apps.clickDockItem(root.modelData)
     onMenuRequested: (x, y) => {
         if (root.menuEntries.length > 0)

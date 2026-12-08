@@ -454,3 +454,9 @@ The owner asked for all five after Phase 8, and chose the answers marked "the ow
 | Saving the display layout | Automatic: once when wdisplays closes (which catches a new refresh rate the shell can't see, and a screen switched on or off there), and 3 s after a screen's position, size or scale changes without wdisplays (wlr-randr). Nothing while wdisplays is open: each save reloads kanshi, which could undo the next change. Without wdisplays, not in the first 15 s after the shell starts or a screen is plugged in or out. A kanshi config of the user's own is left alone, said once in the log. "Save display layout" stays in the launcher | The owner arranged the screens and lost the arrangement at the next login, as the separate save step wasn't obvious. The guard keeps kanshi's or labwc's arrangement at login or on a plug from replacing the user's |
 | Where the shell finds kiri-displays | In the real session, next to the installed shell (`shell/../scripts/`), so no new environment variable (and no new login) is needed; test and development sessions get a fake through `KIRI_DISPLAYS` | A nested session must never save its made-up screens over the owner's layout |
 
+
+## Phase 11a: the owner's upgrades (2026-12-08)
+
+| What | Choice | Why |
+|---|---|---|
+| Dock indicator | Only the short running bar; the design's tall bar for the focused app is gone | The owner asked for the selected app's indicator to go. The running bar still says which apps are open |

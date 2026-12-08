@@ -271,7 +271,7 @@ Run `scripts/dev --outputs 2`, then check against `design/Main.dc.html`:
 - [ ] Hovering a tile tints it within 120 ms and shows the app's name to the right after
       about 500 ms. Pressing a tile shrinks the icon slightly.
 - [ ] Clicking an app that isn't running starts it. Its indicator appears: 3 px wide, 6 px
-      while running, 20 px while focused, 6 px left of the tile.
+      tall, 6 px left of the tile, the same whether or not the app is focused.
 - [ ] Clicking the focused app minimises it. Clicking again brings it back.
 - [ ] With two windows of one app, each click brings up the next.
 - [ ] An app that isn't pinned appears after the pinned ones with its own icon in Kiri's

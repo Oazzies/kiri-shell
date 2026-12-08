@@ -125,12 +125,11 @@ PANEL="$(token panel)"
 FRAME_BORDER="$(token borderStrong)"
 INDICATOR="$(token text)"
 INDICATOR_RUNNING="$(token dockIndicatorRunning)"
-INDICATOR_ACTIVE="$(token dockIndicatorActive)"
 INDICATOR_OFFSET="$(token dockIndicatorOffset)"
 WALLPAPER="$(token wallpaper)"
 SUN="$(token sunRed)"
 CLOCK="$(token clockBlack)"
-readonly BAR_HEIGHT DOCK_WIDTH PANEL FRAME_BORDER INDICATOR INDICATOR_RUNNING INDICATOR_ACTIVE INDICATOR_OFFSET
+readonly BAR_HEIGHT DOCK_WIDTH PANEL FRAME_BORDER INDICATOR INDICATOR_RUNNING INDICATOR_OFFSET
 readonly WALLPAPER SUN CLOCK
 # Half the largest channel difference between the sun and the wallpaper: a pixel within this
 # of the sun colour is on the sun's side of its edge, which resampling at a fractional scale
@@ -200,9 +199,9 @@ frame() {
 	shot "$1" "$2"
 	png bbox "$shots/$2.png" "$FRAME_BORDER" "$DOCK_WIDTH" "$BAR_HEIGHT"
 }
-# Prints what the dock on HEADLESS-1 draws left of its tiles: "focused" for an indicator
-# about as tall as the focused one, "running" for the short one, "none" without one. Only one
-# app may be running. Heights are compared loosely, as the bar sits on half pixels.
+# Prints what the dock on HEADLESS-1 draws left of its tiles: "running" for the short
+# indicator, "none" without one, else its height. Only one app may be running. Heights are
+# compared loosely, as the bar sits on half pixels.
 indicator() {
 	local box y0 y1 h
 	shot HEADLESS-1 indicator
@@ -213,9 +212,7 @@ indicator() {
 	fi
 	read -r _ y0 _ y1 <<<"$box"
 	h=$((y1 - y0 + 1))
-	if ((h >= INDICATOR_ACTIVE - 3)); then
-		echo focused
-	elif ((h <= INDICATOR_RUNNING + 2)); then
+	if ((h <= INDICATOR_RUNNING + 2)); then
 		echo running
 	else
 		echo "height $h"
@@ -469,15 +466,15 @@ expect '{"reduced":false,"quick":200,"drop":8,"scale":0.94,"move":160}' "and rem
 # The dock's click flow: start the app, minimise it, bring it back.
 ipc click org.kde.kwrite
 expect true "dock click starts KWrite, which gets focus" dock_field org.kde.kwrite focused
-expect focused "the dock draws the focused indicator" indicator
+expect running "the dock draws the running indicator, the same for the focused app" indicator
 ipc click org.kde.kwrite
 expect true "second click minimises it" window_field org.kde.kwrite minimized
 expect false "the dock shows it as not focused" dock_field org.kde.kwrite focused
-expect running "and draws the running indicator" indicator
+expect running "and still the running indicator" indicator
 ipc click org.kde.kwrite
 expect false "third click brings it back" window_field org.kde.kwrite minimized
 expect true "and focuses it" dock_field org.kde.kwrite focused
-expect focused "with the focused indicator again" indicator
+expect running "with the same indicator" indicator
 
 # Which output KWrite opened on; the window checks below look there.
 output=""
