@@ -566,6 +566,43 @@ ipc showDesktop
 expect false "the bar's button then brings KWrite back" window_field org.kde.kwrite minimized
 expect false "and Kate" window_field org.kde.kate minimized
 
+# The desktop's own menu (Phase 11a): a right-click opens it at the pointer, a Kiri menu like
+# the dock's; a left click opens nothing (labwc's desktop menu used to open there). Tried
+# with every window minimised, so the point is on the desktop.
+desk_menu_w="$(token menuWidth)"
+DESK_X=$((OUT_W - 2 * desk_menu_w))
+DESK_Y=$((OUT_H / 2))
+# Prints the top-left corner of the menu fill near the point, relative to it, or "none".
+desktop_menu() {
+	local box x0 y0
+	shot "$output" desktop-menu
+	box="$(png bbox "$shots/desktop-menu.png" "$(token popup)" $((DESK_X - 8)) $((DESK_Y - 8)) $((DESK_X + desk_menu_w / 2)) $((DESK_Y + 40)))"
+	if [[ "$box" == none ]]; then
+		echo none
+		return
+	fi
+	read -r x0 y0 _ _ <<<"$box"
+	echo "$((x0 - DESK_X)) $((y0 - DESK_Y))"
+}
+desk_border="$(token borderWidth)"
+wtype -M logo -k d -m logo
+expect true "Super+D clears the desktop for its menu" window_field org.kde.kwrite minimized
+pointer "$output" "$DESK_X" "$DESK_Y" left
+sleep 1
+expect none "a left click on the desktop opens no menu" desktop_menu
+pointer "$output" "$DESK_X" "$DESK_Y" right
+expect "$desk_border $desk_border" "a right-click on the desktop opens its menu at the pointer" desktop_menu
+wtype -k Shift_L -s 300 -k Escape
+expect none "Escape closes it" desktop_menu
+pointer "$output" "$DESK_X" "$DESK_Y" right
+expect "$desk_border $desk_border" "it opens again" desktop_menu
+# Its last entry, "Restore windows" while the desktop is shown; Up from no highlight starts
+# at the end.
+wtype -k Shift_L -s 300 -k Up -k Return
+expect false "and Restore windows in it brings KWrite back" window_field org.kde.kwrite minimized
+expect false "and Kate" window_field org.kde.kate minimized
+expect none "and closes it" desktop_menu
+
 # Notifications, sent on the session's own bus (dbus-run-session's, read from the shell's
 # environment) so they never reach the user's real notification server.
 DBUS_SESSION_BUS_ADDRESS="$(tr '\0' '\n' <"/proc/$(<"$run_dir/qs.pid")/environ" | sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p')"
