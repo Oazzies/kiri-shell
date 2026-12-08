@@ -337,6 +337,8 @@ Singleton {
     readonly property int barTrafficGap: 8
     /// Extra right padding of the traffic button.
     readonly property int barTrafficPaddingRight: 8
+    /// Gap between the bar's system metrics (Phase 11a). Not in the design.
+    readonly property int barMetricsGap: 10
     /// Width of the traffic arrows icon.
     readonly property int barTrafficIconWidth: 10
     /// Height of the traffic arrows icon.

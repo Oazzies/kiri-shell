@@ -6,8 +6,9 @@ import qs.components
 import qs.services
 import qs.theme
 
-// StatusArea: the right side of the top bar, as in design/Main.dc.html: network traffic,
-// clipboard, updates, volume, brightness, network, display, the hidden-icons arrow, a
+// StatusArea: the right side of the top bar, as in design/Main.dc.html: network traffic, the
+// system metrics (Phase 11a, not in the design: CPU, RAM, GPU and storage, as bar.metrics
+// asks; each hides when its source is missing), clipboard, updates, volume, brightness, network, display, the hidden-icons arrow, a
 // separator and show desktop. Traffic shows the network device's upload and download. The
 // clipboard opens its history; the updates icon shows only while updates are pending.
 // Volume, brightness, network and display open quick settings; brightness shows only when a
@@ -64,6 +65,46 @@ Row {
                 font.family: Tokens.fontUi
                 font.pixelSize: Tokens.barTrafficFontSize
             }
+        }
+    }
+
+    BarButton {
+        id: metrics
+
+        visible: SystemStats.cpuAvailable || SystemStats.ramAvailable || SystemStats.gpuAvailable || SystemStats.diskAvailable
+        label: SystemStats.summary
+        spacing: Tokens.barMetricsGap
+
+        BarMetric {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: SystemStats.cpuAvailable
+            name: qsTr("CPU")
+            value: SystemStats.cpuText
+            color: metrics.foreground
+        }
+
+        BarMetric {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: SystemStats.ramAvailable
+            name: qsTr("RAM")
+            value: SystemStats.ramText
+            color: metrics.foreground
+        }
+
+        BarMetric {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: SystemStats.gpuAvailable
+            name: qsTr("GPU")
+            value: SystemStats.gpuText
+            color: metrics.foreground
+        }
+
+        BarMetric {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: SystemStats.diskAvailable
+            name: qsTr("Disk")
+            value: SystemStats.diskText
+            color: metrics.foreground
         }
     }
 
