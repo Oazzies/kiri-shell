@@ -343,6 +343,14 @@ Singleton {
     readonly property int barTrafficIconHeight: 20
     /// How often the traffic counters are read while a bar shows. Not in the design.
     readonly property int trafficInterval: 1000
+    /// How often the bar's CPU, memory and GPU figures are read while it shows. Not in the
+    /// design.
+    readonly property int statsInterval: 2000
+    /// How often the bar's storage figure is read while it shows. Not in the design.
+    readonly property int statsDiskInterval: 60000
+    /// How long a system metric whose source failed waits before trying again. Not in the
+    /// design.
+    readonly property int statsRetryInterval: 60000
     /// How long after start the first update check waits, so it doesn't compete with logging
     /// in. Not in the design.
     readonly property int updatesStartDelay: 60000

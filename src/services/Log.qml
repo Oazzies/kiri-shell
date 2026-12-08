@@ -143,6 +143,12 @@ Singleton {
         defaultLogLevel: LoggingCategory.Info
     }
 
+    /// The bar's system metrics: CPU, memory, GPU and storage.
+    readonly property LoggingCategory stats: LoggingCategory {
+        name: "kiri.services.stats"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
     /// Logging out and powering off.
     readonly property LoggingCategory session: LoggingCategory {
         name: "kiri.services.session"
