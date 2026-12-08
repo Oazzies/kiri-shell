@@ -799,6 +799,9 @@ Singleton {
     readonly property int durationMinimise: 320
     /// Workspace switch, lock and desktop transitions, clock digit roll.
     readonly property int durationSlowFull: 400
+    /// How long a dragged window waits at a screen edge before labwc shows where it will
+    /// snap (rc.xml.in's snapping overlay delay; labwc's own is 500 ms). Not in the design.
+    readonly property int snapOverlayDelay: 200
     /// Exit animations run at this fraction of the entry duration.
     readonly property real exitFactorFull: 0.7
     /// Popups drop this far from their bar on entry.

@@ -112,6 +112,33 @@
       </action>
     </keybind>
     <!--
+      Super+Shift+Left and Super+Shift+Right snap to the zones' thirds (the regions below):
+      from the far third to the middle one, else to the third on the arrow's side, so two
+      presses cross the screen.
+    -->
+    <keybind key="W-S-Left">
+      <action name="If">
+        <query tiled_region="right-third" />
+        <then>
+          <action name="SnapToRegion" region="centre-third" />
+        </then>
+        <else>
+          <action name="SnapToRegion" region="left-third" />
+        </else>
+      </action>
+    </keybind>
+    <keybind key="W-S-Right">
+      <action name="If">
+        <query tiled_region="left-third" />
+        <then>
+          <action name="SnapToRegion" region="centre-third" />
+        </then>
+        <else>
+          <action name="SnapToRegion" region="right-third" />
+        </else>
+      </action>
+    </keybind>
+    <!--
       A tap of Super on its own opens the launcher. onRelease makes Super+key combinations
       leave it alone. QS_CONFIG_PATH, set in labwc's environment, picks the shell instance.
     -->
@@ -177,11 +204,37 @@
   </keyboard>
   <!--
     Dragging a window to a screen edge snaps it to that half, to a corner snaps it to that
-    quarter, and to the top edge maximises it. labwc's default ranges are used.
+    quarter, and to the top edge maximises it. labwc's default ranges are used. The preview
+    shows after snapOverlayDelay instead of labwc's 500 ms, so it answers the drag.
   -->
   <snapping>
     <topMaximize>yes</topMaximize>
+    <overlay>
+      <delay>
+        <inner>@snapOverlayDelay@</inner>
+        <outer>@snapOverlayDelay@</outer>
+      </delay>
+    </overlay>
   </snapping>
+  <!--
+    Zones: pressing Ctrl (or Shift or Alt) once a window is being dragged by its title bar
+    shows the zone under the pointer, and letting go snaps the window to it. Held from the
+    start, the modifier would make a Ctrl-click, which labwc binds to nothing. A Super-drag
+    (labwc's default move from anywhere in a window) shows zones too, but Super's release
+    then also opens the launcher: labwc 0.20.3 doesn't cancel an on-release keybind for a
+    mouse click (keyboard.c, handle_compositor_keybindings), backlog B-054. Where zones
+    overlap, labwc picks the one whose centre is nearest the pointer (regions.c,
+    regions_from_cursor), so across the screen the pointer finds, left to right: the left
+    third, the left two thirds, the middle third, the right two thirds and the right third.
+    Percentages of the area the bar and dock leave free; labwc takes whole numbers only.
+  -->
+  <regions>
+    <region name="left-third" x="0%" y="0%" width="33%" height="100%" />
+    <region name="centre-third" x="33%" y="0%" width="34%" height="100%" />
+    <region name="right-third" x="67%" y="0%" width="33%" height="100%" />
+    <region name="left-two-thirds" x="0%" y="0%" width="67%" height="100%" />
+    <region name="right-two-thirds" x="33%" y="0%" width="67%" height="100%" />
+  </regions>
   <!-- New windows open where they overlap the fewest other windows. -->
   <placement>
     <policy>automatic</policy>
