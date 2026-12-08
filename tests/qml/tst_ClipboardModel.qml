@@ -97,9 +97,11 @@ TestCase {
 
     function test_titleAndDetail() {
         compare(ClipboardModel.title(entry("hello"), words), "hello");
+        compare(ClipboardModel.title(entry("  hello\n"), words), "hello", "without the spaces around it");
         compare(ClipboardModel.detail(entry("hello"), words), "Text");
         compare(ClipboardModel.detail(entry("https://www.example.com:8080/x"), words), "www.example.com");
         compare(ClipboardModel.detail(entry("file:///home/user/a.txt"), words), "Link", "a file address has no host");
+        compare(ClipboardModel.detail(entry("https://user:secret@example.com/x"), words), "example.com", "the host, not the user name");
         const image = entry("", {
             "size": "12 KiB",
             "format": "PNG",

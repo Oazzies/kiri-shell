@@ -53,7 +53,7 @@ function label(entry, imageWord, dataWord) {
 }
 
 // A link: a web, FTP or file address and nothing else.
-const LINK = /^(?:https?|ftp|file):\/\/([^\/\s?#:]*)\S*$/i;
+const LINK = /^(?:https?|ftp|file):\/\/(?:[^\/\s?#@]*@)?([^\/\s?#:@]*)\S*$/i;
 
 /**
  * Returns what kind of entry `entry` is, for the popup's icon and second line: "link" (text
@@ -67,12 +67,12 @@ function kind(entry) {
 }
 
 /**
- * Returns the first line the popup shows for `entry`: its text, or for data the word for its
- * kind. `words` holds the translated words: { image, data }.
+ * Returns the first line the popup shows for `entry`: its text without the spaces around it,
+ * or for data the word for its kind. `words` holds the translated words: { image, data }.
  */
 function title(entry, words) {
     const k = kind(entry);
-    return k === "image" ? words.image : k === "data" ? words.data : entry.text;
+    return k === "image" ? words.image : k === "data" ? words.data : entry.text.trim();
 }
 
 /**
