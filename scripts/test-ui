@@ -761,6 +761,55 @@ if python3 -I -c 'import pywayland' 2>/dev/null; then
 	ipc pin org.kde.kate
 	[[ "$(dock_field org.kde.kwrite focused)" == true ]] || ipc click org.kde.kwrite
 	expect true "KWrite has the focus again" dock_field org.kde.kwrite focused
+
+	# Menus close on a click outside (Phase 11a, components/Menu.qml). A right-click on another
+	# tile closes the open menu and opens that tile's (it used to leave both open, or move one
+	# to the screen's corner); a click on the menu's own tile only closes it, and the next
+	# right-click opens it fresh where clicked. A click on the dock and a bar popup opening
+	# close it too. The clicks land left of the open menu, which opens where clicked.
+	# Prints the top and height of what menus draw right of the dock: "y h", or "none".
+	menu_shape() {
+		local box y0 y1
+		shot "$output" menu-shape
+		box="$(png bbox "$shots/menu-shape.png" "$MENU_FILL" $((DOCK_WIDTH + 2)) $((BAR_HEIGHT + 1)) $((DOCK_WIDTH + MENU_W / 2)) $((OUT_H - 1)))"
+		if [[ "$box" == none ]]; then
+			echo none
+			return
+		fi
+		read -r _ y0 _ y1 <<<"$box"
+		echo "$y0 $((y1 - y0 + 1))"
+	}
+	menu_open() { [[ "$(menu_shape)" != none ]] && echo yes || echo no; }
+	# Points on a tile, left of where a menu opened at the tile's middle (or at the first
+	# of them) sits, and how far apart two right-clicks on one tile are. The second goes up:
+	# dock_tile_y's point sits below the tile's middle, and further down leaves the tile.
+	tile_left=$(((DOCK_WIDTH - DOCK_BUTTON) / 2))
+	left_of_middle=$((tile_left + DOCK_BUTTON / 4))
+	left_of_that=$((tile_left + DOCK_BUTTON / 8))
+	menu_step=$((DOCK_BUTTON / 8))
+	kate_y="$(dock_tile_y org.kde.kate)"
+	kwrite_y="$(dock_tile_y org.kde.kwrite)"
+	pointer "$output" $((DOCK_WIDTH / 2)) "$kate_y" right
+	expect yes "Kate's menu opens" menu_open
+	read -r kate_top kate_height <<<"$(menu_shape)"
+	wtype -k Shift_L -s 300 -k Escape
+	expect none "and closes" menu_shape
+	kwrite_menu
+	expect yes "KWrite's menu opens" menu_open
+	pointer "$output" "$left_of_middle" "$kate_y" right
+	expect "$kate_top $kate_height" "right-clicking Kate's tile closes KWrite's menu and opens only Kate's" menu_shape
+	pointer "$output" "$left_of_that" "$kate_y" right
+	expect none "right-clicking Kate's tile again closes it" menu_shape
+	pointer "$output" $((DOCK_WIDTH / 2)) $((kate_y - menu_step)) right
+	expect "$((kate_top - menu_step)) $kate_height" "and the next right-click opens it where clicked" menu_shape
+	pointer "$output" 1 "$kwrite_y" left
+	expect none "a click on the dock closes it" menu_shape
+	expect false "and does nothing else: KWrite isn't minimised" window_field org.kde.kwrite minimized
+	kwrite_menu
+	expect yes "KWrite's menu opens once more" menu_open
+	ipc clickClock "$output"
+	expect none "and a bar popup opening closes it" menu_shape
+	ipc clickClock "$output"
 else
 	warn "SKIPPED: dock menu checks, python-pywayland is missing"
 fi
