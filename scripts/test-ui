@@ -1304,8 +1304,9 @@ if python3 -I -c 'import gi; gi.require_version("Gio", "2.0")' 2>/dev/null; then
 	expect '["Back", "Inner one"]' "Right opens the submenu in place" tray_menu labels
 	wtype -k Left
 	expect '["Open Kiri Test", "Start with the session", "Not now", "---", "More", "Quit"]' "Left goes back" tray_menu labels
-	# The pause lets the menu reopen at its new size; keys typed into that moment are dropped.
-	wtype -k Right -s 400 -k Down -k Return
+	# The pauses let the menu reopen at its new size, after Left (the labels above are the
+	# service's, which change first) and after Right; keys typed into that moment are dropped.
+	wtype -s 400 -k Right -s 400 -k Down -k Return
 	expect 1 "back on its entry, the submenu opens again and its entry is chosen" tray_said "menu clicked 51"
 	tray_menu_open
 	wtype -k Escape
