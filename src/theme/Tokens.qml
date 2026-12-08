@@ -676,6 +676,9 @@ Singleton {
     readonly property int notificationClearPaddingY: 6
     /// Space left and right of the "Clear all" label.
     readonly property int notificationClearPaddingX: 10
+    /// Padding inside the notification history's panel, around its heading and cards (Phase
+    /// 11a: the column gets a filled panel, so it reads over any window). Not in the design.
+    readonly property int notificationHistoryPadding: 10
 
     // The clipboard popup. The design draws none; it takes the notification column's width,
     // heading and card (above), and these, chosen in Phase 4c.

@@ -10,8 +10,10 @@ import qs.theme
 // NotificationHistory: the notifications column of design/Popups.dc.html: a "Notifications"
 // heading with "Clear all", then the cards, newest app first. An app with several
 // notifications shows its newest card and a "+N more" button that opens the rest. It scrolls
-// when it grows taller than `maxHeight`. It hides itself while the history is empty.
-Column {
+// when it grows taller than `maxHeight`. It hides itself while the history is empty. Unlike
+// the design, it all sits on one filled panel in the bar's colour, a step darker than the
+// cards (Phase 11a): the heading and the gaps between cards showed the window behind.
+Rectangle {
     id: root
 
     /// The most height the column may take; the list scrolls beyond it.
@@ -33,84 +35,97 @@ Column {
     property var expanded: ({})
 
     visible: Notifications.history.length > 0
-    width: Tokens.notificationWidth
-    spacing: Tokens.notificationListGap
+    width: Tokens.notificationWidth + 2 * Tokens.notificationHistoryPadding
+    height: column.implicitHeight + 2 * Tokens.notificationHistoryPadding
+    color: Tokens.panel
+    border.width: Tokens.borderWidth
+    border.color: Tokens.border
+    radius: Tokens.radiusPopup
 
-    Item {
-        width: root.width
-        height: clear.implicitHeight
+    Column {
+        id: column
 
-        Text {
-            anchors.left: parent.left
-            anchors.leftMargin: Tokens.notificationHeaderPaddingX
-            anchors.verticalCenter: parent.verticalCenter
-            text: qsTr("Notifications")
-            color: Tokens.text
-            font.family: Tokens.fontDisplay
-            font.pixelSize: Tokens.fontSizeHeading
-            font.weight: Tokens.fontWeightHeading
-        }
-
-        Button {
-            id: clear
-
-            anchors.right: parent.right
-            anchors.rightMargin: Tokens.notificationHeaderPaddingX
-            kind: Button.Plain
-            text: qsTr("Clear all")
-            paddingX: Tokens.notificationClearPaddingX
-            implicitHeight: clear.labelHeight + 2 * Tokens.notificationClearPaddingY
-            onClicked: Notifications.clearAll()
-        }
-    }
-
-    ListView {
-        id: list
-
-        width: root.width
-        height: Math.min(list.contentHeight, root.maxHeight - clear.implicitHeight - root.spacing)
+        x: Tokens.notificationHistoryPadding
+        y: Tokens.notificationHistoryPadding
+        width: Tokens.notificationWidth
         spacing: Tokens.notificationListGap
-        clip: true
-        interactive: list.contentHeight > list.height
-        boundsBehavior: Flickable.StopAtBounds
-        model: ScriptModel {
-            values: root.groupNames
-        }
 
-        delegate: Column {
-            id: group
+        Item {
+            width: column.width
+            height: clear.implicitHeight
 
-            required property string modelData
-            readonly property var entries: root.groupsByApp[group.modelData]?.entries ?? []
-            readonly property bool open: root.expanded[group.modelData] === true
-
-            width: list.width
-            spacing: Tokens.notificationListGap
-
-            Repeater {
-                model: group.open ? group.entries : group.entries.slice(0, 1)
-
-                delegate: NotificationCard {
-                    required property var modelData
-
-                    width: group.width
-                    entry: modelData
-                    onActivated: root.activated()
-                }
+            Text {
+                anchors.left: parent.left
+                anchors.leftMargin: Tokens.notificationHeaderPaddingX
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Notifications")
+                color: Tokens.text
+                font.family: Tokens.fontDisplay
+                font.pixelSize: Tokens.fontSizeHeading
+                font.weight: Tokens.fontWeightHeading
             }
 
             Button {
-                id: more
+                id: clear
 
-                visible: group.entries.length > 1
+                anchors.right: parent.right
+                anchors.rightMargin: Tokens.notificationHeaderPaddingX
                 kind: Button.Plain
-                text: group.open ? qsTr("Show less") : qsTr("+%1 more").arg(group.entries.length - 1)
+                text: qsTr("Clear all")
                 paddingX: Tokens.notificationClearPaddingX
-                implicitHeight: more.labelHeight + 2 * Tokens.notificationClearPaddingY
-                onClicked: {
-                    const next = Object.assign({}, root.expanded);
-                    next[group.modelData] = !group.open;
-                    root.expanded = next;
+                implicitHeight: clear.labelHeight + 2 * Tokens.notificationClearPaddingY
+                onClicked: Notifications.clearAll()
+            }
+        }
+
+        ListView {
+            id: list
+
+            width: column.width
+            height: Math.min(list.contentHeight, root.maxHeight - 2 * Tokens.notificationHistoryPadding - clear.implicitHeight - column.spacing)
+            spacing: Tokens.notificationListGap
+            clip: true
+            interactive: list.contentHeight > list.height
+            boundsBehavior: Flickable.StopAtBounds
+            model: ScriptModel {
+                values: root.groupNames
+            }
+
+            delegate: Column {
+                id: group
+
+                required property string modelData
+                readonly property var entries: root.groupsByApp[group.modelData]?.entries ?? []
+                readonly property bool open: root.expanded[group.modelData] === true
+
+                width: list.width
+                spacing: Tokens.notificationListGap
+
+                Repeater {
+                    model: group.open ? group.entries : group.entries.slice(0, 1)
+
+                    delegate: NotificationCard {
+                        required property var modelData
+
+                        width: group.width
+                        entry: modelData
+                        onActivated: root.activated()
+                    }
+                }
+
+                Button {
+                    id: more
+
+                    visible: group.entries.length > 1
+                    kind: Button.Plain
+                    text: group.open ? qsTr("Show less") : qsTr("+%1 more").arg(group.entries.length - 1)
+                    paddingX: Tokens.notificationClearPaddingX
+                    implicitHeight: more.labelHeight + 2 * Tokens.notificationClearPaddingY
+                    onClicked: {
+                        const next = Object.assign({}, root.expanded);
+                        next[group.modelData] = !group.open;
+                        root.expanded = next;
+                    }
                 }
             }
         }
