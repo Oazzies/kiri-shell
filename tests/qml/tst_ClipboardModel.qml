@@ -60,4 +60,61 @@ TestCase {
     }
 
     name: "ClipboardModel"
+
+    readonly property var words: ({
+            "image": "Image",
+            "data": "Data",
+            "text": "Text",
+            "link": "Link"
+        })
+
+    function entry(text, binary) {
+        return {
+            "id": 1,
+            "text": text,
+            "binary": binary ?? null
+        };
+    }
+
+    function test_kind() {
+        compare(ClipboardModel.kind(entry("hello")), "text");
+        compare(ClipboardModel.kind(entry("https://example.com/a?b=c")), "link");
+        compare(ClipboardModel.kind(entry("  http://example.com  ")), "link", "around spaces");
+        compare(ClipboardModel.kind(entry("see https://example.com")), "text", "more than the address");
+        compare(ClipboardModel.kind(entry("", {
+            "size": "79 B",
+            "format": "PNG",
+            "width": 20,
+            "height": 10
+        })), "image");
+        compare(ClipboardModel.kind(entry("", {
+            "size": "2 KiB",
+            "format": "",
+            "width": 0,
+            "height": 0
+        })), "data");
+    }
+
+    function test_titleAndDetail() {
+        compare(ClipboardModel.title(entry("hello"), words), "hello");
+        compare(ClipboardModel.detail(entry("hello"), words), "Text");
+        compare(ClipboardModel.detail(entry("https://www.example.com:8080/x"), words), "www.example.com");
+        compare(ClipboardModel.detail(entry("file:///home/user/a.txt"), words), "Link", "a file address has no host");
+        const image = entry("", {
+            "size": "12 KiB",
+            "format": "PNG",
+            "width": 640,
+            "height": 480
+        });
+        compare(ClipboardModel.title(image, words), "Image");
+        compare(ClipboardModel.detail(image, words), "PNG · 640×480 · 12 KiB");
+        const data = entry("", {
+            "size": "2 KiB",
+            "format": "",
+            "width": 0,
+            "height": 0
+        });
+        compare(ClipboardModel.title(data, words), "Data");
+        compare(ClipboardModel.detail(data, words), "2 KiB");
+    }
 }

@@ -51,3 +51,46 @@ function label(entry, imageWord, dataWord) {
     const isImage = b.width > 0 && b.height > 0;
     return [isImage ? imageWord : dataWord].concat(b.format !== "" ? [b.format] : [], [b.size]).join(" · ");
 }
+
+// A link: a web, FTP or file address and nothing else.
+const LINK = /^(?:https?|ftp|file):\/\/([^\/\s?#:]*)\S*$/i;
+
+/**
+ * Returns what kind of entry `entry` is, for the popup's icon and second line: "link" (text
+ * that's one address), "text", "image" (data with a size in pixels) or "data".
+ */
+function kind(entry) {
+    const b = entry.binary;
+    if (b)
+        return b.width > 0 && b.height > 0 ? "image" : "data";
+    return LINK.test(entry.text.trim()) ? "link" : "text";
+}
+
+/**
+ * Returns the first line the popup shows for `entry`: its text, or for data the word for its
+ * kind. `words` holds the translated words: { image, data }.
+ */
+function title(entry, words) {
+    const k = kind(entry);
+    return k === "image" ? words.image : k === "data" ? words.data : entry.text;
+}
+
+/**
+ * Returns the second, muted line for `entry`: "Text" for text, a link's host
+ * ("example.com", or "Link" when it has none, as a file address), an image's format,
+ * pixels and size ("PNG · 640×480 · 12 KiB"), other data's format and size. `words` holds
+ * the translated words: { text, link }.
+ */
+function detail(entry, words) {
+    const k = kind(entry);
+    const b = entry.binary;
+    if (k === "text")
+        return words.text;
+    if (k === "link")
+        return LINK.exec(entry.text.trim())[1] || words.link;
+    const parts = b.format !== "" ? [b.format] : [];
+    if (k === "image")
+        parts.push(b.width + "×" + b.height);
+    parts.push(b.size);
+    return parts.join(" · ");
+}

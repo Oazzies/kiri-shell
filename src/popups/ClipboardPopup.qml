@@ -7,11 +7,13 @@ import qs.services
 import qs.theme
 
 // ClipboardPopup: the clipboard history the bar's clipboard icon and Super+V open. The design
-// draws no such popup, so it's built like the notification column of design/Popups.dc.html: a
-// "Clipboard" heading with "Clear all", then one card of entries, newest first, two lines of
-// text each, or "Image · PNG · 12 KiB". A click (or Enter) puts an entry back on the
-// clipboard and closes; a right click (or Delete) removes it. Up and Down move through the
-// list. The history is read again each time it opens.
+// draws no such popup. It's one filled panel (Phase 11a; the heading used to sit on whatever
+// window was behind), with the notification column's heading and "Clear all", a divider, and
+// the entries, newest first, one row each with a line between: an icon for the kind (text,
+// link, image, other data), the entry's text, and under it what it is ("Text", the link's
+// host, "PNG · 640×480 · 12 KiB"). A click (or Enter) puts an entry back on the clipboard
+// and closes; the row's remove button, a right click or Delete removes it. Up and Down move
+// through the list. The history is read again each time it opens.
 PopupSurface {
     id: root
 
@@ -60,57 +62,65 @@ PopupSurface {
         target: Clipboard
     }
 
-    Column {
-        id: column
+    Rectangle {
+        id: panel
 
         width: Tokens.notificationWidth
-        spacing: Tokens.notificationListGap
+        height: column.implicitHeight + 2 * Tokens.clipboardPanelPadding
+        color: Tokens.popup
+        border.width: Tokens.borderWidth
+        border.color: Tokens.border
+        radius: Tokens.radiusPopup
 
-        Item {
-            width: column.width
-            height: clear.implicitHeight
+        Column {
+            id: column
 
-            Text {
-                anchors.left: parent.left
-                anchors.leftMargin: Tokens.notificationHeaderPaddingX
-                anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Clipboard")
-                color: Tokens.text
-                font.family: Tokens.fontDisplay
-                font.pixelSize: Tokens.fontSizeHeading
-                font.weight: Tokens.fontWeightHeading
+            x: Tokens.clipboardPanelPadding
+            y: Tokens.clipboardPanelPadding
+            width: panel.width - 2 * Tokens.clipboardPanelPadding
+            spacing: Tokens.clipboardPanelGap
+
+            Item {
+                width: column.width
+                height: clear.implicitHeight
+
+                Text {
+                    anchors.left: parent.left
+                    anchors.leftMargin: Tokens.clipboardRowPaddingX
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: qsTr("Clipboard")
+                    color: Tokens.text
+                    font.family: Tokens.fontDisplay
+                    font.pixelSize: Tokens.fontSizeHeading
+                    font.weight: Tokens.fontWeightHeading
+                }
+
+                Button {
+                    id: clear
+
+                    anchors.right: parent.right
+                    visible: Clipboard.entries.length > 0
+                    kind: Button.Plain
+                    text: qsTr("Clear all")
+                    paddingX: Tokens.notificationClearPaddingX
+                    implicitHeight: clear.labelHeight + 2 * Tokens.notificationClearPaddingY
+                    onClicked: Clipboard.clear()
+                }
             }
 
-            Button {
-                id: clear
-
-                anchors.right: parent.right
-                anchors.rightMargin: Tokens.notificationHeaderPaddingX
-                visible: Clipboard.entries.length > 0
-                kind: Button.Plain
-                text: qsTr("Clear all")
-                paddingX: Tokens.notificationClearPaddingX
-                implicitHeight: clear.labelHeight + 2 * Tokens.notificationClearPaddingY
-                onClicked: Clipboard.clear()
+            Rectangle {
+                width: column.width
+                height: Tokens.borderWidth
+                color: Tokens.wallpaper
             }
-        }
-
-        Rectangle {
-            width: column.width
-            height: (list.count > 0 ? list.height : empty.implicitHeight) + 2 * Tokens.clipboardCardPadding
-            color: Tokens.popup
-            border.width: Tokens.borderWidth
-            border.color: Tokens.border
-            radius: Tokens.radiusPopup
 
             Text {
                 id: empty
 
-                x: Tokens.clipboardCardPadding + Tokens.clipboardRowPaddingX
-                y: Tokens.clipboardCardPadding + Tokens.clipboardRowPaddingY
+                x: Tokens.clipboardRowPaddingX
                 visible: list.count === 0
-                // The padding below the text, as a row has.
-                bottomPadding: 2 * Tokens.clipboardRowPaddingY
+                height: Tokens.clipboardRowHeight
+                verticalAlignment: Text.AlignVCenter
                 text: Clipboard.available ? qsTr("Nothing copied yet") : qsTr("Clipboard history unavailable")
                 color: Tokens.inkSoft
                 font.family: Tokens.fontUi
@@ -120,15 +130,12 @@ PopupSurface {
             ListView {
                 id: list
 
-                /// True once a key moved through the list: only then is the current row ringed.
+                /// True once a key moved through the list: only then is the current row marked.
                 property bool keyboardUsed: false
 
-                x: Tokens.clipboardCardPadding
-                y: Tokens.clipboardCardPadding
-                width: parent.width - 2 * Tokens.clipboardCardPadding
+                width: column.width
                 height: Math.min(list.contentHeight, Tokens.clipboardListMaxHeight)
                 visible: list.count > 0
-                spacing: Tokens.clipboardRowGap
                 clip: true
                 interactive: list.contentHeight > list.height
                 boundsBehavior: Flickable.StopAtBounds
@@ -149,39 +156,42 @@ PopupSurface {
                 Keys.onEnterPressed: root.pick(list.currentIndex)
                 Keys.onDeletePressed: root.drop(list.currentIndex)
 
-                delegate: Rectangle {
+                delegate: Item {
                     id: row
 
                     required property var modelData
                     required property int index
+                    readonly property string kind: ClipboardModel.kind(row.modelData)
+                    // Marked by the pointer, or by the keys once they've moved.
+                    readonly property bool marked: hover.hovered || (row.ListView.isCurrentItem && list.activeFocus && list.keyboardUsed)
 
                     width: ListView.view.width
-                    height: label.implicitHeight + 2 * Tokens.clipboardRowPaddingY
-                    radius: Tokens.radiusTile
-                    color: mouse.containsMouse ? Tokens.hoverOnPopup : Tokens.popup
+                    height: Tokens.clipboardRowHeight
 
-                    Text {
-                        id: label
+                    HoverHandler {
+                        id: hover
+                    }
 
+                    Rectangle {
+                        id: fill
+
+                        anchors.fill: parent
+                        radius: Tokens.radiusTile
+                        color: row.marked ? Tokens.hoverOnPopup : Tokens.popup
+                    }
+
+                    // The line between rows, under each but the last.
+                    Rectangle {
                         x: Tokens.clipboardRowPaddingX
-                        y: Tokens.clipboardRowPaddingY
+                        y: row.height - height
                         width: row.width - 2 * Tokens.clipboardRowPaddingX
-                        text: ClipboardModel.label(row.modelData, qsTr("Image"), qsTr("Data"))
-                        // Plain text, never markup: the entry is whatever was copied.
-                        textFormat: Text.PlainText
-                        wrapMode: Text.Wrap
-                        maximumLineCount: Tokens.clipboardRowLines
-                        elide: Text.ElideRight
-                        color: row.modelData.binary ? Tokens.inkSoft : Tokens.text
-                        font.family: Tokens.fontUi
-                        font.pixelSize: Tokens.fontSizeBody
+                        height: Tokens.borderWidth
+                        visible: row.index < list.count - 1 && !row.marked
+                        color: Tokens.wallpaper
                     }
 
                     MouseArea {
-                        id: mouse
-
                         anchors.fill: parent
-                        hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         cursorShape: Qt.PointingHandCursor
                         onClicked: mouse => {
@@ -192,9 +202,69 @@ PopupSurface {
                         }
                     }
 
-                    FocusRing {
-                        target: row
-                        shown: row.ListView.isCurrentItem && list.activeFocus && list.keyboardUsed
+                    Icon {
+                        id: kindIcon
+
+                        x: Tokens.clipboardRowPaddingX
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Tokens.clipboardRowIconSize
+                        height: Tokens.clipboardRowIconSize
+                        name: row.kind === "image" ? "image" : row.kind === "data" ? "archive" : row.kind === "link" ? "link" : "textFile"
+                        color: Tokens.inkSoft
+                        surface: fill.color
+                    }
+
+                    Column {
+                        anchors.left: kindIcon.right
+                        anchors.leftMargin: Tokens.clipboardRowIconGap
+                        anchors.right: remove.left
+                        anchors.rightMargin: Tokens.clipboardRowIconGap
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: Tokens.clipboardRowLineGap
+
+                        Text {
+                            width: parent.width
+                            text: ClipboardModel.title(row.modelData, {
+                                "image": qsTr("Image"),
+                                "data": qsTr("Data")
+                            })
+                            // Plain text, never markup: the entry is whatever was copied.
+                            textFormat: Text.PlainText
+                            maximumLineCount: 1
+                            elide: Text.ElideRight
+                            color: Tokens.text
+                            font.family: Tokens.fontUi
+                            font.pixelSize: Tokens.fontSizeBody
+                        }
+
+                        Text {
+                            width: parent.width
+                            text: ClipboardModel.detail(row.modelData, {
+                                "text": qsTr("Text"),
+                                "link": qsTr("Link")
+                            })
+                            textFormat: Text.PlainText
+                            maximumLineCount: 1
+                            elide: Text.ElideRight
+                            color: Tokens.inkSoft
+                            font.family: Tokens.fontUi
+                            font.pixelSize: Tokens.fontSizeCaption
+                        }
+                    }
+
+                    IconButton {
+                        id: remove
+
+                        anchors.right: parent.right
+                        anchors.rightMargin: Tokens.clipboardRowPaddingX
+                        anchors.verticalCenter: parent.verticalCenter
+                        plain: true
+                        // Kept in the layout, so the text doesn't reflow as rows are marked.
+                        opacity: row.marked ? 1 : 0
+                        enabled: row.marked
+                        icon: "trash"
+                        label: qsTr("Remove from history")
+                        onClicked: root.drop(row.index)
                     }
                 }
             }

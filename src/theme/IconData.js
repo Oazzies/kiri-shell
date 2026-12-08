@@ -65,6 +65,13 @@ const ICONS = {
         "h": 40,
         "body": '<path d="M7 3h18l8 8v23a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="@fg@"/><path d="M25 3v8h8z" fill="@cut@"/><path d="M11.5 31l6-8 4 5 2.5-3 4.5 6z" fill="@cut@"/><circle cx="24" cy="18.5" r="2" fill="@cut@"/>'
     },
+    // Not in the design (Phase 11a): a link in the clipboard history, drawn as "archive" is,
+    // a rounded square with a chain cut out.
+    "link": {
+        "w": 40,
+        "h": 40,
+        "body": '<rect x="2" y="2" width="36" height="36" rx="6" fill="@fg@"/><path d="M17 23l6-6M15.5 17.5l-2.5 2.5a4.2 4.2 0 0 0 6 6l2.5-2.5M24.5 22.5l2.5-2.5a4.2 4.2 0 0 0-6-6l-2.5 2.5" fill="none" stroke="@cut@" stroke-width="2.6" stroke-linecap="round"/>'
+    },
     "archive": {
         "w": 40,
         "h": 40,

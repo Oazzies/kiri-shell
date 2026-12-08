@@ -680,20 +680,25 @@ Singleton {
     /// 11a: the column gets a filled panel, so it reads over any window). Not in the design.
     readonly property int notificationHistoryPadding: 10
 
-    // The clipboard popup. The design draws none; it takes the notification column's width,
-    // heading and card (above), and these, chosen in Phase 4c.
-    /// Padding inside the clipboard card, around its rows.
-    readonly property int clipboardCardPadding: 6
+    // The clipboard popup. The design draws none; it takes the notification column's width
+    // and heading (above), and these, chosen in Phase 4c and redrawn in Phase 11a as one
+    // filled panel of two-line rows.
+    /// Padding inside the clipboard panel, around its heading and rows.
+    readonly property int clipboardPanelPadding: 8
+    /// Space between the heading, the divider under it and the list.
+    readonly property int clipboardPanelGap: 6
     /// A row's padding, left and right.
     readonly property int clipboardRowPaddingX: 10
-    /// A row's padding, top and bottom.
-    readonly property int clipboardRowPaddingY: 8
-    /// Space between rows.
-    readonly property int clipboardRowGap: 2
-    /// Lines of text a row shows before it's cut short.
-    readonly property int clipboardRowLines: 2
-    /// The most height the list takes, about eight short rows; it scrolls past that.
-    readonly property int clipboardListMaxHeight: 320
+    /// A row's height: the entry's text over its kind.
+    readonly property int clipboardRowHeight: 48
+    /// Size of a row's kind icon (text, link, image, data).
+    readonly property int clipboardRowIconSize: 20
+    /// Space between a row's icon and its text, and its text and the remove button.
+    readonly property int clipboardRowIconGap: 12
+    /// Space between a row's two lines.
+    readonly property int clipboardRowLineGap: 2
+    /// The most height the list takes, about seven rows; it scrolls past that.
+    readonly property int clipboardListMaxHeight: 336
 
     // The apps' tray icons, at the top of quick settings (popups/TrayGrid.qml). Not in the
     // design; chosen in Phase 4d to match the bar's buttons.
