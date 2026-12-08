@@ -521,3 +521,28 @@ one 15 s timer. **Memory: no change** (the second Phase 10b run matches Phase 10
 Not measured by `scripts/measure`, whose dock is empty: converted icons now load at 96 px
 instead of the size they're drawn at (40 or 48), with mipmaps, about 50 KiB of texture an
 icon instead of about 8; tens of icons, so under a few MiB.
+
+## Phase 11a (2026-12-08): the owner's upgrades
+
+Measured with `scripts/measure`, Phase 10b's `src/` (tag `phase-10b`, through `--src`) and
+Phase 11a's, alternating, on a quiet machine (load average 1.3 to 2.0).
+
+| Metric | Phase 10b, 1 | Phase 11a, 1 | Phase 10b, 2 | Phase 11a, 2 |
+|---|---|---|---|---|
+| Start-up (median of 10) | 212 ms | 215 ms | 206 ms | 218 ms |
+| Start-up CPU (median of 10) | 250 ms | 280 ms | 240 ms | 285 ms |
+| Idle CPU over 60 s | 0.133 % | 0.217 % | 0.167 % | 0.233 % |
+| Wake-ups | 27.95 /s | 40.83 /s | 27.83 /s | 43.72 /s |
+| Threads | 12 | 13 | 12 | 13 |
+| Pss | 168 MiB | 174 MiB | 173 MiB | 177 MiB |
+
+**Idle: about 0.08 % more CPU and 14 more wake-ups a second, measured, and expected.** The
+bar's system metrics have no event source, so they read `/proc/stat` and `/proc/meminfo`
+every 2 s and `df` every minute while the bar shows; the GPU reading arrives from
+`nvidia-smi` every 2 s on this machine. The extra thread is the `Process` reader for
+`nvidia-smi`. All of it stops under a fullscreen window (`scripts/test-ui` checks that the
+readings stop), and `bar.metrics: []` turns it off. `nvidia-smi`'s own CPU isn't in these
+numbers (another process); measured separately earlier in the phase, it rounds to 0 %.
+**Start-up: about 7 ms and 35 ms of CPU more**, from the stats service, the tray watcher
+now started with the shell, and the desktop's menu. **Memory: about 5 MiB more** (both runs),
+within the spread of earlier phases but consistent here.
