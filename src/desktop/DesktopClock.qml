@@ -42,7 +42,7 @@ Item {
     /// font metrics follow clockSize through a binding, which may update after this item's
     /// own handlers run.
     function relayout() {
-        Qt.callLater(root.place, false);
+        relayoutLater.restart();
     }
 
     onCentreXChanged: root.relayout()
@@ -55,6 +55,17 @@ Item {
         }
 
         target: Time
+    }
+
+    // One turn of the event loop later, as Qt.callLater would, but owned by this item: a
+    // clock removed just after it was made (the main screen moving at start-up) takes its
+    // pending re-layout with it, where a Qt.callLater would still run on its destroyed
+    // characters and make Qt warn "attempted to evaluate a function in an invalid context".
+    Timer {
+        id: relayoutLater
+
+        interval: 0
+        onTriggered: root.place(false)
     }
 
     FontMetrics {
