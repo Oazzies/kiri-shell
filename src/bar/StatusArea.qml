@@ -8,8 +8,8 @@ import qs.theme
 
 // StatusArea: the right side of the top bar, as in design/Main.dc.html: network traffic, the
 // system metrics (Phase 11a, not in the design: CPU, RAM, GPU and storage, as bar.metrics
-// asks; each hides when its source is missing), clipboard, updates, ⋮, a separator and show
-// desktop. Traffic shows the network device's upload and download. The clipboard opens its
+// asks; each hides when its source is missing), clipboard, updates, settings (Phase 11b: it
+// opens the Settings window), ⋮, a separator and show desktop. Traffic shows the network device's upload and download. The clipboard opens its
 // history; the updates icon shows only while updates are pending. ⋮ opens quick settings
 // (Phase 11a: it took the place of the design's volume, brightness, network and display
 // icons and the hidden-icons arrow, whose controls and tray icons are all in quick
@@ -146,6 +146,22 @@ Row {
     // ⋮ opens quick settings, which holds what the volume, brightness, network, display and
     // hidden-icons buttons did (Phase 11a). The wheel over it changes the volume; a red dot
     // says when there's no network or no sound output, which the bar no longer shows.
+    BarButton {
+        id: settings
+
+        label: qsTr("Settings")
+        onClicked: Settings.open("")
+
+        Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Tokens.barIconSize
+            height: Tokens.barIconSize
+            name: "settings"
+            color: settings.foreground
+            surface: settings.surface
+        }
+    }
+
     BarButton {
         id: more
 

@@ -77,14 +77,15 @@ TestCase {
     }
 
     function test_appIconsUseTheFortyGrid() {
-        for (const name of ["night", "app", "home", "documents", "downloads", "pictures", "textFile", "image", "archive", "trash"]) {
+        for (const name of ["night", "settings", "app", "home", "documents", "downloads", "pictures", "textFile", "image", "archive", "trash"]) {
             verify(IconData.has(name), name + " exists");
             compare(IconData.grid(name).w, 40, name);
         }
     }
 
+    // Settings came back in Phase 11b, for the bar's settings button.
     function test_appIconsAreGone() {
-        for (const name of ["settings", "monitor", "mixer", "games", "files", "terminal", "notes", "browser", "code", "music", "screenshot"])
+        for (const name of ["monitor", "mixer", "games", "files", "terminal", "notes", "browser", "code", "music", "screenshot"])
             verify(!IconData.has(name), name + " was dropped in Phase 9");
     }
 
