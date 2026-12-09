@@ -31,9 +31,9 @@ What a writer must not do:
   its value, stays as it was, valid or not; only formatting (indentation, key order within
   an object kept) is normalised. The logic is pure JavaScript (`config/ConfigEdit.js`) with
   unit tests.
-- A file that isn't a JSON object (a syntax error, a list, an empty file with only spaces) is
+- A file that isn't a JSON object (a syntax error, a list, a lone value) is
   never written over: the change is refused with a toast saying the file has an error, and
-  where. A missing file is created, with `version` and the one key.
+  where. A missing or empty file gets `version` and the one key.
 - The shell's watcher reads the written file back as it reads the user's edits, so a change
   from Settings and an edit by hand go the same way: validated, applied live, logged.
 - "Reset to default" removes the key instead of writing the default's value, so a later

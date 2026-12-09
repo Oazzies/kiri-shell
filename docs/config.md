@@ -4,7 +4,14 @@ User settings live in `$XDG_CONFIG_HOME/kiri-shell/config.json`, which by defaul
 `~/.config/kiri-shell/config.json` (see [ADR 0004](adr/0004-config-and-state-locations.md)).
 
 - **The file is optional.** The shell runs with defaults when it's missing.
-- **The shell never writes this file.**
+- **The Settings window writes one key at a time** ([ADR 0011](adr/0011-settings-writes-config.md)).
+  Everything else in the file stays: other keys, unknown keys, even invalid values. Only the
+  formatting is normalised (two-space indentation), and a new key goes at the end of its
+  object. "Reset" removes the key, so its default applies. A missing file is made with
+  `version` and the one key; an older version is migrated first. A file that isn't a JSON
+  object (a syntax error, a list) is never written over: the change is refused, with a
+  toast saying so. Nothing else in the shell writes the file. The quick settings switches
+  (Do Not Disturb, the night light, Dusk, the icon style) live in the state file, not here.
 - **Changes apply live.** The file is watched and reloaded when it's saved, replaced,
   deleted or created. There's one exception: if the `kiri-shell/` folder itself doesn't exist
   when the shell starts, creating it and the file later isn't noticed until the shell

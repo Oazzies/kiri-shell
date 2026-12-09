@@ -3,12 +3,15 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../config/ConfigEdit.js" as ConfigEdit
 import "../config/ConfigSchema.js" as Schema
 
 // Config: the user's settings, read from $XDG_CONFIG_HOME/kiri-shell/config.json (ADR 0004).
 // It reads asynchronously, watches the file and applies changes live. A missing file means
 // defaults. Invalid values are logged with their key and reason, then replaced by defaults
-// (logic in config/ConfigSchema.js). The shell only reads this file; it never writes it.
+// (logic in config/ConfigSchema.js). The shell writes the file only when the Settings window
+// changes a setting: one key at a time, keeping the rest of the file (ADR 0011, logic in
+// config/ConfigEdit.js).
 Singleton {
     id: root
 
@@ -53,8 +56,59 @@ Singleton {
     /// The validated config object (see docs/config.md). It's a var because it's a plain JS object from the schema.
     property var current: Schema.defaults()
 
+    /// How the file was last read: "loaded", "missing" (no file) or "failed" (it exists but
+    /// can't be read). Settings changes only a file it read, or makes a missing one.
+    property string readState: "missing"
+    /// Internal: the text being written, until the write is done. FileView writes in the
+    /// background and its text() is the old file's until then, so a second change straight
+    /// after a first builds on this instead, or it would undo the first.
+    property string writing: ""
+
     /// Emitted after every (re)load, with the number of problems that were logged.
     signal reloaded(int warningCount)
+    /// Emitted when writing a change to the file failed, with the reason.
+    signal writeFailed(string reason)
+
+    /// Sets `key` (dotted, as docs/config.md names it) to `value` in the file, keeping the
+    /// rest of the file, and applies it. Returns "" or why the file can't be changed, worded
+    /// to follow "The config file" ("isn't valid JSON (…)").
+    function set(key: string, value: var): string {
+        if (root.readState === "failed")
+            return qsTr("can't be read");
+        return root.write(ConfigEdit.set(root.currentText(), key, value), key);
+    }
+
+    /// Removes `key` from the file, so its default applies. Returns "" or why the file can't
+    /// be changed.
+    function reset(key: string): string {
+        if (root.readState === "failed")
+            return qsTr("can't be read");
+        return root.write(ConfigEdit.reset(root.currentText(), key), key);
+    }
+
+    /// Internal: the file's text as the next change should see it, or null with no file.
+    function currentText(): var {
+        if (root.writing !== "")
+            return root.writing;
+        return root.readState === "loaded" ? file.text() : null;
+    }
+
+    /// Writes an edit's result (ConfigEdit) and applies it at once; the watcher's reload of
+    /// the same text changes nothing.
+    function write(result: var, key: string): string {
+        if (result.error !== "") {
+            console.warn(Log.config, "not changing " + key + ": the config file " + result.error);
+            return result.error;
+        }
+        if (!result.changed)
+            return "";
+        console.info(Log.config, "changing " + key + " for Settings");
+        root.writing = result.text;
+        file.setText(result.text);
+        root.readState = "loaded";
+        root.apply(result.text);
+        return "";
+    }
 
     /// Returns the config file path: KIRI_CONFIG_FILE, else $XDG_CONFIG_HOME/kiri-shell/config.json.
     function resolvePath(): string {
@@ -80,6 +134,7 @@ Singleton {
     /// Falls back to defaults after a FileViewError; a missing file is normal and logged as info.
     function applyFailure(error: int) {
         root.current = Schema.defaults();
+        root.readState = error === FileViewError.FileNotFound ? "missing" : "failed";
         if (error === FileViewError.FileNotFound)
             console.info(Log.config, "no config file at " + root.path + ", using defaults");
         else
@@ -95,7 +150,18 @@ Singleton {
         // Errors are reported through our own category instead of Quickshell's.
         printErrors: false
         onFileChanged: file.reload()
-        onLoaded: root.apply(file.text())
+        // Written by write() as a whole new file renamed into place, never half-written.
+        atomicWrites: true
+        onLoaded: {
+            root.readState = "loaded";
+            root.apply(file.text());
+        }
         onLoadFailed: error => root.applyFailure(error)
+        onSaved: root.writing = ""
+        onSaveFailed: error => {
+            root.writing = "";
+            console.warn(Log.config, "cannot write " + root.path + " (" + FileViewError.toString(error) + ")");
+            root.writeFailed(FileViewError.toString(error));
+        }
     }
 }
