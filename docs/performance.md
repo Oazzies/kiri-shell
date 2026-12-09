@@ -546,3 +546,24 @@ numbers (another process); measured separately earlier in the phase, it rounds t
 **Start-up: about 7 ms and 35 ms of CPU more**, from the stats service, the tray watcher
 now started with the shell, and the desktop's menu. **Memory: about 5 MiB more** (both runs),
 within the spread of earlier phases but consistent here.
+
+## Phase 11b (2026-12-09): the Kiri Settings window
+
+Measured with `scripts/measure`, Phase 11a's `src/` (tag `phase-11a`, through `--src`) and
+Phase 11b's, alternating, on a quiet machine (load average about 1.0).
+
+| Metric | Phase 11a, 1 | Phase 11b, 1 | Phase 11a, 2 | Phase 11b, 2 |
+|---|---|---|---|---|
+| Start-up (median of 10) | 193 ms | 204 ms | 190 ms | 203 ms |
+| Start-up CPU (median of 10) | 300 ms | 300 ms | 195 ms | 295 ms |
+| Idle CPU over 60 s | 0.150 % | 0.133 % | 0.133 % | 0.150 % |
+| Wake-ups | 34.25 /s | 33.52 /s | 30.00 /s | 33.28 /s |
+| Threads | 13 | 13 | 13 | 13 |
+| Pss | 167 MiB | 163 MiB | 160 MiB | 160 MiB |
+
+**Start-up: about 12 ms more, in every run.** shell.qml now imports the `settings` module
+and starts the `Settings` singleton (its page list and IPC target); the window itself is a
+`LazyLoader` and isn't made until it opens. Start-up CPU is the same, apart from one Phase
+11a run whose CPU times were unusually low (190–200 ms in most of its runs, against 270–300
+ms in all others). **Idle and memory: no change**, within the runs' spread: the Settings
+window does nothing while closed, and Config's write path runs only when a setting changes.
