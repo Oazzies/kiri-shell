@@ -93,6 +93,10 @@ PanelWindow {
                 "run": () => DisplayLayout.arrange()
             },
             {
+                "text": qsTr("Settings"),
+                "run": () => Settings.open("")
+            },
+            {
                 "separator": true
             },
             {
