@@ -57,6 +57,7 @@ resolve_install_paths() {
 		"$CONFIG_HOME/systemd/user/kiri-shell.service"
 		"$CONFIG_HOME/systemd/user/kiri-displays.service"
 		"$DATA_HOME/applications/kiri-display-layout.desktop"
+		"$DATA_HOME/applications/kiri-settings.desktop"
 		"$DATA_HOME/kiri-shell/share-picker"
 		"$DATA_HOME/color-schemes/$THEME_NAME.colors"
 		"$CONFIG_HOME/ghostty/themes/$THEME_NAME"

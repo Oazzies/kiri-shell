@@ -10,7 +10,8 @@
 #   and each of these again as KiriDusk, in the Dusk colours
 # - /usr/lib/systemd/user/        kiri-session.target, kiri-shell.service (shell from /usr),
 #                                 kiri-displays.service
-# - /usr/share/applications/      kiri-display-layout.desktop ("Save display layout")
+# - /usr/share/applications/      kiri-display-layout.desktop ("Save display layout") and
+#                                 kiri-settings.desktop ("Kiri Settings")
 # - /usr/share/wayland-sessions/kiri.desktop   the login screen entry
 # - /usr/bin/kiri                 `kiri setup`, `kiri reset`, `kiri version`
 # - the licence and the user docs
@@ -77,6 +78,7 @@ install -D -m 0644 "$work/kiri-shell.service" "$dest/usr/lib/systemd/user/kiri-s
 install -D -m 0644 "$REPO_ROOT/systemd/kiri-displays.service" "$dest/usr/lib/systemd/user/kiri-displays.service"
 sed "s|@kiriDisplays@|/usr/bin/kiri displays|" "$REPO_ROOT/session/kiri-display-layout.desktop" >"$work/kiri-display-layout.desktop"
 install -D -m 0644 "$work/kiri-display-layout.desktop" "$share/applications/kiri-display-layout.desktop"
+install -D -m 0644 "$REPO_ROOT/session/kiri-settings.desktop" "$share/applications/kiri-settings.desktop"
 
 install -D -m 0644 "$REPO_ROOT/session/kiri.desktop" "$share/wayland-sessions/kiri.desktop"
 install -D -m 0755 "$REPO_ROOT/scripts/kiri" "$dest/usr/bin/kiri"

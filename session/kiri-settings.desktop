@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Kiri Settings
+Comment=Network, sound, displays, appearance and the rest of the Kiri desktop
+Exec=qs ipc call settings present
+Icon=preferences-system
+Terminal=false
+Categories=Settings;
+Keywords=settings;preferences;config;kiri;
+StartupWMClass=kiri-settings
+OnlyShowIn=labwc;

@@ -46,6 +46,7 @@ Installs:
                                         kiri-displays.service
   ~/.local/share/kiri-shell/scripts/        kiri-appearance, kiri-displays, kiri-icons
   ~/.local/share/applications/kiri-display-layout.desktop   "Save display layout"
+  ~/.local/share/applications/kiri-settings.desktop         "Kiri Settings"
 * ~/.config/kiri-shell/                     created empty if missing, for the user's config.json
 The manifest goes to ~/.local/state/kiri-shell/install-manifest.
 
@@ -155,6 +156,7 @@ if ! $packaged; then
 		"$REPO_ROOT/systemd/kiri-shell.service|$CONFIG_HOME/systemd/user/kiri-shell.service|0644"
 		"$REPO_ROOT/systemd/kiri-displays.service|$CONFIG_HOME/systemd/user/kiri-displays.service|0644"
 		"$work/kiri-display-layout.desktop|$DATA_HOME/applications/kiri-display-layout.desktop|0644"
+		"$REPO_ROOT/session/kiri-settings.desktop|$DATA_HOME/applications/kiri-settings.desktop|0644"
 		"$work/themes/data/color-schemes/$THEME_NAME.colors|$DATA_HOME/color-schemes/$THEME_NAME.colors|0644"
 		"$work/themes/config/ghostty/themes/$THEME_NAME|$CONFIG_HOME/ghostty/themes/$THEME_NAME|0644"
 		"$work/themes/data/color-schemes/$DUSK_THEME_NAME.colors|$DATA_HOME/color-schemes/$DUSK_THEME_NAME.colors|0644"
