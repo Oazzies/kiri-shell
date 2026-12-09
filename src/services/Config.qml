@@ -56,58 +56,109 @@ Singleton {
     /// The validated config object (see docs/config.md). It's a var because it's a plain JS object from the schema.
     property var current: Schema.defaults()
 
-    /// How the file was last read: "loaded", "missing" (no file) or "failed" (it exists but
-    /// can't be read). Settings changes only a file it read, or makes a missing one.
-    property string readState: "missing"
-    /// Internal: the text being written, until the write is done. FileView writes in the
-    /// background and its text() is the old file's until then, so a second change straight
-    /// after a first builds on this instead, or it would undo the first.
+    /// How the file was last read: "unknown" (not yet), "loaded", "missing" (no file) or
+    /// "failed" (it exists but can't be read).
+    property string readState: "unknown"
+    /// Internal: changes waiting for the file to be read again first, each { key, value,
+    /// remove }. A change while the file seems missing waits: it may have been made since
+    /// (the watcher misses a folder made after start-up), and it must not be written over.
+    property var queued: []
+    /// Internal: the newest text to write, or "" when the file holds every change. FileView
+    /// writes in the background and its text() is the old file's until then, so changes
+    /// build on this.
     property string writing: ""
+    /// Internal: the text FileView is writing now, or "". One write at a time: a second
+    /// setText() while one runs waits for it on the render thread.
+    property string inFlight: ""
+    /// Internal: the text last applied, or null; a reload of the same text (the watcher
+    /// seeing the shell's own write) changes nothing.
+    property var appliedText: null
 
     /// Emitted after every (re)load, with the number of problems that were logged.
     signal reloaded(int warningCount)
-    /// Emitted when writing a change to the file failed, with the reason.
-    signal writeFailed(string reason)
+    /// Emitted when a change can't be saved after set() or reset() returned, with the
+    /// reason worded to follow "The config file" ("couldn't be written (…)").
+    signal refused(string reason)
 
     /// Sets `key` (dotted, as docs/config.md names it) to `value` in the file, keeping the
     /// rest of the file, and applies it. Returns "" or why the file can't be changed, worded
-    /// to follow "The config file" ("isn't valid JSON (…)").
+    /// to follow "The config file" ("isn't valid JSON (…)"); a later failure is `refused`.
     function set(key: string, value: var): string {
-        if (root.readState === "failed")
-            return qsTr("can't be read");
-        return root.write(ConfigEdit.set(root.currentText(), key, value), key);
+        return root.change({
+            "key": key,
+            "value": value,
+            "remove": false
+        });
     }
 
     /// Removes `key` from the file, so its default applies. Returns "" or why the file can't
-    /// be changed.
+    /// be changed; a later failure is `refused`.
     function reset(key: string): string {
+        return root.change({
+            "key": key,
+            "value": null,
+            "remove": true
+        });
+    }
+
+    /// Internal: makes change `change` now, or after reading the file again.
+    function change(change: var): string {
         if (root.readState === "failed")
             return qsTr("can't be read");
-        return root.write(ConfigEdit.reset(root.currentText(), key), key);
+        if (root.writing === "" && root.readState !== "loaded") {
+            root.queued = root.queued.concat([change]);
+            if (root.queued.length === 1)
+                file.reload();
+            return "";
+        }
+        return root.make(change);
     }
 
-    /// Internal: the file's text as the next change should see it, or null with no file.
-    function currentText(): var {
-        if (root.writing !== "")
-            return root.writing;
-        return root.readState === "loaded" ? file.text() : null;
+    /// Internal: makes the changes that waited for the file to be read.
+    function makeQueued(): void {
+        const changes = root.queued;
+        root.queued = [];
+        for (const change of changes) {
+            const reason = root.readState === "failed" ? qsTr("can't be read") : root.make(change);
+            if (reason !== "")
+                root.refused(reason);
+        }
     }
 
-    /// Writes an edit's result (ConfigEdit) and applies it at once; the watcher's reload of
-    /// the same text changes nothing.
-    function write(result: var, key: string): string {
+    /// Internal: applies change `change` (ConfigEdit) to the newest text and has it written.
+    function make(change: var): string {
+        const base = root.writing !== "" ? root.writing : root.readState === "loaded" ? file.text() : null;
+        const result = change.remove ? ConfigEdit.reset(base, change.key) : ConfigEdit.set(base, change.key, change.value);
         if (result.error !== "") {
-            console.warn(Log.config, "not changing " + key + ": the config file " + result.error);
+            console.warn(Log.config, "not changing " + change.key + ": the config file " + result.error);
             return result.error;
         }
         if (!result.changed)
             return "";
-        console.info(Log.config, "changing " + key + " for Settings");
+        console.info(Log.config, "changing " + change.key + " for Settings");
         root.writing = result.text;
-        file.setText(result.text);
-        root.readState = "loaded";
         root.apply(result.text);
+        writeLater.restart();
         return "";
+    }
+
+    /// Internal: starts writing the newest text, unless a write runs (onSaved goes on).
+    function flush(): void {
+        if (root.inFlight !== "" || root.writing === "")
+            return;
+        // setText() of the text FileView already holds does nothing, not even saved().
+        if (root.readState === "loaded" && root.writing === file.text()) {
+            root.writing = "";
+            return;
+        }
+        root.inFlight = root.writing;
+        file.setText(root.inFlight);
+    }
+
+    /// Internal: reads the file again, unless a change is being written (its save reads it).
+    function reread(): void {
+        if (root.inFlight === "" && root.writing === "")
+            file.reload();
     }
 
     /// Returns the config file path: KIRI_CONFIG_FILE, else $XDG_CONFIG_HOME/kiri-shell/config.json.
@@ -123,6 +174,9 @@ Singleton {
 
     /// Validates file `text`, logs each problem with its key, and makes the result current.
     function apply(text: string) {
+        if (text === root.appliedText)
+            return;
+        root.appliedText = text;
         const result = Schema.parse(text);
         for (const w of result.warnings)
             console.warn(Log.config, (w.key === "" ? "config file" : w.key) + ": " + w.reason);
@@ -133,6 +187,7 @@ Singleton {
 
     /// Falls back to defaults after a FileViewError; a missing file is normal and logged as info.
     function applyFailure(error: int) {
+        root.appliedText = null;
         root.current = Schema.defaults();
         root.readState = error === FileViewError.FileNotFound ? "missing" : "failed";
         if (error === FileViewError.FileNotFound)
@@ -140,6 +195,14 @@ Singleton {
         else
             console.warn(Log.config, "cannot read " + root.path + " (" + FileViewError.toString(error) + "), using defaults");
         root.reloaded(error === FileViewError.FileNotFound ? 0 : 1);
+    }
+
+    // Writes after the changes of one event, as one.
+    Timer {
+        id: writeLater
+
+        interval: 0
+        onTriggered: root.flush()
     }
 
     FileView {
@@ -154,14 +217,37 @@ Singleton {
         atomicWrites: true
         onLoaded: {
             root.readState = "loaded";
-            root.apply(file.text());
+            // While a newer change waits to be written, what's read is older than what shows.
+            if (root.writing === "")
+                root.apply(file.text());
+            root.makeQueued();
         }
-        onLoadFailed: error => root.applyFailure(error)
-        onSaved: root.writing = ""
+        onLoadFailed: error => {
+            root.applyFailure(error);
+            root.makeQueued();
+        }
+        // FileView emits saved and saveFailed before it lets go of the finished write, so a
+        // setText() or reload() made inside them is dropped: both wait for the next turn.
+        onSaved: {
+            const done = root.inFlight;
+            root.inFlight = "";
+            root.readState = "loaded";
+            if (root.writing !== done) {
+                writeLater.restart();
+                return;
+            }
+            root.writing = "";
+            // Reading it back also watches the file again, which a file made by this write
+            // in a folder made after start-up wasn't.
+            Qt.callLater(root.reread);
+        }
         onSaveFailed: error => {
+            root.inFlight = "";
             root.writing = "";
             console.warn(Log.config, "cannot write " + root.path + " (" + FileViewError.toString(error) + ")");
-            root.writeFailed(FileViewError.toString(error));
+            root.refused(qsTr("couldn't be written (%1)").arg(FileViewError.toString(error)));
+            // Back to what the file holds: the change isn't there.
+            Qt.callLater(root.reread);
         }
     }
 }

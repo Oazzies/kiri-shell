@@ -33,6 +33,10 @@ function edit(text, change) {
     if (read.error !== "")
         return outcome("", read.error, false);
     let obj = read.object;
+    // A newer Kiri's file may lay keys out differently: writing this one's layout into it
+    // would mix the two.
+    if (Number.isInteger(obj.version) && obj.version > Schema.CURRENT_VERSION)
+        return outcome("", "is for a newer Kiri (version " + obj.version + "), so this one won't change it", false);
     if (Number.isInteger(obj.version) && obj.version < Schema.CURRENT_VERSION)
         obj = Schema.migrate(obj, []);
     const before = JSON.stringify(obj);

@@ -156,8 +156,8 @@ Singleton {
     }
 
     Connections {
-        function onWriteFailed(reason: string): void {
-            root.report(qsTr("couldn't be written: %1").arg(reason));
+        function onRefused(reason: string): void {
+            root.report(reason);
         }
 
         target: Config

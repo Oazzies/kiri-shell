@@ -130,6 +130,12 @@ TestCase {
                 "says": "isn't a JSON object at its top level"
             },
             {
+                "tag": "a newer version",
+                "text": '{"version": 99, "motion": {"reduced": false}}',
+                "key": "motion.reduced",
+                "says": "is for a newer Kiri (version 99)"
+            },
+            {
                 "tag": "a value in the way",
                 "text": '{"version": 2, "desktop": {"sun": true}}',
                 "key": "desktop.sun.visible",
