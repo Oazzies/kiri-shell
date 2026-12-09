@@ -33,7 +33,9 @@ SettingsPage {
             id: row
 
             required property var modelData
+            /// The setting's value now, in seconds.
             readonly property int seconds: row.modelData.key === "idle.dimAfter" ? Config.idleDimAfter : row.modelData.key === "idle.lockAfter" ? Config.idleLockAfter : Config.idleSuspendAfter
+            /// The choices offered, with a hand-written value kept.
             readonly property list<int> choices: Model.withCurrent(Model.IDLE_CHOICES, row.seconds)
 
             width: parent.width

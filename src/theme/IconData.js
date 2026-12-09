@@ -149,7 +149,6 @@ const ICONS = {
         "h": 16,
         "body": '<rect x="1" y="2.5" width="14" height="9.5" rx="1" fill="none" stroke="@fg@" stroke-width="1.6"/><path d="M5 14.5h6" stroke="@fg@" stroke-width="1.6"/>'
     },
-    // Not in the design (Phase 11a): the bar's ⋮ button, three dots one above the other.
     // The Settings ring (40 grid), design/Icons.dc.html "Set · apps": the bar's settings
     // button and the Settings window (Phase 11b).
     "settings": {
@@ -157,6 +156,7 @@ const ICONS = {
         "h": 40,
         "body": '<circle cx="20" cy="20" r="16" fill="none" stroke="@fg@" stroke-width="3.5" stroke-dasharray="4.2 2.1"/><circle cx="20" cy="20" r="11.5" fill="@fg@"/><circle cx="20" cy="20" r="7" fill="@cut@"/>'
     },
+    // Not in the design (Phase 11a): the bar's ⋮ button, three dots one above the other.
     "more": {
         "w": 16,
         "h": 16,

@@ -465,8 +465,9 @@ Singleton {
     /// A tile's icon.
     readonly property int tileIconSize: 20
     /// The width of a tile's ">" that opens its Settings page (Phase 11b, not in the design),
-    /// at its right edge, and the chevron's size in it.
+    /// at its right edge.
     readonly property int tileDetailsWidth: 32
+    /// The size of the chevron in a tile's ">".
     readonly property int tileDetailsIconSize: 12
     /// Gap between slider rows, and between a row's label, slider and value.
     readonly property int quickSettingsSliderGap: 12
@@ -560,24 +561,29 @@ Singleton {
     // page list on the left as the launcher's categories (launcherCategory* sizes, `ink`
     // for the chosen page), the page on `popup`, rows parted by `wallpaper` lines as in quick
     // settings, controls from design/Controls.dc.html.
-    /// The window's size when it opens.
+    /// The window's width when it opens.
     readonly property int settingsWidth: 880
+    /// The window's height when it opens.
     readonly property int settingsHeight: 620
-    /// The smallest the window can be made.
+    /// The narrowest the window can be made.
     readonly property int settingsMinWidth: 640
+    /// The lowest the window can be made.
     readonly property int settingsMinHeight: 420
     /// The page list's width, as the launcher's category list.
     readonly property int settingsPageListWidth: 200
     /// Padding around a page.
     readonly property int settingsPagePadding: 28
-    /// Space under a page's title, and above each section heading.
+    /// Space under a page's title.
     readonly property int settingsTitleGap: 16
+    /// Space above each section heading.
     readonly property int settingsSectionGap: 24
-    /// A row's padding above and below, and the gap between its text and its control.
+    /// A row's padding above and below.
     readonly property int settingsRowPaddingY: 12
+    /// The gap between a row's text and its control.
     readonly property int settingsRowGap: 24
-    /// The width of a row's slider or segmented control, and of a dropdown's button.
+    /// The width of a row's slider or segmented control.
     readonly property int settingsControlWidth: 260
+    /// The width of a dropdown's button.
     readonly property int settingsChoiceWidth: 200
 
     // The lock screen (design/Lock.dc.html), over the desktop's sun and clock. Positions in
