@@ -1,0 +1,401 @@
+#!/usr/bin/env bash
+# test-games: checks that games behave under Kiri, in a headless labwc set up like the owner's
+# desk: a 4K screen at 150 % (HEADLESS-1, the main one) and a 1440p screen right of it.
+# Steam runs Windows games through Proton's Wine as X11 windows (Xwayland), so the game here
+# is a stand-in, tests/games/wingame.c, built as a Windows program with winegcc and run by
+# Proton's Wine when Steam has one installed, else by the system's Wine. It logs what a game
+# sees: the monitors, whether it's the foreground window, and the keys and raw input (what
+# games read for movement) it gets. The checks:
+# - a fullscreen game: labwc makes it fullscreen and focused, it covers the bar and dock and
+#   leaves the other screen alone, it's the foreground window and gets keys and raw input;
+#   the system metrics stop reading, idle is held off, a notification is held without taking
+#   the keyboard, and it shows once the game quits; the bar and dock come back;
+# - a windowed game: an ordinary window with the keyboard, the bar and dock stay, and the
+#   window keybinds (Super+Up and Super+Down) maximise and restore it;
+# - a game switching from windowed to fullscreen the way DXGI does: fullscreen, covered;
+# - a game that opens a splash window first: a known problem (backlog B-056): Wine's request
+#   for fullscreen is lost between Wine and labwc's X11 window manager, so the bar and dock
+#   stay over the game. Reported as KNOWN, not failed; a pass says the problem has gone;
+# - the same game in gamescope (the workaround in docs/gaming.md): gamescope is fullscreen
+#   and focused, covers the bar and dock, and the game is in the foreground with raw input;
+# - the shell log stays free of warnings.
+# Nothing touches the real session: the game, its Wine prefix (.dev/games/) and gamescope run
+# inside the test session, and only that prefix's wineserver is ever stopped.
+set -euo pipefail
+
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
+
+usage() {
+	cat <<EOF
+Usage: scripts/test-games [--wine PATH]
+
+  --wine PATH  The Wine to run the test game with. Default: the first Proton Steam has
+               installed, else the system's wine.
+
+Needs Wine with winegcc, clang and lld (to build the test game), python-xlib, wtype,
+wlr-randr and grim; gamescope for its check (skipped without it). Logs and screenshots are
+kept in .dev/test-games/; the test game and its Wine prefix in .dev/games/.
+EOF
+}
+
+wine=""
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+	--wine)
+		[[ $# -ge 2 && -x "$2" ]] || die "--wine needs the path of a wine program"
+		wine="$(realpath "$2")"
+		shift 2
+		;;
+	-h | --help)
+		usage
+		exit 0
+		;;
+	*)
+		usage >&2
+		die "unknown argument '$1'"
+		;;
+	esac
+done
+
+require_cmd labwc qs dbus-run-session wtype grim python3 wlr-randr winegcc clang notify-send
+python3 -I -c 'import Xlib' 2>/dev/null || die "python-xlib is missing (package python-xlib)"
+check_quickshell_version
+
+run_dir="$DEV_DIR/test-games"
+shots="$DEV_DIR/test-games-shots"
+game_dir="$DEV_DIR/games"
+failures=()
+known=()
+fail() {
+	failures+=("$*")
+	warn "FAIL: $*"
+}
+pass() { info "ok: $*"; }
+
+# The owner's screens: HEADLESS-1 is 3840x2160 at scale 1.5 (2560x1440 logical), HEADLESS-2
+# 2560x1440 at scale 1 beside it.
+readonly MAIN=HEADLESS-1 OTHER=HEADLESS-2 MAIN_SCALE=1.5 LOGICAL_W=2560 LOGICAL_H=1440
+BAR_HEIGHT="$(token barHeight)"
+DOCK_WIDTH="$(token dockWidth)"
+PANEL="$(token panel)"
+WALLPAPER="$(token wallpaper)"
+readonly BAR_HEIGHT DOCK_WIDTH PANEL WALLPAPER
+# Keys sent to the game in each keyboard check.
+readonly KEYS=(w a s d Escape)
+
+png() { python3 -I "$REPO_ROOT/scripts/lib/png.py" "$@"; }
+ipc() { QS_CONFIG_PATH="$REPO_ROOT/src" qs ipc call test "$@"; }
+pointer() { "$REPO_ROOT/scripts/lib/virtual-pointer" "$@"; }
+x11() { "$REPO_ROOT/scripts/lib/x11-state"; }
+hook_field() {
+	ipc "$2" | python3 -I -c 'import json,sys; v=json.load(sys.stdin)[sys.argv[1]]; print(json.dumps(v) if isinstance(v, list) else str(v).lower())' "$1"
+}
+# Waits up to $1 seconds for command "$2..." to print $EXPECTED. Returns 1 on timeout.
+wait_for() {
+	local deadline=$((SECONDS + $1))
+	shift
+	while ((SECONDS < deadline)); do
+		[[ "$("$@" 2>/dev/null)" == "$EXPECTED" ]] && return 0
+		sleep 0.2
+	done
+	return 1
+}
+# Checks that command "$3..." prints $1 within 15 s (Wine is slow to start); reports $2.
+expect() {
+	local want="$1" what="$2" got
+	EXPECTED="$want" wait_for 15 "${@:3}" && pass "$what" && return 0
+	got="$("${@:3}" 2>/dev/null || true)"
+	fail "$what (expected '$want', got '$got')"
+}
+# As expect, for a known problem: a mismatch is recorded as KNOWN ($4 names its backlog
+# entry), a match says the problem may have gone.
+expect_known() {
+	local want="$1" what="$2" entry="$3" got
+	if EXPECTED="$want" wait_for 15 "${@:4}"; then
+		pass "$what (the known problem $entry did not show: check whether it's fixed)"
+		return 0
+	fi
+	got="$("${@:4}" 2>/dev/null || true)"
+	known+=("$what (expected '$want', got '$got'; $entry)")
+	warn "KNOWN: $what (got '$got'; $entry)"
+}
+shot() { grim -o "$1" "$shots/$2.png"; }
+
+# Prints field $1 of the game's window (the one window that isn't KWrite), or "missing".
+game_field() {
+	ipc windows | python3 -I -c 'import json,sys
+ws=[w for w in json.load(sys.stdin) if w["appId"] != "org.kde.kwrite"]
+if len(ws) != 1: sys.exit(print(f"{len(ws)} windows" if ws else "missing"))
+v=ws[0][sys.argv[1]]
+print(str(v).lower() if isinstance(v, bool) else v)' "$1"
+}
+# Prints "covered" if a window covers both the bar and the dock on the main screen, "shown" if
+# both show the panel colour, and "mixed" otherwise. The screenshot is in device pixels.
+shell_state() {
+	local bar dock
+	shot "$MAIN" state
+	read -r bx by dx dy < <(python3 -I -c 'import sys
+s, w, h, bar, dock = map(float, sys.argv[1:])
+print(round(w / 4 * s), round(bar / 2 * s), round((dock - 4) * s), round(h / 2 * s))' \
+		"$MAIN_SCALE" "$LOGICAL_W" "$LOGICAL_H" "$BAR_HEIGHT" "$DOCK_WIDTH")
+	bar="$(png pixel "$shots/state.png" "$bx" "$by")"
+	dock="$(png pixel "$shots/state.png" "$dx" "$dy")"
+	if [[ "$bar" == "$PANEL" && "$dock" == "$PANEL" ]]; then
+		echo shown
+	elif [[ "$bar" != "$PANEL" && "$dock" != "$PANEL" ]]; then
+		echo covered
+	else
+		echo mixed
+	fi
+}
+# Prints "only" if the other screen shows nothing but the wallpaper, else where it doesn't.
+plain() {
+	shot "$OTHER" plain
+	png only "$shots/plain.png" "$WALLPAPER"
+}
+# Prints the X11 states of the game's window (comma-separated), from labwc's X11 window
+# manager, or "missing".
+game_states() {
+	x11 | python3 -I -c 'import json,sys
+ws=[w for w in json.load(sys.stdin)["windows"] if w["name"] == "Kiri test game"]
+print(",".join(sorted(ws[0]["states"])) if ws else "missing")'
+}
+# The game's log, written by tests/games/wingame.c.
+game_log="$run_dir/game.log"
+# Prints the game's last "foreground" line's value (1 while in the foreground), or "none".
+foreground() {
+	local line
+	line="$(grep '^foreground ' "$game_log" 2>/dev/null | tail -n 1 || true)"
+	if [[ -n "$line" ]]; then echo "${line#foreground }"; else echo none; fi
+}
+# Prints how many lines of the game's log start with $1 followed by a space or the line's end.
+said() {
+	local count
+	count="$(grep -c -E "^$1( |\$)" "$game_log" 2>/dev/null)" || true
+	echo "${count:-0}"
+}
+# Sends KEYS and checks the game gets each as a key and as raw input. $1 names the case.
+keys_reach_game() {
+	local raw keys
+	# wtype brings its own keymap, and Xwayland passes a keymap change on to Wine, which can
+	# drop the next key while it reloads its table; a real keyboard never changes keymap. One
+	# key first, not counted, makes the change happen before the counted ones.
+	wtype -k Shift_L
+	sleep 0.5
+	raw="$(said rawkey)" keys="$(said keydown)"
+	local args=() k
+	for k in "${KEYS[@]}"; do args+=(-k "$k"); done
+	wtype "${args[@]}"
+	expect $((raw + ${#KEYS[@]})) "$1: the game gets raw input for each key" said rawkey
+	expect $((keys + ${#KEYS[@]})) "$1: and each key press" said keydown
+}
+
+# --- The test game and its Wine ---------------------------------------------------------------
+
+mkdir -p "$game_dir"
+game_exe="$game_dir/wingame.exe"
+game_src="$REPO_ROOT/tests/games/wingame.c"
+if [[ ! -f "$game_exe" || "$game_src" -nt "$game_exe" ]]; then
+	info "building the test game"
+	# -b x86_64-w64-mingw32: a real Windows program (PE), which Proton's Wine needs; clang and
+	# Wine's own import libraries build it, no MinGW needed.
+	winegcc -b x86_64-w64-mingw32 -mwindows -o "$game_dir/wingame" "$game_src" -lgdi32 -luser32 \
+		>"$game_dir/build.log" 2>&1 || die "building the test game failed; see ${game_dir#"$REPO_ROOT"/}/build.log"
+fi
+
+if [[ -z "$wine" ]]; then
+	for candidate in /usr/share/steam/compatibilitytools.d/*/files/bin/wine \
+		"$HOME"/.local/share/Steam/compatibilitytools.d/*/files/bin/wine \
+		"$HOME"/.local/share/Steam/steamapps/common/Proton*/files/bin/wine; do
+		if [[ -x "$candidate" ]]; then
+			wine="$candidate"
+			break
+		fi
+	done
+fi
+[[ -n "$wine" ]] || wine="$(command -v wine)" || die "no Wine found; install wine or pass --wine"
+wineserver="$(dirname "$wine")/wineserver"
+[[ -x "$wineserver" ]] || wineserver="$(command -v wineserver)"
+# One prefix per Wine, kept between runs: creating one takes a while.
+prefix="$game_dir/prefix-$(printf '%s' "$wine" | md5sum | cut -c1-8)"
+info "running the test game with $wine"
+# Wine's own settings for every run: this prefix only, no Mono or Gecko install prompts, and
+# a Steam game ID, so Proton names the window steam_app_0 as Steam's games are named.
+wine_env=(WINEPREFIX="$prefix" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" SteamGameId=0)
+if [[ ! -d "$prefix" ]]; then
+	info "creating the Wine prefix (once)"
+	env -u DISPLAY -u WAYLAND_DISPLAY "${wine_env[@]}" "$wine" wineboot -u >"$game_dir/wineboot.log" 2>&1 ||
+		die "creating the Wine prefix failed; see ${game_dir#"$REPO_ROOT"/}/wineboot.log"
+	env "${wine_env[@]}" "$wineserver" -w || true
+fi
+# Stops every Wine process of the test prefix (and only of it).
+stop_game() {
+	env "${wine_env[@]}" "$wineserver" -k 2>/dev/null || true
+	if [[ -n "${game_pid:-}" ]]; then
+		kill "$game_pid" 2>/dev/null || true
+		wait "$game_pid" 2>/dev/null || true
+		game_pid=""
+	fi
+}
+# Starts the game in mode $1 for up to $2 seconds, behind command "$3..." if given (gamescope).
+start_game() {
+	local mode="$1" seconds="$2"
+	shift 2
+	rm -f "$game_log"
+	# Wine takes Windows paths; Z: is the root of the Linux file system.
+	local log_path="Z:${game_log//\//\\}"
+	"$@" env "${wine_env[@]}" "$wine" "$game_exe" "$mode" "$log_path" "$seconds" >"$run_dir/wine-$mode.log" 2>&1 &
+	game_pid=$!
+}
+
+# --- The session ------------------------------------------------------------------------------
+
+env_before="$(snapshot_user_env)"
+generate_labwc
+rm -rf "${shots:?}"
+mkdir -p "$shots"
+app_home="$DEV_DIR/test-games-home"
+rm -rf "${app_home:?}"
+export XDG_CONFIG_HOME="$app_home/config" XDG_CACHE_HOME="$app_home/cache" XDG_STATE_HOME="$app_home/state"
+export KIRI_DEV_TEST=1
+start_headless_session 2 "$run_dir"
+trap 'stop_game; kill_headless_session' EXIT
+wait_for_shell_ready "$run_dir" 2 20 || die "shell did not start; see ${run_dir#"$REPO_ROOT"/}/qs.log"
+export WAYLAND_DISPLAY DISPLAY DBUS_SESSION_BUS_ADDRESS
+WAYLAND_DISPLAY="$(<"$run_dir/wayland-display")"
+DISPLAY="$(<"$run_dir/display")"
+[[ -n "$DISPLAY" ]] || die "the test session has no X server (Xwayland); is xwayland installed?"
+DBUS_SESSION_BUS_ADDRESS="$(tr '\0' '\n' <"/proc/$(<"$run_dir/qs.pid")/environ" | sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p')"
+[[ -n "$DBUS_SESSION_BUS_ADDRESS" ]] || die "can't find the session's D-Bus address"
+
+wlr-randr --output "$MAIN" --custom-mode 3840x2160 --scale "$MAIN_SCALE" --pos 0,0 \
+	--output "$OTHER" --custom-mode 2560x1440 --scale 1 --pos "$LOGICAL_W,0"
+main_screen() { ipc screens | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["main"])'; }
+expect "$MAIN" "the 4K screen at 150 % is the main one" main_screen
+# New windows open on the screen with the pointer.
+pointer "$MAIN" $((LOGICAL_W / 2)) $((LOGICAL_H / 2)) >/dev/null
+expect shown "the bar and dock show on it" shell_state
+# A Wayland app has the keyboard first, as Steam or a terminal has when a game starts.
+ipc launch org.kde.kwrite
+focused_kwrite() {
+	ipc windows | python3 -I -c 'import json,sys; print(any(w["appId"] == "org.kde.kwrite" and w["activated"] for w in json.load(sys.stdin)))'
+}
+expect True "KWrite has the keyboard before the games start" focused_kwrite
+
+# --- A fullscreen game ------------------------------------------------------------------------
+
+start_game fullscreen 120
+expect true "a fullscreen game is fullscreen" game_field fullscreen
+expect true "and has the keyboard" game_field activated
+expect "$MAIN" "on the main screen" game_field screen
+expect focused,fullscreen "labwc's X11 window manager says so too" game_states
+expect covered "it covers the bar and dock" shell_state
+expect only "the other screen stays plain" plain
+expect 1 "the game is the foreground window" foreground
+expect "monitor 0,0 ${LOGICAL_W}x${LOGICAL_H} primary" "Wine sees the main screen at its logical size" sed -n 1p "$game_log"
+keys_reach_game "fullscreen"
+expect false "the system metrics stop reading" hook_field watching stats
+expect fullscreen "idle is held off" hook_field heldBy idle
+held_before="$(hook_field held notifications)"
+notify-send -a kiri-test "Game test" "During the game"
+expect $((held_before + 1)) "a notification during the game is held" hook_field held notifications
+expect 1 "and the game stays in the foreground" foreground
+keys_reach_game "after the notification"
+stop_game
+expect missing "the game quits" game_field fullscreen
+expect shown "the bar and dock come back" shell_state
+expect 0 "the held notification is shown then" hook_field held notifications
+expect true "the system metrics read again" hook_field watching stats
+
+# --- A windowed game --------------------------------------------------------------------------
+
+start_game windowed 120
+expect false "a windowed game is not fullscreen" game_field fullscreen
+expect true "it has the keyboard" game_field activated
+expect 1 "it is the foreground window" foreground
+expect shown "the bar and dock stay" shell_state
+keys_reach_game "windowed"
+key() {
+	wtype -M logo -k "$1" -m logo
+	sleep 0.8
+}
+key Up
+expect true "Super+Up maximises the game's window" game_field maximized
+key Down
+expect false "Super+Down restores it" game_field maximized
+expect 1 "and it stays in the foreground" foreground
+stop_game
+expect missing "the windowed game quits" game_field activated
+
+# --- A game switching to fullscreen -------------------------------------------------------------
+
+start_game switch 120
+expect true "a game switching from windowed to fullscreen ends fullscreen" game_field fullscreen
+expect covered "it covers the bar and dock" shell_state
+expect 1 "it is the foreground window" foreground
+keys_reach_game "switched"
+stop_game
+expect missing "the switching game quits" game_field activated
+
+# --- A game with a splash window (known problem) ----------------------------------------------
+
+start_game splash 120
+expect 1 "a game with a splash window shows its game window" said "splash closed"
+expect_known true "the game window after a splash is fullscreen" B-056 game_field fullscreen
+expect_known covered "it covers the bar and dock" B-056 shell_state
+expect 1 "it is the foreground window" foreground
+keys_reach_game "after a splash"
+shot "$MAIN" splash
+stop_game
+expect missing "the splash game quits" game_field activated
+
+# --- The same game in gamescope ---------------------------------------------------------------
+
+if command -v gamescope >/dev/null; then
+	# gamescope opens on the screen with the pointer; its size is the main screen's in pixels.
+	start_game splash 120 gamescope -W 3840 -H 2160 -f --force-grab-cursor --
+	expect true "gamescope is fullscreen" game_field fullscreen
+	expect true "and has the keyboard" game_field activated
+	expect "$MAIN" "on the main screen" game_field screen
+	expect covered "it covers the bar and dock" shell_state
+	expect only "the other screen stays plain" plain
+	expect 1 "the game in it is the foreground window" foreground
+	keys_reach_game "gamescope"
+	stop_game
+	expect missing "gamescope quits with the game" game_field activated
+	expect shown "the bar and dock come back" shell_state
+else
+	warn "SKIPPED: the gamescope checks, gamescope is not installed"
+fi
+
+# --- The end -----------------------------------------------------------------------------------
+
+mapfile -t problems < <(shell_log_problems "$run_dir/qs.log")
+if [[ ${#problems[@]} -gt 0 ]]; then
+	fail "shell log has ${#problems[@]} warning/error line(s):"
+	printf '    %s\n' "${problems[@]}" >&2
+else
+	pass "shell log has no warnings"
+fi
+
+stop_game
+for pid in $(pgrep -x kwrite); do
+	if grep -qx "XDG_CONFIG_HOME=$app_home/config" < <(tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null); then
+		kill "$pid" 2>/dev/null || true
+	fi
+done
+stop_headless_session "$run_dir" || fail "labwc did not exit within 10 s of stopping the shell"
+trap - EXIT
+verify_user_env_unchanged "$env_before"
+
+if [[ ${#known[@]} -gt 0 ]]; then
+	info "known problems (not failures):"
+	printf '  - %s\n' "${known[@]}" >&2
+fi
+if [[ ${#failures[@]} -gt 0 ]]; then
+	info "failed:"
+	printf '  - %s\n' "${failures[@]}" >&2
+	die "${#failures[@]} game check(s) failed; logs in ${run_dir#"$REPO_ROOT"/}, screenshots in ${shots#"$REPO_ROOT"/}"
+fi
+info "all game checks passed"

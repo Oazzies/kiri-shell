@@ -161,6 +161,25 @@ layers:
      warning; then the converter is put there, and within the shell's first check (60 s)
      it says so and the dock turns to ink;
    - the log has no warnings beyond the ones the test provokes.
+
+   **Game test**: `scripts/test-games` checks games in a headless session set up like the
+   owner's screens: a 4K screen at 150 % (the main one) and a 1440p screen beside it. The
+   game is a stand-in, `tests/games/wingame.c`, built as a Windows program with `winegcc`
+   (clang and Wine's import libraries, no MinGW) and run by Proton's Wine when Steam has one,
+   as an X11 window through Xwayland, the way Steam runs games. It logs what a game sees:
+   the monitors, whether it's the foreground window, and its keys and raw input (what games
+   read for movement). `scripts/lib/x11-state` reads what labwc's X11 window manager says
+   about it. Checked (details in `gaming.md`):
+   - a fullscreen game: fullscreen and focused, covers the bar and dock, leaves the other
+     screen plain, gets keys and raw input; the metrics stop, idle is held off, and a
+     notification is held without taking the keyboard, shown when the game quits;
+   - a windowed game: focused, the bar stays, Super+Up and Super+Down maximise and restore;
+   - a game switching from windowed to fullscreen (as DXGI does): fullscreen and covered;
+   - a game with a splash window: the known problem B-056, reported as KNOWN;
+   - the same game in gamescope, the workaround: fullscreen, covered, keys and raw input;
+   - the log stays free of warnings.
+   The Wine prefix and the built game stay in `.dev/games/` between runs; only that
+   prefix's `wineserver` is ever stopped, never a game Steam runs.
 4. **Manual checks** in the nested session (`scripts/dev`), using the checklists below. For
    visual changes, add a `grim` screenshot next to the design frame.
 

@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""x11-state: prints what an X server's window manager says about its windows, as JSON.
+
+For scripts/test-games, which runs Windows games through Wine as X11 windows (Xwayland) and
+needs to know how labwc treats them: which window has the X input focus, which one the window
+manager calls active, and, for each normal (managed, mapped) window, its name, geometry and
+_NET_WM_STATE. Read only: it never changes a window.
+
+Usage: DISPLAY=:N x11-state
+Output: {"focus": "0x..." | "none" | "pointer-root", "active": "0x..." | "none",
+         "windows": [{"id", "name", "x", "y", "width", "height", "states": [...]}]}
+States are short names: "_NET_WM_STATE_FULLSCREEN" becomes "fullscreen".
+Needs python-xlib.
+"""
+
+import json
+import sys
+
+from Xlib import X, display, error
+
+
+def window_id(value) -> str:
+    """Names an X focus value or window."""
+    if value == X.NONE:
+        return "none"
+    if value == X.PointerRoot:
+        return "pointer-root"
+    return hex(value if isinstance(value, int) else value.id)
+
+
+def main() -> int:
+    try:
+        d = display.Display()
+    except error.DisplayError as problem:
+        print(f"x11-state: {problem}", file=sys.stderr)
+        return 1
+    root = d.screen().root
+    net_state = d.intern_atom("_NET_WM_STATE")
+    active = root.get_full_property(d.intern_atom("_NET_ACTIVE_WINDOW"), X.AnyPropertyType)
+    windows = []
+    for window in root.query_tree().children:
+        try:
+            attributes = window.get_attributes()
+            if attributes.map_state != X.IsViewable or attributes.override_redirect:
+                continue
+            geometry = window.get_geometry()
+            states = window.get_full_property(net_state, X.AnyPropertyType)
+            windows.append({
+                "id": hex(window.id),
+                "name": window.get_wm_name() or "",
+                "x": geometry.x,
+                "y": geometry.y,
+                "width": geometry.width,
+                "height": geometry.height,
+                "states": [d.get_atom_name(a).removeprefix("_NET_WM_STATE_").lower()
+                           for a in (states.value if states else [])],
+            })
+        except error.XError:
+            continue  # gone while being read
+    print(json.dumps({
+        "focus": window_id(d.get_input_focus().focus),
+        "active": window_id(active.value[0]) if active and len(active.value) else "none",
+        "windows": windows,
+    }))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

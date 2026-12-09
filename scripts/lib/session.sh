@@ -10,6 +10,8 @@ run_dir="$1"
 src_dir="$2"
 
 printf '%s\n' "${WAYLAND_DISPLAY:?labwc did not set WAYLAND_DISPLAY}" >"$run_dir/wayland-display"
+# labwc's own X server (Xwayland), for X11 test apps such as scripts/test-games' Wine game.
+printf '%s\n' "${DISPLAY:-}" >"$run_dir/display"
 date +%s.%N >"$run_dir/qs.start"
 # Without the KDE platform theme, as systemd/kiri-shell.service starts the real shell: run from
 # inside a Kiri session, the test shell would otherwise inherit it, read the user's own
