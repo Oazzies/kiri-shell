@@ -127,7 +127,7 @@ Scope {
             return JSON.stringify({
                 "shown": Settings.shown,
                 "page": Settings.page,
-                "windows": Windows.toplevels.filter(t => t.appId === Settings.appId).length,
+                "windows": Windows.toplevels.filter(t => t.appId === Settings.appId && t.title === Settings.windowTitle).length,
                 "sunVisible": Config.sunVisible,
                 "motionReduced": Config.motionReduced,
                 "idleDimAfter": Config.idleDimAfter,

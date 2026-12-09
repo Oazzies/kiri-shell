@@ -79,8 +79,11 @@ Singleton {
 
     /// The window's app ID, as shell.qml's AppId pragma sets it for the shell's windows.
     readonly property string appId: Quickshell.appId
-    /// The open window's toplevel as labwc lists it, or null.
-    readonly property var toplevel: root.opened ? Windows.toplevels.find(t => t.appId === root.appId) ?? null : null
+    /// The window's title.
+    readonly property string windowTitle: qsTr("Kiri Settings")
+    /// The open window's toplevel as labwc lists it, or null. By title too: every window of
+    /// the shell has its app ID (the dev gallery's as well).
+    readonly property var toplevel: root.opened ? Windows.toplevels.find(t => t.appId === root.appId && t.title === root.windowTitle) ?? null : null
 
     /// Opens the window on page `page` ("" for the page it last showed), or brings it forward.
     function open(page: string): void {

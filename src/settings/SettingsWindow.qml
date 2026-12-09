@@ -13,7 +13,7 @@ import qs.theme
 FloatingWindow {
     id: root
 
-    title: qsTr("Kiri Settings")
+    title: Settings.windowTitle
     implicitWidth: Tokens.settingsWidth
     implicitHeight: Tokens.settingsHeight
     minimumSize: Qt.size(Tokens.settingsMinWidth, Tokens.settingsMinHeight)
