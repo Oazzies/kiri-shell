@@ -182,6 +182,15 @@ layers:
    - the log stays free of warnings.
    The Wine prefix and the built game stay in `.dev/games/` between runs; only that
    prefix's `wineserver` is ever stopped, never a game Steam runs.
+
+   **The running session**: `scripts/doctor` checks the owner's real session, read only:
+   labwc under uwsm, the shell (and whether systemd ever restarted it), kanshi, the
+   notification service and no second notification daemon, the portals, a polkit agent,
+   the clipboard recorder, failed user services, the shell's warnings since it started, the
+   installed shell against `src/`, KDE Plasma's login entry (the fallback), the screens (a
+   layout starting at 0,0), and what games need (NVIDIA mode setting, Xwayland, Vulkan,
+   GameMode, gamescope, Proton, `vm.max_map_count`, the open-file limit). Without a Kiri
+   session it says so and passes.
 4. **Manual checks** in the nested session (`scripts/dev`), using the checklists below. For
    visual changes, add a `grim` screenshot next to the design frame.
 

@@ -1,0 +1,186 @@
+#!/usr/bin/env bash
+# doctor: checks the running Kiri session, read only. Where the other tests run the shell from
+# src/ in headless sessions of their own, this looks at the owner's real session: that the
+# compositor, the shell and the services around it run, what the shell logged since it
+# started, that the installed shell is the repo's, the screens, and what games need. It
+# changes nothing: no restarts, no writes outside .dev/, no system changes.
+# Prints one line per check: "ok", "note" (worth knowing, not wrong), "WARN" (degraded) or
+# "FAIL" (broken). Exits 1 if anything failed, 0 otherwise, and 0 with a note when no Kiri
+# session is running (nothing to check).
+set -euo pipefail
+
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
+
+case "${1:-}" in
+"") ;;
+-h | --help)
+	echo "Usage: scripts/doctor   (read-only checks of the running Kiri session)"
+	exit 0
+	;;
+*) die "unknown argument '$1'" ;;
+esac
+
+failed=0
+warned=0
+ok() { printf '  ok    %s\n' "$*"; }
+note() { printf '  note  %s\n' "$*"; }
+warn_line() {
+	printf '  WARN  %s\n' "$*"
+	warned=$((warned + 1))
+}
+fail_line() {
+	printf '  FAIL  %s\n' "$*"
+	failed=$((failed + 1))
+}
+section() { printf '\n%s\n' "$*"; }
+active() { [[ "$(systemctl --user is-active "$1" 2>/dev/null)" == active ]]; }
+running() { pgrep -x "$1" >/dev/null 2>&1; }
+
+if ! active kiri-shell.service; then
+	info "no Kiri session is running (kiri-shell.service isn't active); nothing to check"
+	exit 0
+fi
+
+section "Session"
+if active wayland-wm@labwc.service; then
+	ok "labwc runs as the session's compositor (uwsm's wayland-wm@labwc.service)"
+elif running labwc; then
+	warn_line "labwc runs, but not as uwsm's wayland-wm@labwc.service"
+else
+	fail_line "labwc isn't running"
+fi
+restarts="$(systemctl --user show kiri-shell.service -p NRestarts --value)"
+since="$(systemctl --user show kiri-shell.service -p ActiveEnterTimestamp --value)"
+pid="$(systemctl --user show kiri-shell.service -p MainPID --value)"
+if [[ "$restarts" == 0 ]]; then
+	ok "the shell runs (pid $pid) since $since, never restarted"
+else
+	warn_line "the shell runs since $since, but systemd restarted it $restarts time(s): see journalctl --user -u kiri-shell"
+fi
+if active kiri-displays.service; then
+	ok "kiri-displays.service (kanshi, the saved screen layout) runs"
+else
+	warn_line "kiri-displays.service isn't running: saved screen layouts aren't applied"
+fi
+owner="$(busctl --user status org.freedesktop.Notifications 2>/dev/null | sed -n 's/^PID=//p' || true)"
+if [[ "$owner" == "$pid" ]]; then
+	ok "the shell owns the notification service"
+else
+	fail_line "the notification service belongs to pid '${owner:-nobody}', not the shell ($pid)"
+fi
+for daemon in mako dunst swaync xfce4-notifyd notification-daemon; do
+	! running "$daemon" || fail_line "$daemon runs next to the shell's notification server"
+done
+for unit in xdg-desktop-portal.service xdg-desktop-portal-wlr.service xdg-desktop-portal-gtk.service; do
+	if active "$unit"; then ok "$unit runs"; else warn_line "$unit isn't running"; fi
+done
+agent=""
+for name in polkit-kde-authentication-agent-1 polkit-gnome-authentication-agent-1 lxqt-policykit-agent hyprpolkitagent polkit-mate-authentication-agent-1; do
+	if pgrep -f "/$name" >/dev/null 2>&1; then
+		agent="$name"
+		break
+	fi
+done
+if [[ -n "$agent" ]]; then ok "a polkit agent runs ($agent), so apps can ask for admin rights"; else warn_line "no polkit agent runs: apps can't ask for admin rights"; fi
+if running gnome-keyring-d; then ok "gnome-keyring runs"; else note "gnome-keyring isn't running (apps that keep secrets there will ask or fail)"; fi
+if pgrep -f 'wl-paste --watch .*cliphist' >/dev/null 2>&1; then ok "the clipboard history is recording"; else warn_line "the clipboard history isn't recording (no wl-paste watcher)"; fi
+mapfile -t failed_units < <(systemctl --user list-units --failed --plain --no-legend 2>/dev/null | awk '{print $1}')
+if [[ ${#failed_units[@]} -eq 0 ]]; then
+	ok "no failed user services"
+else
+	note "failed user services (not Kiri's unless named kiri-*): ${failed_units[*]}"
+	for unit in "${failed_units[@]}"; do
+		[[ "$unit" != kiri-* ]] || fail_line "$unit failed"
+	done
+fi
+
+section "The shell's log since it started"
+# Shell log lines never hold clipboard contents, notification text or passwords (CLAUDE.md),
+# so they can be shown.
+mapfile -t lines < <(journalctl --user -u kiri-shell.service --since "$since" --no-pager -o cat 2>/dev/null |
+	sed 's/\x1b\[[0-9;]*m//g' | grep -E '(^|[[:space:]])(WARN|ERROR|FATAL|CRIT)([[:space:]]|:)' || true)
+errors=0
+for line in "${lines[@]}"; do
+	if [[ "$line" =~ (ERROR|FATAL|CRIT) ]]; then errors=$((errors + 1)); fi
+done
+if [[ ${#lines[@]} -eq 0 ]]; then
+	ok "no warnings or errors"
+else
+	if ((errors > 0)); then
+		fail_line "$errors error line(s) and $((${#lines[@]} - errors)) warning(s):"
+	else
+		note "${#lines[@]} warning(s); a device going away and coming back is expected (fail-soft):"
+	fi
+	printf '          %s\n' "${lines[@]:0:15}"
+	((${#lines[@]} <= 15)) || printf '          … and %d more\n' $((${#lines[@]} - 15))
+fi
+
+section "The installed shell"
+installed="${XDG_DATA_HOME:-$HOME/.local/share}/kiri-shell/shell"
+if [[ -d "$installed" ]]; then
+	if diff -rq --exclude=.qmlls.ini "$REPO_ROOT/src" "$installed" >/dev/null 2>&1; then
+		ok "the installed shell matches the repo's src/ ($(git -C "$REPO_ROOT" log -1 --format='%h %s'))"
+	else
+		note "the installed shell differs from the repo's src/ (changes not installed yet, or an older checkout)"
+	fi
+else
+	note "no per-user install at $installed (a packaged install, or none)"
+fi
+if [[ -f /usr/share/wayland-sessions/plasma.desktop ]]; then
+	ok "KDE Plasma is still on the login screen as the fallback"
+else
+	fail_line "KDE Plasma's login entry is gone: the fallback session is missing"
+fi
+
+section "Screens"
+if command -v wlr-randr >/dev/null; then
+	python3 -I -c 'import json,sys
+outs=[o for o in json.load(sys.stdin) if o.get("enabled")]
+xs=[o["position"]["x"] for o in outs]; ys=[o["position"]["y"] for o in outs]
+for o in outs:
+    m=next((m for m in o["modes"] if m.get("current")), {})
+    print("  ok    %s: %sx%s at %d Hz, scale %s, at %s,%s" % (o["name"], m.get("width"), m.get("height"),
+          round(m.get("refresh", 0)), o["scale"], o["position"]["x"], o["position"]["y"]))
+if outs and (min(xs) != 0 or min(ys) != 0):
+    print("  WARN  the layout starts at %s,%s, not 0,0: some games and X11 apps open off screen (re-save it in Arrange displays)" % (min(xs), min(ys)))
+    sys.exit(3)' \
+		< <(wlr-randr --json 2>/dev/null) || {
+		status=$?
+		if ((status == 3)); then warned=$((warned + 1)); else warn_line "wlr-randr couldn't read the screens"; fi
+	}
+else
+	note "wlr-randr isn't installed; screens not checked"
+fi
+
+section "Games"
+if [[ -r /sys/module/nvidia_drm/parameters/modeset ]]; then
+	if [[ "$(</sys/module/nvidia_drm/parameters/modeset)" == Y ]]; then
+		ok "NVIDIA's kernel mode setting is on (Wayland needs it)"
+	else
+		fail_line "NVIDIA's kernel mode setting is off (nvidia_drm.modeset=1 is needed)"
+	fi
+fi
+if command -v Xwayland >/dev/null; then ok "Xwayland is installed (X11 games and Proton need it)"; else fail_line "Xwayland isn't installed: X11 apps and Proton games can't start"; fi
+if command -v vulkaninfo >/dev/null; then
+	gpu="$(timeout 10 vulkaninfo --summary 2>/dev/null | sed -n 's/^[[:space:]]*deviceName[[:space:]]*=[[:space:]]*//p' | head -n 1 || true)"
+	if [[ -n "$gpu" ]]; then ok "Vulkan works: $gpu"; else fail_line "vulkaninfo finds no Vulkan device: DXVK/VKD3D games won't run"; fi
+else
+	note "vulkaninfo isn't installed; Vulkan not checked"
+fi
+if command -v gamemoded >/dev/null; then ok "GameMode is installed (gamemoderun)"; else note "GameMode isn't installed"; fi
+if command -v gamescope >/dev/null; then ok "gamescope is installed (the workaround in docs/gaming.md)"; else note "gamescope isn't installed (docs/gaming.md's workaround needs it)"; fi
+# A Proton is a folder with a `proton` script in it.
+proton="$(find /usr/share/steam/compatibilitytools.d "$HOME/.local/share/Steam/compatibilitytools.d" "$HOME/.local/share/Steam/steamapps/common" \
+	-mindepth 2 -maxdepth 2 -name proton -type f -printf '%h\n' 2>/dev/null | xargs -r -d '\n' -n1 basename | paste -sd ',' | sed 's/,/, /g' || true)"
+if [[ -n "$proton" ]]; then ok "Proton found: $proton"; else note "no Proton found where Steam keeps it"; fi
+map_count="$(</proc/sys/vm/max_map_count)"
+if ((map_count >= 1048576)); then ok "vm.max_map_count is $map_count (some games need 1048576 or more)"; else warn_line "vm.max_map_count is $map_count; some games need 1048576 or more"; fi
+files="$(ulimit -Hn)"
+if [[ "$files" == unlimited ]] || ((files >= 524288)); then ok "the open-file limit is $files (Wine's esync needs 524288 or more)"; else warn_line "the open-file limit is $files; Wine's esync needs 524288 or more"; fi
+
+printf '\n'
+if ((failed > 0)); then
+	die "$failed check(s) failed, $warned warning(s)"
+fi
+info "no failures, $warned warning(s)"
