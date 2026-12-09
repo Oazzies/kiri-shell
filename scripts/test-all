@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# test-all: runs every check the repo has, one after the other, and sums them up. Meant for
+# the end of each step: after it passes, the shell starts, behaves, survives failures, keeps
+# games working, and the running session is healthy.
+#   check         lint, formatting, unit tests (scripts/check)
+#   smoke         start-up in a headless session (scripts/smoke)
+#   ui            the shell's behaviour, window keybinds and snapping (scripts/test-ui)
+#   failures      lost devices, services and files (scripts/test-failures)
+#   relock        a crash or reload while locked (scripts/test-relock)
+#   games         Wine games: fullscreen, focus, keys, gamescope (scripts/test-games)
+#   doctor        the running Kiri session, read only (scripts/doctor; skipped without one)
+# Each step's output goes to .dev/test-all/STEP.log; the run goes on after a failure, so one
+# summary shows everything. Exits 1 if any step failed.
+set -euo pipefail
+
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
+
+readonly ALL=(check smoke ui failures relock games doctor)
+
+usage() {
+	cat <<EOF
+Usage: scripts/test-all [STEP...]
+
+Runs the steps given, in this order, or all of them: ${ALL[*]}.
+Logs are kept in .dev/test-all/.
+EOF
+}
+
+steps=()
+for arg in "$@"; do
+	case "$arg" in
+	-h | --help)
+		usage
+		exit 0
+		;;
+	*)
+		[[ " ${ALL[*]} " == *" $arg "* ]] || {
+			usage >&2
+			die "unknown step '$arg'"
+		}
+		;;
+	esac
+done
+for step in "${ALL[@]}"; do
+	if [[ $# -eq 0 || " $* " == *" $step "* ]]; then
+		steps+=("$step")
+	fi
+done
+
+command_for() {
+	case "$1" in
+	check) echo "$REPO_ROOT/scripts/check" ;;
+	smoke) echo "$REPO_ROOT/scripts/smoke" ;;
+	ui) echo "$REPO_ROOT/scripts/test-ui" ;;
+	failures) echo "$REPO_ROOT/scripts/test-failures" ;;
+	relock) echo "$REPO_ROOT/scripts/test-relock" ;;
+	games) echo "$REPO_ROOT/scripts/test-games" ;;
+	doctor) echo "$REPO_ROOT/scripts/doctor" ;;
+	esac
+}
+
+log_dir="$DEV_DIR/test-all"
+mkdir -p "$log_dir"
+results=()
+failed=0
+for step in "${steps[@]}"; do
+	info "$step: running ($(command_for "$step" | sed "s|^$REPO_ROOT/||"))"
+	started=$SECONDS
+	if "$(command_for "$step")" >"$log_dir/$step.log" 2>&1; then
+		status=passed
+	else
+		status=FAILED
+		failed=$((failed + 1))
+	fi
+	took=$((SECONDS - started))
+	# Known problems (scripts/test-games, scripts/test-failures) pass, but are worth a look.
+	known_lines="$(grep -c 'KNOWN' "$log_dir/$step.log" || true)"
+	extra=""
+	((known_lines == 0)) || extra=", $known_lines known-problem line(s)"
+	results+=("$(printf '%-9s %-7s %4d s%s' "$step" "$status" "$took" "$extra")")
+	info "$step: $status in ${took} s$extra"
+	if [[ "$status" == FAILED ]]; then
+		grep -E 'FAIL|error' "$log_dir/$step.log" | tail -n 8 | sed 's/^/    /' >&2 || true
+	fi
+done
+
+printf '\n'
+printf '  %s\n' "${results[@]}"
+printf '\n'
+((failed == 0)) || die "$failed step(s) failed; logs in ${log_dir#"$REPO_ROOT"/}"
+info "all steps passed"

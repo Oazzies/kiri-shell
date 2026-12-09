@@ -183,6 +183,12 @@ layers:
    The Wine prefix and the built game stay in `.dev/games/` between runs; only that
    prefix's `wineserver` is ever stopped, never a game Steam runs.
 
+   **Everything at once**: `scripts/test-all` runs `check`, `smoke`, `test-ui`,
+   `test-failures`, `test-relock`, `test-games` and `doctor` in turn, each step's output in
+   `.dev/test-all/STEP.log`, and ends with one line per step (passed or FAILED, how long,
+   and known problems). It goes on after a failure, so one run shows everything. Run it at
+   the end of each step; `scripts/test-all games doctor` runs only those.
+
    **The running session**: `scripts/doctor` checks the owner's real session, read only:
    labwc under uwsm, the shell (and whether systemd ever restarted it), kanshi, the
    notification service and no second notification daemon, the portals, a polkit agent,
