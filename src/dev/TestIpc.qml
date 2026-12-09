@@ -120,6 +120,40 @@ Scope {
                 Popups.toggle("quicksettings", screen, screen.width);
         }
 
+        /// Returns the Settings window's state as JSON: { shown, page, windows (how many
+        /// toplevels have its app ID), sunVisible, motionReduced, idleDimAfter, metrics (the
+        /// config as the shell applied it), readState (Config's) }.
+        function settings(): string {
+            return JSON.stringify({
+                "shown": Settings.shown,
+                "page": Settings.page,
+                "windows": Windows.toplevels.filter(t => t.appId === Settings.appId).length,
+                "sunVisible": Config.sunVisible,
+                "motionReduced": Config.motionReduced,
+                "idleDimAfter": Config.idleDimAfter,
+                "metrics": Config.barMetrics,
+                "readState": Config.readState
+            });
+        }
+
+        /// Does what a Settings control does: sets config key `key` to `json` (a JSON value
+        /// without commas or brackets: qs ipc splits arguments there). Returns "saved" or
+        /// "refused".
+        function settingsChange(key: string, json: string): string {
+            return Settings.change(key, JSON.parse(json)) ? "saved" : "refused";
+        }
+
+        /// Does what the Bar page's toggles do: shows the metrics `names` (space-separated).
+        /// Its own hook, as qs ipc takes a JSON list's brackets and commas apart.
+        function settingsMetrics(names: string): string {
+            return Settings.change("bar.metrics", names.split(" ").filter(n => n !== "")) ? "saved" : "refused";
+        }
+
+        /// Does what a Settings row's Reset does for config key `key`.
+        function settingsReset(key: string): string {
+            return Settings.reset(key) ? "saved" : "refused";
+        }
+
         /// Returns the popups' state as JSON: { open, screen, menu (whether a context menu
         /// is open) }.
         function popups(): string {

@@ -645,3 +645,30 @@ Run `scripts/dev --outputs 2`, with a busy window (a web page, an image) behind 
       right two thirds, right third. Letting go snaps there. Without Ctrl, edges and corners
       snap to halves and quarters as before, and the outline shows sooner (200 ms).
 - [ ] Super+Shift+Left and Super+Shift+Right move a window through the thirds.
+
+### Kiri Settings (Phase 11b)
+
+Run `scripts/dev --outputs 2`. `scripts/test-ui` covers Super+I, IPC, the desktop's menu
+entry, Escape, writing, Reset and a broken file; these are the rest.
+
+- [ ] The bar's settings button (left of ⋮) opens Kiri Settings on the page it last showed;
+      the dock shows it as a running app, and Alt+Tab lists it.
+- [ ] The ">" on the network, Bluetooth, Do Not Disturb and night light tiles opens
+      Network, Bluetooth, Notifications and Displays, and closes quick settings.
+- [ ] "Settings" in the launcher's session menu opens it and closes the launcher.
+- [ ] With it open behind another window, Super+I brings it forward; `qs ipc call
+      settings open sound` brings it forward on Sound.
+- [ ] Every page: each control changes what it names at once (the theme, the icon style,
+      the sun, reduced motion, the bar's metrics, the idle times, the night light hours),
+      and `~/.config/kiri-shell/config.json` (the dev session's file) holds the change with
+      everything else as it was. Reset shows only on a changed value and removes the key.
+- [ ] A dropdown opens a Kiri menu under it, the chosen entry marked; Up/Down and Enter
+      choose, Escape closes it.
+- [ ] Break the config file (a missing brace): a change is refused, with a toast naming
+      the file; the file is left as it was.
+- [ ] "Open" on Network, Bluetooth and Sound starts the system tool, or is greyed out with
+      a line naming one to install. Arrange starts wdisplays.
+- [ ] Resize the window down to its smallest: the rows wrap, the page scrolls, nothing
+      overlaps. Dusk recolours it while open.
+- [ ] A game in fullscreen: nothing opens Settings by itself; Super+I opens it like any app
+      the user starts, and Alt+Tab goes back to the game, still fullscreen.

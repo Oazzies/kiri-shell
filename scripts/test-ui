@@ -1604,6 +1604,70 @@ rm -f "$run_dir/runtime/appearance.fail"
 toasts_leave "the toast leaves"
 provoked+=("apps not fully switched to Kiri")
 
+# Kiri Settings (Phase 11b): an ordinary window, opened by Super+I (labwc's keybind), the
+# desktop's menu and IPC, one at a time; its controls write one key of the config file and
+# keep the rest; a broken file is refused with a toast.
+settings_field() { hook_field "$1" settings; }
+sipc() { QS_CONFIG_PATH="$REPO_ROOT/src" qs ipc call settings "$@"; }
+wtype -M logo -k i -m logo
+expect true "Super+I opens Kiri Settings" settings_field shown
+expect 1 "as one window" settings_field windows
+expect kiri-settings "which has the focus" focused_app
+expect network "on its first page" settings_field page
+sipc open idle
+expect idle "opening it again for a page shows that page" settings_field page
+expect 1 "in the same window" settings_field windows
+shot "$output" settings-idle
+wtype -k Escape
+expect false "Escape closes it" settings_field shown
+expect 0 "and its window goes" settings_field windows
+if python3 -I -c 'import pywayland' 2>/dev/null; then
+	wtype -M logo -k d -m logo
+	expect true "Super+D clears the desktop for its menu" window_field org.kde.kwrite minimized
+	pointer "$output" "$DESK_X" "$DESK_Y" right
+	# Open terminal, Arrange displays, Settings: the third entry.
+	wtype -k Shift_L -s 300 -k Down -k Down -k Down -k Return
+	expect true "Settings in the desktop's menu opens it" settings_field shown
+	sipc close
+	expect 0 "and closes by IPC" settings_field windows
+	# Show desktop forgot what it hid when Settings opened, so the dock brings them back.
+	ipc click org.kde.kwrite
+	expect false "KWrite comes back" window_field org.kde.kwrite minimized
+	ipc click org.kde.kate
+	expect false "and Kate" window_field org.kde.kate minimized
+else
+	warn "SKIPPED: the desktop menu's Settings entry, python-pywayland is missing"
+fi
+# Writing: the user's other keys, unknown and invalid ones too, stay as written.
+write_config '{"version": 2, "mystery": {"keep": [1, 2]}, "idle": {"dimAfter": 0}, "clipboard": {"maxItems": "lots"}}'
+expect 0 "the config is read" settings_field idleDimAfter
+expect saved "a Settings control saves reduced motion" ipc settingsChange motion.reduced true
+expect true "which applies at once" settings_field motionReduced
+config_json() { python3 -I -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1])), sort_keys=True))' "$config"; }
+expect '{"clipboard": {"maxItems": "lots"}, "idle": {"dimAfter": 0}, "motion": {"reduced": true}, "mystery": {"keep": [1, 2]}, "version": 2}' \
+	"and the file keeps every other key" config_json
+expect saved "a metrics list saves" ipc settingsMetrics "cpu disk"
+expect '["cpu", "disk"]' "and the bar shows those" settings_field metrics
+expect saved "Reset saves" ipc settingsReset motion.reduced
+expect false "and the default applies" settings_field motionReduced
+expect '{"bar": {"metrics": ["cpu", "disk"]}, "clipboard": {"maxItems": "lots"}, "idle": {"dimAfter": 0}, "mystery": {"keep": [1, 2]}, "version": 2}' \
+	"by removing the key" config_json
+printf '{"version": 2, "idle": {' >"$config.tmp"
+mv -f "$config.tmp" "$config"
+expect 300 "a broken config file means the defaults" settings_field idleDimAfter
+expect refused "and a Settings change is refused" ipc settingsChange motion.reduced true
+expect '{"version": 2, "idle": {' "leaving the file as it was" cat "$config"
+expect 1 "with a toast saying so" notes toasts
+toasts_leave "the toast leaves"
+rm -f "$config"
+expect missing "with no config file" settings_field readState
+expect saved "a Settings change makes the file" ipc settingsChange desktop.sun.visible false
+expect '{"desktop": {"sun": {"visible": false}}, "version": 2}' "with the version and that key" config_json
+expect false "and the sun goes, live" settings_field sunVisible
+rm -f "$config"
+expect true "removing it brings the sun back" settings_field sunVisible
+provoked+=("not valid JSON" "not changing motion.reduced" "clipboard.maxItems: expected a whole number" "mystery: unknown key")
+
 # The display layout (Phase 10b): saved by itself when the arrangement changes, here through
 # scripts/lib/fake-displays, which only records the call. The screens swapped places at the
 # start, inside the shell's start-up guard: that wasn't saved. It has run far longer than the
