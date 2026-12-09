@@ -25,9 +25,10 @@ SettingsPage {
     readonly property list<string> fromTimes: Model.withCurrent(Model.hours(), Config.nightLightFrom).filter(t => t !== Config.nightLightTo)
     /// Its end choices, without its start time.
     readonly property list<string> toTimes: Model.withCurrent(Model.hours(), Config.nightLightTo).filter(t => t !== Config.nightLightFrom)
+    /// The night light's warmth choices, in kelvin.
     readonly property list<int> temperatures: Model.withCurrent(Model.TEMPERATURE_CHOICES, Config.nightLightTemperature)
 
-    // Returns how a main screen choice reads: "Leftmost screen", "DP-3 · DELL U2723QE".
+    /// Returns how a main screen choice reads: "Leftmost screen", "DP-3 · DELL U2723QE".
     function screenLabel(name: string): string {
         if (name === "")
             return qsTr("Leftmost screen");
@@ -37,7 +38,7 @@ SettingsPage {
         return screen.model !== "" ? name + " · " + screen.model : name;
     }
 
-    // Returns the index of the configured main screen in screenNames (a model matches too).
+    /// Returns the index of the configured main screen in screenNames (a model matches too).
     function screenIndex(): int {
         const configured = Config.screensMain;
         const byModel = Screens.list.find(s => s.model === configured && s.name !== configured);
@@ -106,7 +107,8 @@ SettingsPage {
 
     SettingRow {
         title: qsTr("From")
-        resettable: Config.nightLightFrom !== Settings.fallback("nightLight.from")
+        // Not when the default is To's time: the two may not be the same.
+        resettable: Config.nightLightFrom !== Settings.fallback("nightLight.from") && Settings.fallback("nightLight.from") !== Config.nightLightTo
         onReset: Settings.reset("nightLight.from")
 
         Choice {
@@ -119,7 +121,7 @@ SettingsPage {
 
     SettingRow {
         title: qsTr("To")
-        resettable: Config.nightLightTo !== Settings.fallback("nightLight.to")
+        resettable: Config.nightLightTo !== Settings.fallback("nightLight.to") && Settings.fallback("nightLight.to") !== Config.nightLightFrom
         onReset: Settings.reset("nightLight.to")
 
         Choice {
