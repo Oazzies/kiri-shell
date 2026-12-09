@@ -1646,6 +1646,21 @@ expect true "which applies at once" settings_field motionReduced
 config_json() { python3 -I -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1])), sort_keys=True))' "$config"; }
 expect '{"clipboard": {"maxItems": "lots"}, "idle": {"dimAfter": 0}, "motion": {"reduced": true}, "mystery": {"keep": [1, 2]}, "version": 2}' \
 	"and the file keeps every other key" config_json
+# Three changes at once, as quick clicks make them: none is lost while another is written.
+# Wait on these calls alone: a bare wait would also wait for the nested session.
+changes=()
+for change in "idle.lockAfter 60" "idle.suspendAfter 120" "updates.interval 6"; do
+	read -r key value <<<"$change"
+	ipc settingsChange "$key" "$value" >/dev/null &
+	changes+=("$!")
+done
+wait "${changes[@]}"
+idle_trio() { python3 -I -c 'import json,sys; c=json.load(open(sys.argv[1])); print(c["idle"].get("lockAfter"), c["idle"].get("suspendAfter"), c.get("updates", {}).get("interval"), c["motion"]["reduced"])' "$config"; }
+expect "60 120 6 True" "three changes at once all reach the file" idle_trio
+ipc settingsReset idle.lockAfter >/dev/null
+ipc settingsReset idle.suspendAfter >/dev/null
+ipc settingsReset updates.interval >/dev/null
+expect "None None None True" "and three resets at once" idle_trio
 expect saved "a metrics list saves" ipc settingsMetrics "cpu disk"
 expect '["cpu", "disk"]' "and the bar shows those" settings_field metrics
 expect saved "Reset saves" ipc settingsReset motion.reduced
@@ -1656,6 +1671,7 @@ printf '{"version": 2, "idle": {' >"$config.tmp"
 mv -f "$config.tmp" "$config"
 expect 300 "a broken config file means the defaults" settings_field idleDimAfter
 expect refused "and a Settings change is refused" ipc settingsChange motion.reduced true
+sleep 1
 expect '{"version": 2, "idle": {' "leaving the file as it was" cat "$config"
 expect 1 "with a toast saying so" notes toasts
 toasts_leave "the toast leaves"
