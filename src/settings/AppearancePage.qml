@@ -36,15 +36,21 @@ SettingsPage {
 
     SettingRow {
         title: qsTr("Sun")
-        description: Config.sunColor !== "" ? qsTr("Drawn in %1, from the config file.").arg(Config.sunColor) : qsTr("The circle on the wallpaper.")
-        resettable: Config.sunColor !== ""
-        onReset: Settings.reset("desktop.sun.color")
+        description: qsTr("The circle on the wallpaper.")
 
         Toggle {
             label: qsTr("Sun")
             checked: Config.sunVisible
             onToggled: checked => checked ? Settings.reset("desktop.sun.visible") : Settings.change("desktop.sun.visible", false)
         }
+    }
+
+    SettingRow {
+        visible: Config.sunColor !== ""
+        title: qsTr("Sun colour")
+        description: qsTr("%1, set in the config file. Reset brings back the theme's.").arg(Config.sunColor)
+        resettable: true
+        onReset: Settings.reset("desktop.sun.color")
     }
 
     SettingRow {
