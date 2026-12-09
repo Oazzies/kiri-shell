@@ -88,7 +88,7 @@ PopupSurface {
                     visible: NetworkStatus.available
                     // Wi-Fi switches here; a wired connection or no device only shows its state.
                     interactive: NetworkStatus.device?.kind === "wifi"
-                    enabled: NetworkStatus.canToggleWifi || NetworkStatus.device?.kind !== "wifi"
+                    available: NetworkStatus.canToggleWifi || NetworkStatus.device?.kind !== "wifi"
                     icon: "network"
                     title: NetworkStatus.tile.title
                     subtitle: NetworkStatus.tile.subtitle
@@ -101,7 +101,7 @@ PopupSurface {
                 Tile {
                     width: tiles.tileWidth
                     visible: BluetoothStatus.available
-                    enabled: !BluetoothStatus.blocked
+                    available: !BluetoothStatus.blocked
                     icon: "bluetooth"
                     title: qsTr("Bluetooth")
                     subtitle: BluetoothStatus.subtitle

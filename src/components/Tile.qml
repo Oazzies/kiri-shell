@@ -22,9 +22,14 @@ Rectangle {
     property bool interactive: true
     /// True while the pointer is over the tile.
     readonly property bool hovered: mouse.containsMouse
-    /// The text colour: light on ink when on, grey when disabled.
-    readonly property color textColor: !root.enabled ? Tokens.controlDisabledText : root.active ? Tokens.popup : Tokens.text
+    /// The text colour: light on ink when on, grey when the switch can't be used.
+    readonly property color textColor: !root.usable ? Tokens.controlDisabledText : root.active ? Tokens.popup : Tokens.text
 
+    /// False greys the switch out, as `enabled` would, but leaves the ">" working: the
+    /// Settings page matters most when the switch can't be used (a blocked radio).
+    property bool available: true
+    /// Internal: whether the switch can be used.
+    readonly property bool usable: root.enabled && root.available
     /// Whether the tile shows a ">" that asks for more (detailsClicked).
     property bool details: false
 
@@ -35,10 +40,10 @@ Rectangle {
 
     implicitHeight: Tokens.tileHeight
     radius: Tokens.radiusTile
-    color: root.active ? Tokens.ink : root.hovered && root.enabled && root.interactive ? Tokens.hoverOnPopup : Tokens.popup
+    color: root.active ? Tokens.ink : root.hovered && root.usable && root.interactive ? Tokens.hoverOnPopup : Tokens.popup
     border.width: root.active ? 0 : Tokens.borderWidth
     border.color: Tokens.border
-    activeFocusOnTab: root.enabled && root.interactive
+    activeFocusOnTab: root.usable && root.interactive
     Accessible.role: root.interactive ? Accessible.Button : Accessible.StaticText
     Accessible.name: root.title
     Accessible.description: root.subtitle
@@ -65,7 +70,7 @@ Rectangle {
             width: Tokens.tileIconSize
             height: Tokens.tileIconSize
             name: root.icon
-            color: root.active ? Tokens.popup : root.enabled ? Tokens.ink : Tokens.controlDisabledText
+            color: root.active ? Tokens.popup : root.usable ? Tokens.ink : Tokens.controlDisabledText
             surface: root.color
         }
 
@@ -87,7 +92,7 @@ Rectangle {
                 width: parent.width
                 text: root.subtitle
                 elide: Text.ElideRight
-                color: root.active || !root.enabled ? root.textColor : Tokens.inkSoft
+                color: root.active || !root.usable ? root.textColor : Tokens.inkSoft
                 font.family: Tokens.fontUi
                 font.pixelSize: Tokens.fontSizeCaption
             }
@@ -103,7 +108,7 @@ Rectangle {
 
         anchors.fill: parent
         hoverEnabled: true
-        enabled: root.enabled && root.interactive
+        enabled: root.usable && root.interactive
         cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
     }
