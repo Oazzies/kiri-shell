@@ -284,14 +284,38 @@ icons: one ink shape with the logo cut out (ADR 0010).
 ## Phase 11b: Kiri Settings
 
 **Goal:** a Settings window for what `config.json` and the quick settings hold, chosen by
-the owner on 2026-12-08. Planned separately.
+the owner on 2026-12-08. Planned and built on 2026-12-09 while the owner was away, at their
+request ("full auto mode", no approvals in between); the choices are in `design-notes.md`
+and ADR 0011.
 
-**Planned scope**
+**Scope**
 
-- A Kiri Settings window, opened from a settings button left of ⋮ in the bar, and from
-  "Settings" entries in the desktop's and the launcher's menus.
-- A ">" on each quick settings tile (Ethernet, Bluetooth and the rest) opening its page in
-  Settings.
+- **The window:** an ordinary window (a Quickshell `FloatingWindow`, so it shows in the dock
+  and Alt+Tab, moves and resizes), titled "Kiri Settings", one at a time. A page list on
+  the left, the page on the right, in Kiri's tokens and controls (no new design).
+- **Pages:** Network, Bluetooth, Sound, Displays (brightness, arranging, the main screen,
+  the night light), Appearance (theme, icon style, the sun, reduced motion), Bar (the
+  metrics), Notifications, Idle and lock, Clipboard, Updates, About. Each shows what Kiri's
+  services know and change; for what Kiri doesn't do itself (Wi-Fi networks, pairing,
+  sound devices), a button opens the installed system tool.
+- **Writing the config:** one key per change, keeping everything else (ADR 0011);
+  "Reset" removes the key. A file with an error is never written over: a toast says so.
+- **Ways in:** a settings button left of ⋮ in the bar; a ">" on each quick settings tile
+  opening its page; "Settings" in the desktop's menu and the launcher's session menu;
+  Super+I; "Kiri Settings" in the launcher (a desktop entry the install adds); and
+  `qs ipc call settings open [page]`.
+
+**Acceptance criteria**
+
+- Every way in opens the window at the right page; a second open brings the same window
+  forward, on the page asked for.
+- Each control changes what it names, live, and the config file holds the change, with the
+  user's other keys untouched; "Reset" puts the default back by removing the key.
+- A config file with an error isn't written over, and the user is told.
+- The window takes the keyboard only while focused, like any app, and never covers a
+  fullscreen game (it's an ordinary window).
+- `scripts/test-ui` covers the window, its ways in and a written setting applied live;
+  `ConfigEdit.js` has unit tests; the log stays free of warnings.
 
 ## Later, optional
 
