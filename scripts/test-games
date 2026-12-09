@@ -9,7 +9,9 @@
 # - a fullscreen game: labwc makes it fullscreen and focused, it covers the bar and dock and
 #   leaves the other screen alone, it's the foreground window and gets keys and raw input;
 #   the system metrics stop reading, idle is held off, a notification is held without taking
-#   the keyboard, and it shows once the game quits; the bar and dock come back;
+#   the keyboard, and it shows once the game quits; Alt+Tab out of the game and back, and
+#   minimising it from the dock and bringing it back, leave it fullscreen with the keyboard;
+#   the bar and dock come back when it quits;
 # - a windowed game: an ordinary window with the keyboard, the bar and dock stay, and the
 #   window keybinds (Super+Up and Super+Down) maximise and restore it;
 # - a game switching from windowed to fullscreen the way DXGI does: fullscreen, covered;
@@ -302,6 +304,32 @@ notify-send -a kiri-test "Game test" "During the game"
 expect $((held_before + 1)) "a notification during the game is held" hook_field held notifications
 expect 1 "and the game stays in the foreground" foreground
 keys_reach_game "after the notification"
+# Out of the game and back, as players do: Alt+Tab (real Alt events: hold, tap Tab, let go).
+alt_tab() { wtype -M alt -k Tab -s 1500 -m alt -k Shift_L; }
+alt_tab
+expect True "Alt+Tab from the game gives KWrite the keyboard" focused_kwrite
+expect 0 "the game leaves the foreground" foreground
+expect true "and stays fullscreen" game_field fullscreen
+alt_tab
+expect true "Alt+Tab back gives the game the keyboard" game_field activated
+expect 1 "and the foreground" foreground
+expect covered "it covers the bar and dock again" shell_state
+keys_reach_game "after Alt+Tab"
+# Minimised (Super+Down while fullscreen leaves fullscreen first in labwc, so the dock's
+# minimise is used, as a click on its tile does) and brought back from the dock.
+# The game's dock item: the one with a window that isn't KWrite's.
+game_key() { ipc dock | python3 -I -c 'import json,sys; print(next((i["key"] for i in json.load(sys.stdin) if i["windows"] > 0 and i["key"] != "org.kde.kwrite"), "none"))'; }
+game_app="$(game_key)"
+info "the game's dock item: $game_app"
+ipc click "$game_app"
+expect true "a dock click on the focused game minimises it" game_field minimized
+expect shown "the bar and dock show while it's minimised" shell_state
+ipc click "$game_app"
+expect false "a second click brings it back" game_field minimized
+expect true "fullscreen" game_field fullscreen
+expect true "with the keyboard" game_field activated
+expect 1 "and the foreground" foreground
+keys_reach_game "back from the dock"
 stop_game
 expect missing "the game quits" game_field fullscreen
 expect shown "the bar and dock come back" shell_state

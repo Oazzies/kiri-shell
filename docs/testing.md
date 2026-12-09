@@ -172,7 +172,9 @@ layers:
    about it. Checked (details in `gaming.md`):
    - a fullscreen game: fullscreen and focused, covers the bar and dock, leaves the other
      screen plain, gets keys and raw input; the metrics stop, idle is held off, and a
-     notification is held without taking the keyboard, shown when the game quits;
+     notification is held without taking the keyboard, shown when the game quits; Alt+Tab
+     out and back, and minimising it from the dock and back, leave it fullscreen with the
+     keyboard;
    - a windowed game: focused, the bar stays, Super+Up and Super+Down maximise and restore;
    - a game switching from windowed to fullscreen (as DXGI does): fullscreen and covered;
    - a game with a splash window: the known problem B-056, reported as KNOWN;
