@@ -95,6 +95,13 @@ Item {
 
         items: [
             {
+                "text": qsTr("Settings"),
+                "run": () => Settings.open("")
+            },
+            {
+                "separator": true
+            },
+            {
                 "text": qsTr("Lock"),
                 "run": () => Lock.lock()
             },
