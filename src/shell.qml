@@ -1,3 +1,4 @@
+//@ pragma AppId kiri-settings
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -13,13 +14,16 @@ import qs.lock
 import qs.notifications
 import qs.popups
 import qs.services
+import qs.settings
 import qs.theme
 
 // shell.qml: Kiri's entry point (`qs -p src`). It creates a desktop, a top bar and a dock
 // per screen, and windows follow monitors as they're added and removed. It also starts the
 // config service, the lock screen and the IPC entry points for the launcher, the lock and
-// popups, and puts a click catcher on the other screens while a popup is open, and the
-// notification toasts (which start the notification server). In development,
+// popups, creates the Settings window while it's open, puts a click catcher on the other
+// screens while a popup is open, and the notification toasts (which start the notification
+// server). The AppId pragma names the shell's only ordinary window, Kiri Settings, after
+// its desktop entry, so the dock and launcher show it by name. In development,
 // KIRI_DEV_GALLERY=1 also opens the controls gallery, and KIRI_DEV_TEST=1 the IPC hooks scripts/test-ui
 // drives the shell with.
 ShellRoot {
@@ -153,6 +157,12 @@ ShellRoot {
         LauncherPopup {}
     }
 
+    // The Settings window, created only while open. Touching Settings here creates the
+    // service, so its IPC target exists from the start.
+    LazyLoader {
+        active: Settings.shown
+        SettingsWindow {}
+    }
     // Touching ScreenShare here creates it, so its IPC target exists from the start.
     LazyLoader {
         active: ScreenShare.loaded

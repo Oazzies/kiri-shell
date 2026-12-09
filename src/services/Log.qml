@@ -46,6 +46,12 @@ Singleton {
         defaultLogLevel: LoggingCategory.Info
     }
 
+    /// The Settings window: opening, pages, the system tools it opens.
+    readonly property LoggingCategory settings: LoggingCategory {
+        name: "kiri.settings"
+        defaultLogLevel: LoggingCategory.Info
+    }
+
     /// The config service: loading, validation, reloads.
     readonly property LoggingCategory config: LoggingCategory {
         name: "kiri.services.config"

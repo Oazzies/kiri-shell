@@ -552,6 +552,30 @@ Singleton {
     /// Gap between the footer buttons.
     readonly property int launcherFooterButtonGap: 2
 
+    // The Settings window (Phase 11b). Not in the design: it's laid out like the launcher, a
+    // page list on the left as the launcher's categories (launcherCategory* sizes, `ink`
+    // for the chosen page), the page on `popup`, rows parted by `wallpaper` lines as in quick
+    // settings, controls from design/Controls.dc.html.
+    /// The window's size when it opens.
+    readonly property int settingsWidth: 880
+    readonly property int settingsHeight: 620
+    /// The smallest the window can be made.
+    readonly property int settingsMinWidth: 640
+    readonly property int settingsMinHeight: 420
+    /// The page list's width, as the launcher's category list.
+    readonly property int settingsPageListWidth: 200
+    /// Padding around a page.
+    readonly property int settingsPagePadding: 28
+    /// Space under a page's title, and above each section heading.
+    readonly property int settingsTitleGap: 16
+    readonly property int settingsSectionGap: 24
+    /// A row's padding above and below, and the gap between its text and its control.
+    readonly property int settingsRowPaddingY: 12
+    readonly property int settingsRowGap: 24
+    /// The width of a row's slider or segmented control, and of a dropdown's button.
+    readonly property int settingsControlWidth: 260
+    readonly property int settingsChoiceWidth: 200
+
     // The lock screen (design/Lock.dc.html), over the desktop's sun and clock. Positions in
     // the design's 1920×1080 frame scale with the screen like the desktop's; sizes don't.
     // Colours: text and lines `clockBlack`; chips `panel` with a `border` line, `hover` on

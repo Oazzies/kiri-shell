@@ -284,7 +284,7 @@ icons: one ink shape with the logo cut out (ADR 0010).
 ## Phase 11b: Kiri Settings
 
 **Goal:** a Settings window for what `config.json` and the quick settings hold, chosen by
-the owner on 2026-12-08. Planned and built on 2026-12-09 while the owner was away, at their
+the owner on 2026-12-08. **Status:** built on 2026-12-09. Planned and built on 2026-12-09 while the owner was away, at their
 request ("full auto mode", no approvals in between); the choices are in `design-notes.md`
 and ADR 0011.
 

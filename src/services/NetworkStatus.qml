@@ -37,6 +37,8 @@ Singleton {
     readonly property var tile: NetworkModel.describe(root.device, Networking.wifiEnabled, root.connectivityName)
     /// True when the device shown is connected.
     readonly property bool connected: root.tile.active
+    /// True while Wi-Fi is switched on (in software; see canToggleWifi for the hardware).
+    readonly property bool wifiEnabled: root.available && Networking.wifiEnabled
     /// True when the tile can switch Wi-Fi: the device shown is Wi-Fi and its radio isn't
     /// switched off in hardware.
     readonly property bool canToggleWifi: root.device?.kind === "wifi" && Networking.wifiHardwareEnabled
