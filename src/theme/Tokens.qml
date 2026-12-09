@@ -464,6 +464,10 @@ Singleton {
     readonly property int tileContentGap: 12
     /// A tile's icon.
     readonly property int tileIconSize: 20
+    /// The width of a tile's ">" that opens its Settings page (Phase 11b, not in the design),
+    /// at its right edge, and the chevron's size in it.
+    readonly property int tileDetailsWidth: 32
+    readonly property int tileDetailsIconSize: 12
     /// Gap between slider rows, and between a row's label, slider and value.
     readonly property int quickSettingsSliderGap: 12
     /// A slider row's label column.

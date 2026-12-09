@@ -94,6 +94,8 @@ PopupSurface {
                     subtitle: NetworkStatus.tile.subtitle
                     active: NetworkStatus.connected
                     onClicked: NetworkStatus.toggleWifi()
+                    details: true
+                    onDetailsClicked: Settings.open("network")
                 }
 
                 Tile {
@@ -105,6 +107,8 @@ PopupSurface {
                     subtitle: BluetoothStatus.subtitle
                     active: BluetoothStatus.enabled
                     onClicked: BluetoothStatus.toggle()
+                    details: true
+                    onDetailsClicked: Settings.open("bluetooth")
                 }
 
                 Tile {
@@ -114,6 +118,8 @@ PopupSurface {
                     subtitle: Notifications.doNotDisturb ? qsTr("On") : qsTr("Off")
                     active: Notifications.doNotDisturb
                     onClicked: Notifications.setDoNotDisturb(!Notifications.doNotDisturb)
+                    details: true
+                    onDetailsClicked: Settings.open("notifications")
                 }
 
                 Tile {
@@ -123,6 +129,8 @@ PopupSurface {
                     subtitle: NightLight.subtitle
                     active: NightLight.active
                     onClicked: NightLight.toggle()
+                    details: true
+                    onDetailsClicked: Settings.open("displays")
                 }
             }
 

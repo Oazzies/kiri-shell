@@ -4,7 +4,8 @@ import qs.theme
 // Tile: a quick settings switch from design/Popups.dc.html: an icon, a title and a line of
 // state under it. On, it's filled ink with light text; off, it's outlined and its state line
 // is softer. A click asks the owner to switch it; the owner's service decides, so the tile
-// only shows what the service reports.
+// only shows what the service reports. With `details` on, a ">" at its right edge opens more
+// (the Settings page, Phase 11b); it works even while the switch itself can't.
 Rectangle {
     id: root
 
@@ -24,8 +25,13 @@ Rectangle {
     /// The text colour: light on ink when on, grey when disabled.
     readonly property color textColor: !root.enabled ? Tokens.controlDisabledText : root.active ? Tokens.popup : Tokens.text
 
+    /// Whether the tile shows a ">" that asks for more (detailsClicked).
+    property bool details: false
+
     /// Emitted when the tile is clicked, or activated with Enter or Space.
     signal clicked
+    /// Emitted when the ">" is clicked, or activated with Enter or Space.
+    signal detailsClicked
 
     implicitHeight: Tokens.tileHeight
     radius: Tokens.radiusTile
@@ -65,7 +71,7 @@ Rectangle {
 
         Column {
             anchors.verticalCenter: parent.verticalCenter
-            width: root.width - 2 * Tokens.tilePaddingX - Tokens.tileIconSize - Tokens.tileContentGap
+            width: root.width - 2 * Tokens.tilePaddingX - Tokens.tileIconSize - Tokens.tileContentGap - (root.details ? Tokens.tileDetailsWidth - Tokens.tilePaddingX : 0)
 
             Text {
                 width: parent.width
@@ -100,5 +106,44 @@ Rectangle {
         enabled: root.enabled && root.interactive
         cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
+    }
+
+    // After the tile's own MouseArea, so it takes the clicks on its part of the tile.
+    Item {
+        id: detailsButton
+
+        anchors.right: parent.right
+        width: Tokens.tileDetailsWidth
+        height: root.height
+        visible: root.details
+        activeFocusOnTab: root.details
+        Accessible.role: Accessible.Button
+        Accessible.name: qsTr("%1 settings").arg(root.title)
+        Accessible.onPressAction: root.detailsClicked()
+        Keys.onReturnPressed: root.detailsClicked()
+        Keys.onEnterPressed: root.detailsClicked()
+        Keys.onSpacePressed: root.detailsClicked()
+
+        Icon {
+            anchors.centerIn: parent
+            width: Tokens.tileDetailsIconSize
+            height: Tokens.tileDetailsIconSize
+            name: "chevronRight"
+            color: root.active ? Tokens.popup : Tokens.ink
+            surface: root.color
+        }
+
+        FocusRing {
+            target: detailsButton
+        }
+
+        MouseArea {
+            id: detailsMouse
+
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.detailsClicked()
+        }
     }
 }
